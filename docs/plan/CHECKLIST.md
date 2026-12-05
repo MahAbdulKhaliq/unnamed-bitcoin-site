@@ -4,11 +4,11 @@ Built from [DESIGN.md](DESIGN.md). Tick an item only once its **Done when** has 
 
 ## Phase 0: Scaffold and deploy proof
 
-- [ ] **0.1 Project scaffold.** Files: `package.json`, `astro.config.mjs` (`output:'static'`), `tsconfig.json` (strict), `.gitignore` (`.env`, `data/private/`, `node_modules`, `dist`), `src/pages/index.astro`.
+- [x] **0.1 Project scaffold.** Files: `package.json`, `astro.config.mjs` (`output:'static'`), `tsconfig.json` (strict), `.gitignore` (`.env`, `data/private/`, `node_modules`, `dist`), `src/pages/index.astro`.
   Done when: `npm ci && npm run build` succeeds, and `dist/index.html` exists.
-- [ ] **0.2 Tooling.** ESLint, Vitest, Playwright (msedge locally, Chromium in CI), dependency-cruiser with the import rules from ARCHITECTURE.md.
+- [x] **0.2 Tooling.** ESLint, Vitest, Playwright (msedge locally, Chromium in CI), dependency-cruiser with the import rules from ARCHITECTURE.md.
   Done when: `npm run lint`, `npm test`, `npm run depcruise` and `npx playwright test` each pass on a sample test, and a deliberate `src/lib → src/modules` import makes depcruise fail.
-- [ ] **0.3 CI workflow** (`.github/workflows/ci.yml`): install, lint, depcruise, unit tests, build, validate data (once data exists), Playwright.
+- [x] **0.3 CI workflow** (`.github/workflows/ci.yml`): install, lint, depcruise, unit tests, build, validate data (once data exists), Playwright.
   Done when: a push shows a green CI run on GitHub.
 - [ ] **0.4 Private repo and Vercel Hobby project.** Create the GitHub repo (private, personal account), link the Vercel project, create the deploy hook, and store it as the `VERCEL_DEPLOY_HOOK` repo secret. *Needs your OK and your Vercel login.*
   Done when: the hello page is live on `*.vercel.app`.
