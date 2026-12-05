@@ -16,11 +16,11 @@ A standalone guide for checking the build against [DESIGN.md](DESIGN.md) and [PR
 2. `data/prices/btc-usd.json`:
    - the first date is 2010-07-18 and the last is yesterday (UTC), or within the documented staleness;
    - no gaps (check with a `node -e` loop);
-   - the meta has `schemaVersion`, `source`, `fetchedAt`, `cutoff`;
+   - the meta has `schemaVersion`, `fetchedAt`, `dataHash` and a source credit, plus `cutoff` on prices;
    - any rows sourced from Bitstamp are marked.
 3. **Idempotency:** run `npm run data:update` twice. After the second run, `git status --porcelain data/` must be empty.
 4. **Contract failures:** copy the price file, then inject in turn: a removed day, two swapped rows, a duplicate date, a single-day ×2 spike, and `schemaVersion: 999`. Validation must fail for each with a clear message. (The project's tests may already do this; confirm they exist and actually assert the failure.)
-5. **Fallback:** run the update with Coin Metrics forced to fail (see the README for the flag). The new rows must be marked `bitstamp`, and a normal run afterwards must replace them.
+5. **Fallback:** run the update with Coin Metrics forced to fail (`FORCE_FAIL=coinmetrics`, added in CHECKLIST 5.2; until then, check the outage unit test in `pipeline/steps/update-prices.test.ts`). The new rows must be marked `bitstamp`, and a normal run afterwards must replace them.
 6. **Cross-check:** inject a 6% difference between sources on a recent day. The update must flag it.
 7. `data/chain/halvings.json`: block 210,000 is 2012-11-28, 420,000 is 2016-07-09, 630,000 is 2020-05-11, 840,000 is 2024-04-20. The 1,050,000 estimate is in April 2028 and carries a stated ± range.
 8. No restricted data is committed: `git ls-files` shows nothing from Coinbase, Yahoo or ChartInspect, and `data/private/` is gitignored.

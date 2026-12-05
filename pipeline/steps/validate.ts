@@ -49,6 +49,10 @@ export function checkHalvings(value: unknown): string[] {
   if (dataHash !== sha256({ past, estimate })) errors.push('dataHash does not match past and estimate');
   past.forEach((b, i) => {
     if (b.height !== (i + 1) * 210_000) errors.push(`past[${i}] is height ${b.height}, expected ${(i + 1) * 210_000}`);
+    if (b.date !== new Date(b.timestamp * 1000).toISOString().slice(0, 10)) errors.push(`past[${i}] date ${b.date} does not match its timestamp (${b.timestamp})`);
+  });
+  estimate.next.forEach((n, i) => {
+    if (!(n.earliest <= n.date && n.date <= n.latest)) errors.push(`next[${i}] range ${n.earliest}…${n.latest} does not contain ${n.date}`);
   });
   const lastPast = past.at(-1)?.height ?? 0;
   if (estimate.next[0]?.height !== lastPast + 210_000) errors.push(`first estimate is height ${estimate.next[0]?.height}, expected ${lastPast + 210_000}`);

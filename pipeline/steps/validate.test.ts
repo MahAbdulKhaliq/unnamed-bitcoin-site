@@ -88,4 +88,18 @@ describe('checkHalvings', () => {
   test('a missing past halving fails', () => {
     expect(checkHalvings(halvings([210_000, 420_000, 840_000]))).toEqual(['past[2] is height 840000, expected 630000']);
   });
+
+  const rehash = (f: BtcHalvings): BtcHalvings => ({ ...f, dataHash: sha256({ past: f.past, estimate: f.estimate }) });
+
+  test('a past date that does not match its block timestamp fails', () => {
+    const f = halvings([210_000, 420_000, 630_000, 840_000]);
+    f.past[1] = { ...f.past[1]!, date: '2099-01-01' };
+    expect(checkHalvings(rehash(f))).toEqual([`past[1] date 2099-01-01 does not match its timestamp (${f.past[1].timestamp})`]);
+  });
+
+  test('an estimate whose range does not contain its date fails', () => {
+    const f = halvings([210_000, 420_000, 630_000, 840_000]);
+    f.estimate.next[0] = { ...f.estimate.next[0]!, earliest: '2029-01-01' };
+    expect(checkHalvings(rehash(f))).toEqual([`next[0] range 2029-01-01…${f.estimate.next[0].latest} does not contain ${f.estimate.next[0].date}`]);
+  });
 });

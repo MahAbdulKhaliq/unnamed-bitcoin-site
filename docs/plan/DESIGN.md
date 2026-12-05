@@ -140,9 +140,10 @@ projectCycles(p, halvings, offsets): Projection[]                  // date range
 
 **Data contract (JSON Schema plus a contract script):**
 
-- Every file has `schemaVersion`, `source`, `fetchedAt` and `cutoff` (prices: "close = price at 00:00 UTC after the date").
+- Every file has `schemaVersion`, `fetchedAt`, `dataHash` and its source credit (prices: a `sources` array with licences; halvings: `source`). Prices also carry `cutoff`: "close = price at 00:00 UTC after the date". Halvings have no cutoff (block timestamps are exact).
 - Prices: dates sorted and unique, no gaps from 2010-07-18 on, every value above 0.
-- Outliers: a day that jumps more than 20% and reverts more than 20% the next day fails, except days on an allow-list (the 5 historical ones found in research).
+- Outliers: a day whose log return exceeds 0.2 in absolute value and reverses by more than 0.2 the next day fails, except days on an allow-list (the 5 historical ones found in research). Log returns, not percentages: a plain ±20% rule would also fail 2011-08-06 and the 2015-01-14 cycle bottom.
+- A cross-check trip fails the whole price update (nothing is written) until the day is fixed upstream or added to the allow-list.
 - Stale Bitstamp days with zero volume are not used for lows before 2015.
 
 **Vintages:** `vintages/<year>.json` is an append-only array of `{asOf, params, extremes, anchor, inputsHash, kind:'live'|'reconstructed'}`. "What the model said on date D" is the latest entry with `asOf` ≤ D.

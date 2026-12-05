@@ -27,15 +27,14 @@ async function update(): Promise<boolean> {
   const now = new Date();
   const today = utcToday(now);
   const http = makeHttp();
-  const [prices, halvings] = await Promise.all([
-    updatePrices({
-      path: PRICES,
-      today,
-      now,
-      io: { coinmetrics: (t) => fetchCoinMetrics(http, t), bitstamp: (from, t) => fetchBitstamp(http, from, t) },
-    }),
-    updateHalvings({ path: HALVINGS, today, now, http }),
-  ]);
+  // Sequential: a failed price update must leave halvings.json untouched too.
+  const prices = await updatePrices({
+    path: PRICES,
+    today,
+    now,
+    io: { coinmetrics: (t) => fetchCoinMetrics(http, t), bitstamp: (from, t) => fetchBitstamp(http, from, t) },
+  });
+  const halvings = await updateHalvings({ path: HALVINGS, today, now, http });
   for (const w of prices.warnings) console.warn(`warning: ${w}`);
   console.log(`prices: ${prices.changed ? 'updated' : 'unchanged'}, ${prices.rows} rows (${prices.bitstampRows} from Bitstamp)`);
   console.log(`halvings: ${halvings.changed ? 'updated' : 'unchanged'}, next ${halvings.file.estimate.next[0]!.height} ≈ ${halvings.file.estimate.next[0]!.date}`);
