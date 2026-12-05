@@ -21,7 +21,8 @@
 
 **What follows from those decisions:**
 
-- **The site is publicly reachable.** On Vercel Hobby the production `*.vercel.app` URL is public even though the repo is private. Deployment Protection covers preview deployments, not production; to confirm in phase 0. So until you decide otherwise, the site is "unlisted": `noindex` meta and `robots.txt` disallow.
+- **The site is publicly reachable (confirmed 2026-12-05, phase 0.6).** Vercel project `bitcoin-site` has Vercel Authentication set to `all_except_custom_domains`. The production domain **https://bitcoin-site-one.vercel.app** answers 200 to a logged-out request. Every other URL (`bitcoin-site-mahabdulkhaliq.vercel.app`, `bitcoin-site-git-main-…`, per-deployment URLs) redirects to Vercel SSO. So the site is "unlisted": `noindex` meta and `robots.txt` disallow, both verified live.
+- **Deploys per data commit (observed in phase 0.5):** a `github-actions[bot]` commit to the private personal repo *does* trigger Vercel's Git deploy, and the deploy hook triggers a second production build of the same commit. Both are kept (2 of the 100/day Hobby deploys): Git as the normal path, the hook as the documented fallback.
 - **ChartInspect:** its terms allow personal/internal use only, forbid redistributing raw data, and say keys must stay server-side. A public URL counts as display. So module 2 v1 uses only our own price data. ChartInspect becomes an optional **local-only** source: its key goes in `.env`, its output is gitignored and never deployed. Using it on the site is gated on written permission from ChartInspect. Its Pro allowance (20k requests/day, 10k points per request) easily covers a daily fetch.
 
 ## Architecture

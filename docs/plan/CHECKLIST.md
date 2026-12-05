@@ -10,12 +10,12 @@ Built from [DESIGN.md](DESIGN.md). Tick an item only once its **Done when** has 
   Done when: `npm run lint`, `npm test`, `npm run depcruise` and `npx playwright test` each pass on a sample test, and a deliberate `src/lib → src/modules` import makes depcruise fail.
 - [x] **0.3 CI workflow** (`.github/workflows/ci.yml`): install, lint, depcruise, unit tests, build, validate data (once data exists), Playwright.
   Done when: a push shows a green CI run on GitHub.
-- [ ] **0.4 Private repo and Vercel Hobby project.** Create the GitHub repo (private, personal account), link the Vercel project, create the deploy hook, and store it as the `VERCEL_DEPLOY_HOOK` repo secret. *Needs your OK and your Vercel login.*
+- [x] **0.4 Private repo and Vercel Hobby project.** Create the GitHub repo (private, personal account), link the Vercel project, create the deploy hook, and store it as the `VERCEL_DEPLOY_HOOK` repo secret. *Needs your OK and your Vercel login.*
   Done when: the hello page is live on `*.vercel.app`.
-- [ ] **0.5 Deploy-proof workflow stub** (`data-update.yml`): `workflow_dispatch` plus schedule. It writes `data/_probe.json` from an input value, commits only if `git diff` is non-empty, then POSTs the hook.
+- [x] **0.5 Deploy-proof workflow stub** (`data-update.yml`): `workflow_dispatch` plus schedule. It writes `data/_probe.json` from an input value, commits only if `git diff` is non-empty, then POSTs the hook.
   Done when: run 1 (new value) gives a commit plus a new production deploy (visible in Vercel), and run 2 (same value) gives no commit and no hook call.
-- [ ] **0.6 Public-or-protected check.** Open the production URL in a logged-out browser and record in DESIGN.md whether it is reachable. Add a `noindex` meta tag and a `robots.txt` that disallows everything.
-  Done when: the finding is recorded and `curl <url>/robots.txt` shows `Disallow: /`.
+- [x] **0.6 Public-or-protected check.** Open the production URL in a logged-out browser and record in DESIGN.md whether it is reachable. Add a `noindex` meta tag and a `robots.txt` that disallows everything.
+  Done when: the finding is recorded and `curl <url>/robots.txt` shows `Disallow: /`. *Result: production domain bitcoin-site-one.vercel.app is public; all other URLs are SSO-protected (DESIGN.md).*
 
 ## Phase 1: Data layer
 
