@@ -97,10 +97,10 @@ projectCycles(p, halvings, offsets): Projection[]                  // date range
 
 ### Data pipeline (daily, `data-update.yml`, cron `17 1 * * *`, retry run `17 7 * * *`)
 
-1. **Fetch prices.** Coin Metrics `PriceUSD`: last 30 days every run, full refetch on Sundays to catch revisions. Bitstamp: last 30 days of OHLC, for daily lows and as a fallback. Drop the unfinished current UTC day.
+1. **Fetch prices.** Coin Metrics `PriceUSD`: full history every run (one request, catches revisions). Bitstamp OHLC: full history when the file has no lows yet (backfill), otherwise the last 30 days, for daily lows and as a fallback. Drop the unfinished current UTC day. *(Refined 2026-12-05 during phase 1: replaces "30 days + Sunday full refetch"; simpler and derived from file state.)*
 2. **Fallback.** For any day Coin Metrics lacks but Bitstamp has, use Bitstamp's close with `src:'bitstamp'`. The next Coin Metrics success replaces it.
 3. **Cross-check.** Flag any day where Coin Metrics and Bitstamp differ by more than 3% (that threshold would have caught Coinbase's 2026-11-13 error). The check fails on new rows only, so history before 2014 isn't re-judged.
-4. **Halvings.** Past halvings are fixed. The next-halving estimate comes from the chain tip at the last-year block rate, with a ± range from RESEARCH §2.
+4. **Halvings.** Past halvings are fixed. The next three estimates use the last block mined before 00:00 UTC today as the anchor (so a same-day re-run is identical) and the average block time over the 52,416 blocks before it; range ±3% of the remaining time, minimum 7 days (RESEARCH §2: ±2 weeks for 2028, ±1–2 months for 2032). *(Refined 2026-12-05 during phase 1.)*
 5. **Validate** every file against its schema and the contract (Ajv).
 6. **Run module build hooks.** Power-law: detect, fit, write a vintage only if params or extremes changed; recompute validation and bootstrap only on change, with a seeded RNG.
 7. **Commit only if `git diff` is non-empty**, then POST the Vercel deploy hook (stored in the `VERCEL_DEPLOY_HOOK` secret).
@@ -146,4 +146,4 @@ projectCycles(p, halvings, offsets): Projection[]                  // date range
 
 ## Accepted deviations
 
-_None yet._
+- 2026-12-05, phase 1: Coin Metrics fetched in full every run; halving estimate anchored to the last block before 00:00 UTC. Refinements by the builder within the approved design; listed for the operator to see (not yet explicitly accepted).
