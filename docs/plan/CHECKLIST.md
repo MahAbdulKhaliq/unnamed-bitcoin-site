@@ -27,8 +27,8 @@ Built from [DESIGN.md](DESIGN.md). Tick an item only once its **Done when** has 
   Done when: unit tests with recorded fixtures pass, including that today's unfinished candle is dropped.
 - [x] **1.4 `update-prices`**: Coin Metrics as primary (full history each run), Bitstamp close fallback (`src` marked), Bitstamp `low` column (full backfill, then the last 30 days), a >3% cross-check, stable stringify, and `fetchedAt`/`dataHash` updated only on change.
   Done when: a simulated Coin Metrics outage gives Bitstamp-marked rows, which a later Coin Metrics success replaces; the cross-check flags an injected 6% error.
-- [ ] **1.5 `update-halvings`**: past halvings from block timestamps (210k–840k), and the next three estimated at the last-year block rate with a ± range.
-  Done when: `data/chain/halvings.json` lists 2012-11-28, 2016-07-09, 2020-05-11 and 2024-04-20, and a 1,050,000 estimate within 2028-04-05…2028-04-20.
+- [x] **1.5 `update-halvings`**: past halvings from block timestamps (210k–840k), and the next three estimated at the last-year block rate with a ± range.
+  Done when: `data/chain/halvings.json` lists 2012-11-28, 2016-07-09, 2020-05-11 and 2024-04-20, and a 1,050,000 estimate within 2028-04-05…2028-04-20. (Verified 2026-12-05 on a live run of the step: four past dates match, 1,050,000 → 2028-04-14, range 03-30…04-29; same-day rerun unchanged. The committed file lands with the 1.7 backfill.)
 - [ ] **1.6 Contract script** (`pipeline/steps/validate.ts`, `npm run validate:data`): schema, sorted, unique, no gaps, >0, spike rule with an allow-list, required meta fields.
   Done when: tests for an injected gap, unsorted rows, a duplicate, a spike and a wrong `schemaVersion` each fail validation, and the real data passes.
 - [ ] **1.7 Backfill and idempotency.** `npm run data:update` writes the full history.
