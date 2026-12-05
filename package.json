@@ -13,15 +13,20 @@
     "lint": "eslint .",
     "depcruise": "depcruise src pipeline --config .dependency-cruiser.cjs",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "gen:types": "node pipeline/gen-types.ts"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
     "@playwright/test": "^1.65.2",
+    "@types/node": "^24.19.4",
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
     "astro": "^7.4.14",
     "dependency-cruiser": "^18.9.0",
     "eslint": "^10.16.0",
     "eslint-plugin-astro": "^3.2.3",
+    "json-schema-to-typescript": "^16.0.0",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.74.0",
     "vitest": "^5.1.2"

@@ -21,8 +21,8 @@ Built from [DESIGN.md](DESIGN.md). Tick an item only once its **Done when** has 
 
 - [x] **1.1 Shared time helpers** (`src/lib/time.ts`): GENESIS (2009-01-03 UTC), `tOf`, `dateOf`, `addDays`, `utcToday`.
   Done when: unit tests pass, including `tOf('2026-12-05') === 6545`.
-- [ ] **1.2 Schemas** (`data/schema/*.schema.json`) and types generated into `src/lib/data/types.ts`.
-  Done when: the schemas compile in Ajv, and `npm run gen:types` output is committed and stable (re-running it gives no diff).
+- [x] **1.2 Schemas** (`data/schema/*.schema.json`) and types generated into `src/lib/data/types.ts`.
+  Done when: the schemas compile in Ajv, and `npm run gen:types` output is committed and stable (re-running it gives no diff). *Vintages, validation and bootstrap schemas are added in phase 3 with the files they describe.*
 - [ ] **1.3 Sources** (`pipeline/sources/{coinmetrics,bitstamp,mempool}.ts`), each mapping to a common `Row`, with retries and drop-today.
   Done when: unit tests with recorded fixtures pass, including that today's unfinished candle is dropped.
 - [ ] **1.4 `update-prices`**: Coin Metrics as primary, Bitstamp close fallback (`src` marked), Bitstamp `low` column, a 30-day window plus a Sunday full refetch, a >3% cross-check, stable stringify, and `fetchedAt`/`dataHash` updated only on change.

@@ -14,6 +14,9 @@ jobs:
         with: { node-version: 24, cache: npm }
       - run: npm ci
       - run: npm run lint
+      - run: npx astro check
+      - name: Generated types are up to date
+        run: npm run gen:types && git diff --exit-code src/lib/data/types.ts
       - run: npm run depcruise
       - run: npm test
       - run: npm run build

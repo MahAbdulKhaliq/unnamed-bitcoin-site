@@ -1,0 +1,171 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "halvings.schema.json",
+  "title": "BtcHalvings",
+  "description": "Past halvings from block timestamps, and estimates of the next ones from the observed block time.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "dataset",
+    "source",
+    "fetchedAt",
+    "dataHash",
+    "past",
+    "estimate"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "dataset": {
+      "const": "btc-halvings"
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "url"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string",
+          "format": "uri"
+        }
+      }
+    },
+    "fetchedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "dataHash": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "past": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "height",
+          "hash",
+          "timestamp",
+          "date"
+        ],
+        "properties": {
+          "height": {
+            "$ref": "#/definitions/halvingHeight"
+          },
+          "hash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "timestamp": {
+            "type": "integer",
+            "description": "Block header time, Unix seconds."
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "title": "HalvingBlock"
+      }
+    },
+    "estimate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "anchor",
+        "windowBlocks",
+        "blockTimeSeconds",
+        "rangeRule",
+        "next"
+      ],
+      "properties": {
+        "anchor": {
+          "description": "Last block mined before 00:00 UTC on the run date.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "height",
+            "timestamp",
+            "date"
+          ],
+          "properties": {
+            "height": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "timestamp": {
+              "type": "integer"
+            },
+            "date": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          "title": "EstimateAnchor"
+        },
+        "windowBlocks": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "blockTimeSeconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "rangeRule": {
+          "type": "string"
+        },
+        "next": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "height",
+              "date",
+              "earliest",
+              "latest"
+            ],
+            "properties": {
+              "height": {
+                "$ref": "#/definitions/halvingHeight"
+              },
+              "date": {
+                "type": "string",
+                "format": "date"
+              },
+              "earliest": {
+                "type": "string",
+                "format": "date"
+              },
+              "latest": {
+                "type": "string",
+                "format": "date"
+              }
+            },
+            "title": "HalvingEstimate"
+          }
+        }
+      },
+      "title": "HalvingForecast"
+    }
+  },
+  "definitions": {
+    "halvingHeight": {
+      "type": "integer",
+      "minimum": 210000,
+      "multipleOf": 210000,
+      "title": "HalvingHeight"
+    }
+  }
+}
