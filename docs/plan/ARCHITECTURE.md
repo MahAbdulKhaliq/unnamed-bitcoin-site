@@ -1,0 +1,149 @@
+# Architecture
+
+**Source:** the Architecture section of [DESIGN.md](DESIGN.md), approved 2026-12-05. Update both together; record who accepted any deviation below.
+
+### Shape chosen (and the alternative)
+
+- **A (chosen): one Astro static site**, organised as `src/lib` (shared, framework-free TypeScript), `src/modules/<id>/` (self-contained modules) and `pipeline/` (Node build-time jobs). Module boundaries are enforced by a **dependency-cruiser** rule in CI.
+- **B (rejected): npm workspaces**, with one package per module plus a Vite multi-page app. It gives the same boundaries, enforced by package.json, but costs more config and duplicates the page shell. A lint rule gives the same guarantee for less.
+
+**Why Astro over plain Vite multi-page:** a shared layout plus one page per module is Astro's core feature (layouts, file routing, zero JavaScript by default, charts as islands). Plain Vite would need a templating plugin to share the shell. The choice isn't close, so no spike. Output is static (`output: 'static'`), which Vercel and GitHub Pages both serve, so moving to Pages later changes nothing.
+
+### Repository layout
+```
+data/                                    ← committed data layer (the only state the pipeline owns)
+  schema/{prices,halvings,vintages,validation,bootstrap}.schema.json
+  prices/btc-usd.json                    daily closes (+ Bitstamp daily low), cutoff 00:00 UTC next day
+  chain/halvings.json                    past halvings from block timestamps + future estimates with ranges
+  modules/power-law/
+    vintages/<year>.json                 fit snapshots, appended only when params/extremes change
+    validation.json                      walk-forward + LOCO report
+    bootstrap.json                       cycle-bootstrap percentile bands, invalid-draw share
+pipeline/
+  sources/{coinmetrics,bitstamp,mempool}.ts   one fetcher per source → common Row type
+  steps/{update-prices,update-halvings,validate,run-modules}.ts
+  cli.ts                                 `npm run data:update` = all steps, idempotent
+src/
+  lib/
+    time.ts                              GENESIS, tOf(date), dateOf(t), UTC-day helpers
+    stats/{ols,quantile,rng,bootstrap}.ts
+    data/{types.ts (generated from schema), load.ts}
+    chart/{setup.ts (tree-shaken Chart.js), theme.ts, dateTooltip.ts, yearTicks.ts, format.ts}
+  layouts/Base.astro                     header, nav built from the module registry, footer (disclaimer + CC BY-NC credit)
+  modules/
+    registry.ts                          list of SiteModule manifests
+    power-law/
+      module.ts                          manifest
+      public.ts                          the only cross-module import surface (bands(), loadLatestFit())
+      model/{extremes,fit,bands,invariants,project}.ts   pure, shared by pipeline and browser
+      build.ts                           pipeline hook: detect → fit → vintage → validation → bootstrap
+      config/extremes.json               windows (halving-relative), overrides, exclusions
+      ui/{PowerLawChart.ts, Controls.ts, urlState.ts}
+      Page.astro
+      tests/
+  pages/                                 thin route files that render each module's Page.astro
+tests/{e2e (Playwright), oracle (spreadsheet values)}
+.github/workflows/{ci.yml, data-update.yml}
+```
+
+### Module contract
+```ts
+// src/modules/types.ts
+export interface SiteModule {
+  id: string;                          // 'power-law' → route /power-law/, data dir data/modules/power-law/
+  title: string; summary: string;
+  status: 'live' | 'draft';            // draft modules build but aren't linked in nav
+  reads: DatasetId[];                  // shared datasets: 'prices' | 'halvings' | ...
+  build?: (ctx: BuildContext) => Promise<void>;  // optional pipeline hook; may write only data/modules/<id>/
+}
+export interface BuildContext {
+  asOf: string;                        // UTC date; hooks must not read data after it (enforced by load())
+  load: <D extends DatasetId>(id: D) => Promise<Dataset<D>>;   // truncated to asOf
+  writeJson: (relPath: string, value: unknown) => Promise<boolean>;  // stable-stringified, returns changed?
+}
+```
+
+**Import rules** (dependency-cruiser, run in CI):
+
+- `src/lib` imports nothing from modules.
+- A module imports `src/lib/**`, its own folder, and other modules' `public.ts` only.
+- `pipeline/` imports `src/lib` and each module's `module.ts`.
+
+**Single owners:**
+
+- Prices and halvings belong to `pipeline/steps`.
+- Fits, vintages and reports belong to each module's `build` hook.
+- Viewer overrides live only in the URL and page memory. They never touch data.
+
+### Model (module 1), the same code in Node and the browser
+```ts
+type Extreme = { kind: 'top'|'bottom'; date: string; price: number; basis: 'close'|'intraday';
+                 status: 'confirmed'|'provisional'|'excluded'; source: 'detected'|'override' };
+type Params = { nFair: number; AFair: number; topP: number; topC: number; botP: number; botC: number };
+type Anchor = 'latest' | 'ls' | { blend: number };
+detectExtremes(prices: PriceRow[], halvings: Halving[], cfg: ExtremesConfig, asOf: string): Extreme[]
+fit(extremes: Extreme[], opts: { anchor: Anchor }): Params        // spec algorithm, RESEARCH §3
+bands(p: Params): { fair(t), top(t), bottom(t) }
+checkInvariants(p: Params, extremes: Extreme[], tRange): Violation[]  // shown in UI, never clamped
+projectCycles(p, halvings, offsets): Projection[]                  // date range + price at the mean date
+```
+
+- **Extreme windows** are relative to the halving: tops H+300…600, bottoms H+700…1050. Halving dates are known in advance, so window bounds leak nothing about later prices into the as-of-D fits.
+- **The 2021 April top** is a configured override. The 2011 cycle and Mar 2020 are configured exclusions.
+- **Status:** an extreme is `provisional` until its window closes.
+- **Provisional low:** the minimum of Bitstamp daily **lows** since the cycle top, so it is intraday, matching the prototype's $40,800, and marked `basis: 'intraday'`. Confirmed extremes use Coin Metrics closes.
+- **Anchor default:** `latest` (RESEARCH §4).
+- **Projections:** a date range from the min to max of measured offsets over confirmed cycles, a marker at the mean, and a "Prototype" preset that restores +500/+830.
+
+### Data pipeline (daily, `data-update.yml`, cron `17 1 * * *`, retry run `17 7 * * *`)
+
+1. **Fetch prices.** Coin Metrics `PriceUSD`: last 30 days every run, full refetch on Sundays to catch revisions. Bitstamp: last 30 days of OHLC, for daily lows and as a fallback. Drop the unfinished current UTC day.
+2. **Fallback.** For any day Coin Metrics lacks but Bitstamp has, use Bitstamp's close with `src:'bitstamp'`. The next Coin Metrics success replaces it.
+3. **Cross-check.** Flag any day where Coin Metrics and Bitstamp differ by more than 3% (that threshold would have caught Coinbase's 2026-11-13 error). The check fails on new rows only, so history before 2014 isn't re-judged.
+4. **Halvings.** Past halvings are fixed. The next-halving estimate comes from the chain tip at the last-year block rate, with a ± range from RESEARCH §2.
+5. **Validate** every file against its schema and the contract (Ajv).
+6. **Run module build hooks.** Power-law: detect, fit, write a vintage only if params or extremes changed; recompute validation and bootstrap only on change, with a seeded RNG.
+7. **Commit only if `git diff` is non-empty**, then POST the Vercel deploy hook (stored in the `VERCEL_DEPLOY_HOOK` secret).
+
+**Idempotency:** files are written with a stable stringify, and `meta.fetchedAt` / `dataHash` update only when rows change. So a re-run on the same day produces byte-identical files and no commit.
+
+**Failure paths:**
+
+- Coin Metrics down: Bitstamp-filled rows are committed with their source marked.
+- Both sources down: the job fails, nothing is committed, and GitHub emails you. The site keeps its last data and shows a "data as of" date. A staleness notice appears if the data is more than 3 days old (computed client-side).
+- Deploy hook fails: the workflow fails. The data is committed and goes out with the next deploy.
+
+**Data contract (JSON Schema plus a contract script):**
+
+- Every file has `schemaVersion`, `source`, `fetchedAt` and `cutoff` (prices: "close = price at 00:00 UTC after the date").
+- Prices: dates sorted and unique, no gaps from 2010-07-18 on, every value above 0.
+- Outliers: a day that jumps more than 20% and reverts more than 20% the next day fails, except days on an allow-list (the 5 historical ones found in research).
+- Stale Bitstamp days with zero volume are not used for lows before 2015.
+
+**Vintages:** `vintages/<year>.json` is an append-only array of `{asOf, params, extremes, anchor, inputsHash, kind:'live'|'reconstructed'}`. "What the model said on date D" is the latest entry with `asOf` ≤ D.
+
+- History back to 2015 is **reconstructed** once, by running the build hook as-of each date with `load()` truncated to that date (no look-ahead). Reconstructed vintages are labelled as such.
+- The backtester (module 4) will read vintages, never the latest fit.
+
+### Module 1 page
+
+- **Chart:** Chart.js 4, tree-shaken, using `lib/chart`. The price line is coloured by comparing each close to the bands at its own date: orange above top, blue below bottom, gray between, with no fudge factor. It is gray before 2013, with markers for the excluded 2011 points.
+- **Markers:** confirmed tops and bottoms are filled; the provisional low is hollow and labelled "provisional". A breach marker shows the first close above the top line in each cycle. Projected markers are hollow, with a date-range whisker.
+- **Lines:** dashed outside the fitted range, out to 2050. There are no shaded date boxes.
+- **Tooltip:** the shared `dateTooltip` plugin from the spike. It matches every series by date, shows each series once, and snaps to the nearest price date inside the price range.
+- **Year ticks:** about 16 on desktop, 7 below 600 px plot width. Price formatting uses 2 decimals below $100 and 1 below $1,000.
+- **Controls:**
+  - Six number inputs plus the anchor select. Changing the anchor recomputes `botC` from the fitted extremes.
+  - Presets: "Latest fit" (the default) and "Prototype (5 Dec 2026)".
+  - Reset, and an uncertainty toggle (off by default) that draws the bootstrap p5–p95 bands and the share of invalid draws.
+  - Settings are kept in the URL query, so a link reproduces the view.
+  - Invariant violations show as warnings, not clamps.
+- **Below the chart:**
+  - fit date and data date;
+  - a provisional-low note;
+  - a validation summary linking to `/power-law/validation/` (walk-forward and leave-one-cycle-out tables, rendered from `validation.json`);
+  - the data credit (Coin Metrics, CC BY-NC 4.0).
+
+## Accepted deviations
+
+_None yet._

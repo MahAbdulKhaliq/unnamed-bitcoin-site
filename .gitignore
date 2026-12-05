@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.astro/
+.env
+.env.*
+data/private/
+test-results/
+playwright-report/
+.vercel/

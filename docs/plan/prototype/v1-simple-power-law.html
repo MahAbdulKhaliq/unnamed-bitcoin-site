@@ -1,0 +1,147 @@
+<div style="display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 12px; font-size: 12px; color: var(--text-secondary);">
+  <span style="display: flex; align-items: center; gap: 4px;"><span style="width: 10px; height: 10px; border-radius: 2px; background: #eb6834;"></span>Top trend (n=2.883)</span>
+  <span style="display: flex; align-items: center; gap: 4px;"><span style="width: 10px; height: 10px; border-radius: 2px; background: #008300;"></span>Fair price (n=3.843)</span>
+  <span style="display: flex; align-items: center; gap: 4px;"><span style="width: 10px; height: 10px; border-radius: 2px; background: #2a78d6;"></span>Bottom trend (n=4.803)</span>
+  <span style="display: flex; align-items: center; gap: 4px;"><span style="width: 8px; height: 8px; border-radius: 50%; background: #eb6834;"></span>Actual tops</span>
+  <span style="display: flex; align-items: center; gap: 4px;"><span style="width: 8px; height: 8px; border-radius: 50%; background: #2a78d6;"></span>Actual bottoms</span>
+  <span style="display: flex; align-items: center; gap: 4px;"><span style="width: 8px; height: 8px; border-radius: 50%; border: 2px solid #eb6834; background: transparent;"></span>Projected tops</span>
+  <span style="display: flex; align-items: center; gap: 4px;"><span style="width: 8px; height: 8px; border-radius: 50%; border: 2px solid #2a78d6; background: transparent;"></span>Projected bottoms</span>
+</div>
+<div style="position: relative; width: 100%; height: 380px;">
+  <canvas id="btcChartProjFinal" role="img" aria-label="Log-log chart of Bitcoin power law top, fair price, and bottom trend lines from 2017 to 2040, with historical and projected four-year-cycle tops and bottoms plotted as points including a Nov 2026 projected bottom, one tooltip line per series on hover.">Bitcoin power law top, fair price, and bottom trend lines from 2017 to 2040 with historical and projected cycle tops and bottoms.</canvas>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const genesis = new Date(Date.UTC(2009,0,3));
+function daysSince(date){ return (date - genesis) / 86400000; }
+function dateFromDays(days){ return new Date(genesis.getTime() + days*86400000); }
+function fmtDate(d){ return d.toLocaleDateString('en-US',{year:'numeric',month:'short'}); }
+function fmtPrice(p){ return '$' + Math.round(p).toLocaleString('en-US'); }
+
+const n1 = 4.803188607823018, A1 = 2.476319621601342e-14;
+const n2 = 2.883, A2 = 1.5867061049740268e-06;
+const n3 = 3.843094303911509, A3 = 1.982218822799799e-10;
+
+function buildCurve(A,n,startY,endY){
+  const pts = [];
+  const start = new Date(Date.UTC(startY,0,1));
+  const end = new Date(Date.UTC(endY,11,31));
+  const startDay = Math.floor(daysSince(start));
+  const endDay = Math.ceil(daysSince(end));
+  const steps = 220;
+  const logStart = Math.log(startDay), logEnd = Math.log(endDay);
+  for(let i=0;i<=steps;i++){
+    const d = Math.exp(logStart + (logEnd-logStart)*i/steps);
+    pts.push({x:d, y:A*Math.pow(d,n)});
+  }
+  return pts;
+}
+
+const topCurve = buildCurve(A2,n2,2017,2040);
+const fairCurve = buildCurve(A3,n3,2017,2040);
+const bottomCurve = buildCurve(A1,n1,2017,2040);
+
+const actualTops = [
+  {d:new Date(Date.UTC(2017,11,17)), p:19783},
+  {d:new Date(Date.UTC(2021,10,10)), p:69000},
+  {d:new Date(Date.UTC(2025,9,6)), p:126198},
+].map(o => ({x:daysSince(o.d), y:o.p}));
+
+const actualBottoms = [
+  {d:new Date(Date.UTC(2018,11,15)), p:3122},
+  {d:new Date(Date.UTC(2022,10,21)), p:15476},
+].map(o => ({x:daysSince(o.d), y:o.p}));
+
+const projTops = [
+  {d:new Date(Date.UTC(2029,9,15)), p:243912},
+  {d:new Date(Date.UTC(2033,9,15)), p:405184},
+  {d:new Date(Date.UTC(2037,9,15)), p:623757},
+].map(o => ({x:daysSince(o.d), y:o.p}));
+
+const projBottoms = [
+  {d:new Date(Date.UTC(2026,10,15)), p:51994},
+  {d:new Date(Date.UTC(2030,10,15)), p:137224},
+  {d:new Date(Date.UTC(2034,10,15)), p:307534},
+  {d:new Date(Date.UTC(2038,10,15)), p:613562},
+].map(o => ({x:daysSince(o.d), y:o.p}));
+
+const yearTicks = [2017,2018,2019,2020,2022,2024,2026,2028,2030,2032,2034,2036,2038,2040].map(y => ({
+  x: daysSince(new Date(Date.UTC(y,0,1))), y
+}));
+
+new Chart(document.getElementById('btcChartProjFinal'), {
+  type: 'line',
+  data: {
+    datasets: [
+      { label: 'Actual top', data: actualTops, borderColor: '#eb6834', backgroundColor: '#eb6834', pointStyle: 'circle', pointRadius: 6, showLine: false },
+      { label: 'Actual bottom', data: actualBottoms, borderColor: '#2a78d6', backgroundColor: '#2a78d6', pointStyle: 'circle', pointRadius: 6, showLine: false },
+      { label: 'Projected top', data: projTops, borderColor: '#eb6834', backgroundColor: 'rgba(0,0,0,0)', borderWidth: 2, pointStyle: 'circle', pointRadius: 6, showLine: false },
+      { label: 'Projected bottom', data: projBottoms, borderColor: '#2a78d6', backgroundColor: 'rgba(0,0,0,0)', borderWidth: 2, pointStyle: 'circle', pointRadius: 6, showLine: false },
+      { label: 'Top trend', data: topCurve, borderColor: '#eb6834', borderWidth: 2, pointRadius: 0, fill: false, tension: 0 },
+      { label: 'Fair price', data: fairCurve, borderColor: '#008300', borderWidth: 2, pointRadius: 0, fill: false, tension: 0 },
+      { label: 'Bottom trend', data: bottomCurve, borderColor: '#2a78d6', borderWidth: 2, pointRadius: 0, fill: false, tension: 0 },
+    ]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    interaction: { mode: 'x', intersect: false },
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        filter: function(tooltipItem, index, tooltipItems){
+          if(index === 0){
+            window.__seenLabels = new Set();
+            window.__seenVals = [];
+          }
+          const label = tooltipItem.dataset.label;
+          if(window.__seenLabels.has(label)) return false;
+          const val = tooltipItem.parsed.y;
+          for(const prev of window.__seenVals){
+            if(Math.abs(prev-val)/val < 0.02) return false;
+          }
+          window.__seenLabels.add(label);
+          window.__seenVals.push(val);
+          return true;
+        },
+        callbacks: {
+          title: function(items){ return fmtDate(dateFromDays(items[0].parsed.x)); },
+          label: function(item){ return item.dataset.label + ': ' + fmtPrice(item.parsed.y); }
+        }
+      }
+    },
+    scales: {
+      x: {
+        type: 'logarithmic',
+        min: daysSince(new Date(Date.UTC(2017,0,1))),
+        max: daysSince(new Date(Date.UTC(2040,11,31))),
+        ticks: {
+          color: '#898781',
+          callback: function(val){
+            const match = yearTicks.find(t => Math.abs(t.x - val) < 1);
+            return match ? match.y : null;
+          },
+          maxRotation: 0,
+          autoSkip: false,
+        },
+        afterBuildTicks: function(axis){
+          axis.ticks = yearTicks.map(t => ({value: t.x}));
+        },
+        grid: { color: '#e1e0d9' }
+      },
+      y: {
+        type: 'logarithmic',
+        ticks: {
+          color: '#898781',
+          callback: function(val){
+            const s = val.toString();
+            if(['1','2','5'].includes(s[0]) && /^[125]0*$/.test(s)) return fmtPrice(val);
+            return null;
+          }
+        },
+        grid: { color: '#e1e0d9' }
+      }
+    }
+  }
+});
+</script>

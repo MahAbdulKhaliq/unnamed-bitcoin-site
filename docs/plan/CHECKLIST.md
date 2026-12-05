@@ -1,0 +1,100 @@
+# Checklist
+
+Built from [DESIGN.md](DESIGN.md). Tick an item only once its **Done when** has actually been verified. If the design changes, update DESIGN.md and ARCHITECTURE.md first. Note any skipped or stubbed work inline.
+
+## Phase 0: Scaffold and deploy proof
+
+- [ ] **0.1 Project scaffold.** Files: `package.json`, `astro.config.mjs` (`output:'static'`), `tsconfig.json` (strict), `.gitignore` (`.env`, `data/private/`, `node_modules`, `dist`), `src/pages/index.astro`.
+  Done when: `npm ci && npm run build` succeeds, and `dist/index.html` exists.
+- [ ] **0.2 Tooling.** ESLint, Vitest, Playwright (msedge locally, Chromium in CI), dependency-cruiser with the import rules from ARCHITECTURE.md.
+  Done when: `npm run lint`, `npm test`, `npm run depcruise` and `npx playwright test` each pass on a sample test, and a deliberate `src/lib → src/modules` import makes depcruise fail.
+- [ ] **0.3 CI workflow** (`.github/workflows/ci.yml`): install, lint, depcruise, unit tests, build, validate data (once data exists), Playwright.
+  Done when: a push shows a green CI run on GitHub.
+- [ ] **0.4 Private repo and Vercel Hobby project.** Create the GitHub repo (private, personal account), link the Vercel project, create the deploy hook, and store it as the `VERCEL_DEPLOY_HOOK` repo secret. *Needs your OK and your Vercel login.*
+  Done when: the hello page is live on `*.vercel.app`.
+- [ ] **0.5 Deploy-proof workflow stub** (`data-update.yml`): `workflow_dispatch` plus schedule. It writes `data/_probe.json` from an input value, commits only if `git diff` is non-empty, then POSTs the hook.
+  Done when: run 1 (new value) gives a commit plus a new production deploy (visible in Vercel), and run 2 (same value) gives no commit and no hook call.
+- [ ] **0.6 Public-or-protected check.** Open the production URL in a logged-out browser and record in DESIGN.md whether it is reachable. Add a `noindex` meta tag and a `robots.txt` that disallows everything.
+  Done when: the finding is recorded and `curl <url>/robots.txt` shows `Disallow: /`.
+
+## Phase 1: Data layer
+
+- [ ] **1.1 Shared time helpers** (`src/lib/time.ts`): GENESIS (2009-01-03 UTC), `tOf`, `dateOf`, `addDays`, `utcToday`.
+  Done when: unit tests pass, including `tOf('2026-12-05') === 6545`.
+- [ ] **1.2 Schemas** (`data/schema/*.schema.json`) and types generated into `src/lib/data/types.ts`.
+  Done when: the schemas compile in Ajv, and `npm run gen:types` output is committed and stable (re-running it gives no diff).
+- [ ] **1.3 Sources** (`pipeline/sources/{coinmetrics,bitstamp,mempool}.ts`), each mapping to a common `Row`, with retries and drop-today.
+  Done when: unit tests with recorded fixtures pass, including that today's unfinished candle is dropped.
+- [ ] **1.4 `update-prices`**: Coin Metrics as primary, Bitstamp close fallback (`src` marked), Bitstamp `low` column, a 30-day window plus a Sunday full refetch, a >3% cross-check, stable stringify, and `fetchedAt`/`dataHash` updated only on change.
+  Done when: a simulated Coin Metrics outage gives Bitstamp-marked rows, which a later Coin Metrics success replaces; the cross-check flags an injected 6% error.
+- [ ] **1.5 `update-halvings`**: past halvings from block timestamps (210k–840k), and the next three estimated at the last-year block rate with a ± range.
+  Done when: `data/chain/halvings.json` lists 2012-11-28, 2016-07-09, 2020-05-11 and 2024-04-20, and a 1,050,000 estimate within 2028-04-05…2028-04-20.
+- [ ] **1.6 Contract script** (`pipeline/steps/validate.ts`, `npm run validate:data`): schema, sorted, unique, no gaps, >0, spike rule with an allow-list, required meta fields.
+  Done when: tests for an injected gap, unsorted rows, a duplicate, a spike and a wrong `schemaVersion` each fail validation, and the real data passes.
+- [ ] **1.7 Backfill and idempotency.** `npm run data:update` writes the full history.
+  Done when: running it twice leaves `git status` clean after the second run; `btc-usd.json` starts 2010-07-18 with no gaps; the commit is made.
+
+## Phase 2: Model core
+
+- [ ] **2.1 Stats** (`src/lib/stats/{ols,quantile,rng,bootstrap}.ts`).
+  Done when: OLS matches hand-computed values; the seeded RNG gives the same sequence for the same seed; QR reproduces RESEARCH §5's 2013+ q95 slope 4.453 ±0.001.
+- [ ] **2.2 `fit`, `bands`, `checkInvariants`** (`src/modules/power-law/model/`).
+  Done when: the **golden master** passes. Fixture `tests/fixtures/prototype-2026-12-05.json` holds the unrounded Coin Metrics closes from RESEARCH §3 plus 40,800. nFair, AFair, topP and topC must match within 1e-9 relative, botP and botC within 1e-4, and the reference values (fair $107,774; top 2029-09-02 $302,661; bottom 2030-07-29 $101,887) within $1.
+- [ ] **2.3 Property tests** (fast-check): top never crosses fair, bottom never crosses fair, both converge as t grows, every included top is on or above the top line, a refit gives identical params; plus anchor variants (`latest`, `ls`, blend).
+  Done when: all pass with ≥ 500 runs each, and `checkInvariants` reports a violation for a hand-made crossing parameter set.
+- [ ] **2.4 Extremes detection** (`model/extremes.ts` + `config/extremes.json`): halving-relative windows, the 2021-04-13 override, the 2011 and Mar 2020 exclusions, provisional status, and the provisional low taken from Bitstamp lows.
+  Done when: on the committed data as of 2026-12-05 it returns exactly the spec's 5 tops and 4 bottoms (dates match; confirmed prices are Coin Metrics closes) and the 2026 low is `provisional`/`intraday`.
+- [ ] **2.5 Projections** (`model/project.ts`): offset ranges from confirmed cycles, a mean marker, and the prototype preset (+500/+830).
+  Done when: the prototype preset reproduces 2029-09-02 and 2030-07-29, and measured offsets match RESEARCH §2.
+- [ ] **2.6 Spreadsheet oracle**: a Google Sheet using LINEST for the top and bottom lines and both gap regressions from the 9 extremes; values exported to `tests/oracle/expected.json` with the sheet URL.
+  Done when: `oracle.test.ts` passes within 1e-9 and shares no code with `model/`.
+
+## Phase 3: Vintages and validation
+
+- [ ] **3.1 Module contract and registry** (`src/modules/types.ts`, `registry.ts`, `power-law/module.ts`, `power-law/public.ts`) and `pipeline/steps/run-modules.ts`, with an as-of-truncating `load()` and a `writeJson` that reports changes.
+  Done when: running the registry hook on fixture data writes only under `data/modules/power-law/`, and depcruise passes.
+- [ ] **3.2 Live vintages**: append only when params or extremes change.
+  Done when: two runs on the same data append nothing the second time; a changed provisional low appends one entry.
+- [ ] **3.3 Reconstruction** (`npm run reconstruct:vintages`): build as-of every date from 2015 on, marked `kind:'reconstructed'`.
+  Done when: the files are committed, and a test refits 50 random vintages using `load(asOf)` and gets identical stored params (no look-ahead).
+- [ ] **3.4 Validation report** (`validation.json`): walk-forward and leave-one-cycle-out bottom and top errors per anchor, plus halving-offset date errors.
+  Done when: its numbers match RESEARCH §4 (latest WF mean |log error| 0.327 ±0.001, using the same extremes), and regenerating it gives an identical file.
+- [ ] **3.5 Bootstrap** (`bootstrap.json`): cycle bootstrap with a seeded RNG, p5/p50/p95 bands at sampled t, and the share of invalid draws.
+  Done when: it is deterministic across two runs, and its 2029 top p50 is within 1% of RESEARCH §5's.
+
+## Phase 4: Module 1 UI
+
+- [ ] **4.1 Layout** (`Base.astro`): nav built from the registry, a footer with the disclaimer and the Coin Metrics CC BY-NC 4.0 credit, light and dark mode, `noindex`.
+  Done when: a Playwright check finds the footer text on every page, and a draft module is absent from the nav.
+- [ ] **4.2 Chart library code** (`src/lib/chart/`): tree-shaken setup, theme, `dateTooltip`, `yearTicks` (16 on desktop, 7 below 600 px), and `format`.
+  Done when: unit tests for the tick lists and formatting pass.
+- [ ] **4.3 Power-law chart** (`ui/PowerLawChart.ts`): price colouring by each close's own date, dashed lines outside the fit range, markers (confirmed, provisional, excluded, breach, projected with a range whisker), and no shaded boxes.
+  Done when: the Playwright chart-rule suite ported from the spike passes, and the colour at 2017-12-16 is orange, at 2018-12-15 gray or blue as the bands dictate, and before 2013 gray.
+- [ ] **4.4 Controls and URL state**: six parameter inputs, the anchor select, the presets (Latest fit as default, Prototype 5 Dec 2026), reset, and the uncertainty toggle (off by default).
+  Done when: Playwright confirms that the preset gives fair $107,774 on 2026-12-05, a URL round-trip restores the exact params, reset restores the latest fit, and a crossing setting shows an invariant warning with no clamping.
+- [ ] **4.5 Info and validation page**: fit and data dates, the provisional-low note, "fitted envelope, not a forecast", and `/power-law/validation/` rendering `validation.json`.
+  Done when: the pages render their numbers from the data files (a Playwright check compares them with the JSON).
+- [ ] **4.6 Mobile, dark mode and accessibility.**
+  Done when: at 375 px there is no horizontal overflow and a tap shows a valid tooltip; dark mode passes the tooltip rule; Lighthouse accessibility is ≥ 95.
+
+## Phase 5: Daily automation live
+
+- [ ] **5.1 Real `data-update.yml`**: schedule `17 1 * * *` plus `17 7 * * *`; update, validate, build hooks, test; commit if changed; deploy hook; failure exits.
+  Done when: one real run commits and deploys, and an immediate re-run is a no-op.
+- [ ] **5.2 Failure paths**: Coin Metrics down (env flag `FORCE_FAIL=coinmetrics`), both sources down, hook failing.
+  Done when: each produces the behaviour documented in DESIGN.md (checked by a test or a dry run).
+- [ ] **5.3 Staleness notice**: shown when the data is more than 3 days old.
+  Done when: a Playwright test with a mocked date shows the notice, and without the mock it is absent.
+- [ ] **5.4 Remove** `data/_probe.json` and the stub logic.
+  Done when: neither appears in `git ls-files` or the workflow.
+
+## Phase 6: Module 2, percentile
+
+- [ ] **6.1 `src/modules/percentile/`**: the share of days with a close above or below the latest close, percentiles by era, and the same relative to power-law fair via `power-law/public.ts`.
+  Done when: unit tests on fixed data pass; the module appears in the nav from its manifest alone; depcruise passes.
+- [ ] **6.2 Optional ChartInspect adapter**, local only: key in `.env`, output in gitignored `data/private/`, never deployed.
+  Done when: `git check-ignore data/private/x.json` succeeds, and the production build contains no ChartInspect data (grep of `dist/`).
+
+## Hand-off
+
+- [ ] **H.1** All items ticked, and the `qa-reviewer` subagent has been run against [QA.md](QA.md), with its findings fixed and re-checked.
