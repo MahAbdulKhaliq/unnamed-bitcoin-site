@@ -25,7 +25,7 @@ Built from [DESIGN.md](DESIGN.md). Tick an item only once its **Done when** has 
   Done when: the schemas compile in Ajv, and `npm run gen:types` output is committed and stable (re-running it gives no diff). *Vintages, validation and bootstrap schemas are added in phase 3 with the files they describe.*
 - [x] **1.3 Sources** (`pipeline/sources/{coinmetrics,bitstamp,mempool}.ts`), each mapping to a common `Row`, with retries and drop-today.
   Done when: unit tests with recorded fixtures pass, including that today's unfinished candle is dropped.
-- [ ] **1.4 `update-prices`**: Coin Metrics as primary, Bitstamp close fallback (`src` marked), Bitstamp `low` column, a 30-day window plus a Sunday full refetch, a >3% cross-check, stable stringify, and `fetchedAt`/`dataHash` updated only on change.
+- [x] **1.4 `update-prices`**: Coin Metrics as primary (full history each run), Bitstamp close fallback (`src` marked), Bitstamp `low` column (full backfill, then the last 30 days), a >3% cross-check, stable stringify, and `fetchedAt`/`dataHash` updated only on change.
   Done when: a simulated Coin Metrics outage gives Bitstamp-marked rows, which a later Coin Metrics success replaces; the cross-check flags an injected 6% error.
 - [ ] **1.5 `update-halvings`**: past halvings from block timestamps (210k–840k), and the next three estimated at the last-year block rate with a ± range.
   Done when: `data/chain/halvings.json` lists 2012-11-28, 2016-07-09, 2020-05-11 and 2024-04-20, and a 1,050,000 estimate within 2028-04-05…2028-04-20.
