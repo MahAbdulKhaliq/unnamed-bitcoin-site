@@ -14,7 +14,9 @@
     "depcruise": "depcruise src pipeline --config .dependency-cruiser.cjs",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "gen:types": "node pipeline/gen-types.ts"
+    "gen:types": "node pipeline/gen-types.ts",
+    "data:update": "node pipeline/cli.ts update",
+    "validate:data": "node pipeline/cli.ts validate"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",

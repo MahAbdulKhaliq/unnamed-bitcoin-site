@@ -99,7 +99,7 @@ projectCycles(p, halvings, offsets): Projection[]                  // date range
 
 1. **Fetch prices.** Coin Metrics `PriceUSD`: full history every run (one request, catches revisions). Bitstamp OHLC: full history when the file has no lows yet (backfill), otherwise the last 30 days, for daily lows and as a fallback. Drop the unfinished current UTC day. *(Refined 2026-12-05 during phase 1: replaces "30 days + Sunday full refetch"; simpler and derived from file state.)*
 2. **Fallback.** For any day Coin Metrics lacks but Bitstamp has, use Bitstamp's close with `src:'bitstamp'`. The next Coin Metrics success replaces it.
-3. **Cross-check.** Flag any day where Coin Metrics and Bitstamp differ by more than 3% (that threshold would have caught Coinbase's 2026-11-13 error). The check fails on new rows only, so history before 2014 isn't re-judged.
+3. **Cross-check.** Flag any day where Coin Metrics and Bitstamp differ by more than 3% (that threshold would have caught Coinbase's 2026-11-13 error). The check applies only to days in the last 30 days that are new or still Bitstamp-sourced, so history (including the first backfill, where 153 days from 2011–2021 differ by more than 3%) isn't re-judged.
 4. **Halvings.** Past halvings are fixed. The next three estimates use the last block mined before 00:00 UTC today as the anchor (so a same-day re-run is identical) and the average block time over the 52,416 blocks before it; range ±3% of the remaining time, minimum 7 days (RESEARCH §2: ±2 weeks for 2028, ±1–2 months for 2032). *(Refined 2026-12-05 during phase 1.)*
 5. **Validate** every file against its schema and the contract (Ajv).
 6. **Run module build hooks.** Power-law: detect, fit, write a vintage only if params or extremes changed; recompute validation and bootstrap only on change, with a seeded RNG.
@@ -147,3 +147,4 @@ projectCycles(p, halvings, offsets): Projection[]                  // date range
 ## Accepted deviations
 
 - 2026-12-05, phase 1: Coin Metrics fetched in full every run; halving estimate anchored to the last block before 00:00 UTC. Refinements by the builder within the approved design; listed for the operator to see (not yet explicitly accepted).
+- 2026-12-05, phase 1: the cross-check window is the last 30 days. The first backfill counted every day as new and flagged 153 historical days (96 in 2011); the design intent was to judge newly published days only. Not yet explicitly accepted.

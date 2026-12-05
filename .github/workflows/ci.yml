@@ -17,6 +17,7 @@ jobs:
       - run: npx astro check
       - name: Generated types are up to date
         run: npm run gen:types && git diff --exit-code src/lib/data/types.ts
+      - run: npm run validate:data
       - run: npm run depcruise
       - run: npm test
       - run: npm run build

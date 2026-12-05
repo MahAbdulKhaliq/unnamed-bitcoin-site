@@ -51,7 +51,11 @@ describe('mergePrices', () => {
     expect(mergePrices([], [cmq('2026-11-13', 68096)], [bsq('2026-11-13', 68096 * 1.02)]).flags).toEqual([]);
     const history: PriceRow[] = [['2011-10-19', 2.5, null, 'cm']];
     expect(mergePrices(history, [cmq('2011-10-19', 2.5)], [bsq('2011-10-19', 4.4)]).flags).toEqual([]);
-    expect(mergePrices([], [cmq('2026-11-13', 68096)], [bsq('2026-11-13', 64113)], new Set(['2026-11-13'])).flags).toEqual([]);
+    expect(mergePrices([], [cmq('2026-11-13', 68096)], [bsq('2026-11-13', 64113)], { allow: new Set(['2026-11-13']) }).flags).toEqual([]);
+  });
+
+  test('does not flag days before checkFrom, even on a first backfill', () => {
+    expect(mergePrices([], [cmq('2011-10-19', 2.5)], [bsq('2011-10-19', 4.4)], { checkFrom: d('2026-11-05') }).flags).toEqual([]);
   });
 });
 

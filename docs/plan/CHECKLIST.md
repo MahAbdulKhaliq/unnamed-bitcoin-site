@@ -29,10 +29,10 @@ Built from [DESIGN.md](DESIGN.md). Tick an item only once its **Done when** has 
   Done when: a simulated Coin Metrics outage gives Bitstamp-marked rows, which a later Coin Metrics success replaces; the cross-check flags an injected 6% error.
 - [x] **1.5 `update-halvings`**: past halvings from block timestamps (210k–840k), and the next three estimated at the last-year block rate with a ± range.
   Done when: `data/chain/halvings.json` lists 2012-11-28, 2016-07-09, 2020-05-11 and 2024-04-20, and a 1,050,000 estimate within 2028-04-05…2028-04-20. (Verified 2026-12-05 on a live run of the step: four past dates match, 1,050,000 → 2028-04-14, range 03-30…04-29; same-day rerun unchanged. The committed file lands with the 1.7 backfill.)
-- [ ] **1.6 Contract script** (`pipeline/steps/validate.ts`, `npm run validate:data`): schema, sorted, unique, no gaps, >0, spike rule with an allow-list, required meta fields.
-  Done when: tests for an injected gap, unsorted rows, a duplicate, a spike and a wrong `schemaVersion` each fail validation, and the real data passes.
-- [ ] **1.7 Backfill and idempotency.** `npm run data:update` writes the full history.
-  Done when: running it twice leaves `git status` clean after the second run; `btc-usd.json` starts 2010-07-18 with no gaps; the commit is made.
+- [x] **1.6 Contract script** (`pipeline/steps/validate.ts`, `npm run validate:data`): schema, sorted, unique, no gaps, >0, spike rule with an allow-list, required meta fields.
+  Done when: tests for an injected gap, unsorted rows, a duplicate, a spike and a wrong `schemaVersion` each fail validation, and the real data passes. (Verified: 11 contract tests, with the spike sign rule mutation-checked; `npm run validate:data` passes on the backfilled data and runs in CI.)
+- [x] **1.7 Backfill and idempotency.** `npm run data:update` writes the full history.
+  Done when: running it twice leaves `git status` clean after the second run; `btc-usd.json` starts 2010-07-18 with no gaps; the commit is made. (Verified 2026-12-05: 5,984 rows 2010-07-18…2026-12-04, 0 gaps, 5,555 Bitstamp lows; second run left both files byte-identical. The backfill exposed the cross-check scope, now limited to the last 30 days; see ARCHITECTURE.md accepted deviations.)
 
 ## Phase 2: Model core
 

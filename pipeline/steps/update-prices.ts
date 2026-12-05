@@ -27,9 +27,15 @@ export interface CrossCheckFlag {
  * - close: Coin Metrics when it has the day; else keep a stored Coin Metrics close (an outage
  *   must not overwrite it); else Bitstamp's close, marked `bitstamp`.
  * - low: Bitstamp's, when Bitstamp returned the day; else the stored one.
- * Days that are new or still Bitstamp-sourced are cross-checked; confirmed history is not re-judged.
+ * Days on or after `checkFrom` that are new or still Bitstamp-sourced are cross-checked;
+ * confirmed history, and history arriving in a first backfill, is not re-judged.
  */
-export function mergePrices(existing: readonly PriceRow[], cm: readonly DailyClose[], bs: readonly DailyQuote[], allow: ReadonlySet<string> = new Set()) {
+export function mergePrices(
+  existing: readonly PriceRow[],
+  cm: readonly DailyClose[],
+  bs: readonly DailyQuote[],
+  { allow = new Set<string>(), checkFrom = '' }: { allow?: ReadonlySet<string> | undefined; checkFrom?: string } = {},
+) {
   const stored = new Map(existing.map((r) => [r[0], r]));
   const cmBy = new Map(cm.map((q) => [q.date as string, q.close]));
   const bsBy = new Map(bs.map((q) => [q.date as string, q]));
@@ -47,7 +53,7 @@ export function mergePrices(existing: readonly PriceRow[], cm: readonly DailyClo
     else rows.push([date, b!.close, low, 'bitstamp']);
 
     const unconfirmed = !old || old[3] === 'bitstamp';
-    if (unconfirmed && c !== undefined && b && Math.abs(c / b.close - 1) > CROSS_CHECK_LIMIT && !allow.has(date)) {
+    if (unconfirmed && date >= checkFrom && c !== undefined && b && Math.abs(c / b.close - 1) > CROSS_CHECK_LIMIT && !allow.has(date)) {
       flags.push({ date: parseUtcDate(date), coinmetrics: c, bitstamp: b.close });
     }
   }
@@ -76,7 +82,8 @@ export async function updatePrices(opts: { path: string; today: UtcDate; now: Da
   }
   const existing = current?.rows ?? [];
   const hasLows = existing.some((r) => r[2] !== null);
-  const bsFrom = hasLows ? addDays(today, -RECENT_DAYS) : BITSTAMP_START;
+  const recent = addDays(today, -RECENT_DAYS);
+  const bsFrom = hasLows ? recent : BITSTAMP_START;
 
   const warnings: string[] = [];
   const orNull = async <T>(name: string, p: Promise<T>): Promise<T | null> => {
@@ -90,7 +97,7 @@ export async function updatePrices(opts: { path: string; today: UtcDate; now: Da
   const [cm, bs] = await Promise.all([orNull('Coin Metrics', io.coinmetrics(today)), orNull('Bitstamp', io.bitstamp(bsFrom, today))]);
   if (!cm && !bs) throw new Error(`All price sources failed:\n${warnings.join('\n')}`);
 
-  const { rows, flags } = mergePrices(existing, cm ?? [], bs ?? [], opts.allow);
+  const { rows, flags } = mergePrices(existing, cm ?? [], bs ?? [], { allow: opts.allow, checkFrom: recent });
   if (flags.length) {
     throw new Error(`Cross-check failed (>${CROSS_CHECK_LIMIT * 100}% Coin Metrics vs Bitstamp):\n${flags.map((f) => `${f.date}: ${f.coinmetrics} vs ${f.bitstamp}`).join('\n')}`);
   }
