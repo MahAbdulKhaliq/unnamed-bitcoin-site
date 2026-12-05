@@ -8,7 +8,9 @@ on:
         description: Probe value written to data/_probe.json
         required: true
         default: hello
-concurrency: { group: data-update, cancel-in-progress: false }
+concurrency:
+  group: data-update
+  cancel-in-progress: false
 permissions:
   contents: write
 jobs:
@@ -18,21 +20,28 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Write probe
-        run: node -e "require('fs').writeFileSync('data/_probe.json', JSON.stringify({ value: process.argv[1] }, null, 2) + '\n')" "${{ inputs.value }}"
+        env:
+          VALUE: ${{ inputs.value }}
+        run: |
+          node -e 'require("fs").writeFileSync("data/_probe.json", JSON.stringify({ value: process.env.VALUE }, null, 2) + "\n")'
       - name: Commit if changed
         id: commit
         run: |
           if git diff --quiet -- data; then
-            echo "changed=false" >> "$GITHUB_OUTPUT"; echo "No data change; nothing to commit."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "No data change; nothing to commit."
           else
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add data && git commit -m "data: probe ${{ inputs.value }}" && git push
+            git add data
+            git commit -m "data: probe update"
+            git push
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
       - name: Trigger Vercel deploy
         if: steps.commit.outputs.changed == 'true'
-        env: { HOOK: "${{ secrets.VERCEL_DEPLOY_HOOK }}" }
+        env:
+          HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
         run: |
           test -n "$HOOK" || { echo "VERCEL_DEPLOY_HOOK secret is not set"; exit 1; }
           curl -fsS -X POST "$HOOK"
