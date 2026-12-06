@@ -117,23 +117,30 @@ test.describe('rule 1 (375 px, tap)', () => {
     await expect(page.locator('#tt')).toBeVisible();
   });
 
-  test('a dragging finger moves the tooltip with it', async ({ page }) => {
+  test('a long dragging finger keeps the tooltip under it, and leaves it there on lift', async ({ page }) => {
     const data = await open(page, 375);
     const { x: x0, y } = await pixelOf(page, tAt('2012-01-01'));
-    const { x: x1 } = await pixelOf(page, tAt('2016-12-08'));
+    const { x: x1 } = await pixelOf(page, tAt('2022-06-01'));
     const cdp = await page.context().newCDPSession(page);
     const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', x: number) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+    const check = async (px: number) => {
+      await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+      const text = await page.locator('#tt').innerText();
+      judge(data, text, await dayAt(page, px - 1), await dayAt(page, px + 1), await markerDistance(page, tOfTitle(parseTip(text).title), px, y));
+    };
     await touch('touchStart', Math.round(x0));
-    for (let i = 1; i <= 10; i++) await touch('touchMove', Math.round(x0 + ((x1 - x0) * i) / 10));
-    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-    const px = Math.round(x1);
-    const text = await page.locator('#tt').innerText();
-    judge(data, text, await dayAt(page, px - 1), await dayAt(page, px + 1), await markerDistance(page, tOfTitle(parseTip(text).title), px, y));
+    let px = Math.round(x0);
+    for (let i = 1; i <= 12; i++) {
+      px = Math.round(x0 + ((x1 - x0) * i) / 12);
+      await touch('touchMove', px);
+      await check(px);
+    }
     await touch('touchEnd', px);
+    await check(px);
   });
 });
 
-for (const width of [1280, 375]) {
+for (const width of [1280, 375, 320]) {
   test(`rule 1 (${width} px): every pixel from 2023 to the last close shows its own date`, async ({ page }) => {
     const data = await open(page, width);
     const { x: x0, y } = await pixelOf(page, tAt('2023-01-01'));

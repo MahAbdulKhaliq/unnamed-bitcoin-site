@@ -54,7 +54,8 @@ export function mountControls({ form, warnings, uncertaintyNote, presets, extrem
   // The inputs keep step="any" so any typed value is valid; the arrow keys nudge by 1% of the value instead of by 1.
   form.addEventListener('keydown', (e) => {
     const input = e.target as HTMLInputElement;
-    if ((e.key !== 'ArrowUp' && e.key !== 'ArrowDown') || !(PARAM_KEYS as readonly string[]).includes(input.name)) return;
+    if ((e.key !== 'ArrowUp' && e.key !== 'ArrowDown') || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey) return;
+    if (!(PARAM_KEYS as readonly string[]).includes(input.name)) return;
     e.preventDefault();
     const x = view.params[input.name as (typeof PARAM_KEYS)[number]];
     const nudge = (e.key === 'ArrowUp' ? 1 : -1) * (x === 0 ? 0.01 : Math.abs(x) * 0.01);

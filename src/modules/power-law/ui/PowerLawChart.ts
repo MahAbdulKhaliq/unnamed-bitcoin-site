@@ -215,6 +215,8 @@ export function createPowerLawChart(container: HTMLElement, tip: HTMLElement, da
 
   const axis = { type: 'logarithmic' as const, grid: { color: theme.grid }, border: { color: theme.grid } };
   const canvas = document.createElement('canvas');
+  // A sideways drag reads the chart instead of panning the page, so the browser never cancels the pointer mid-drag.
+  canvas.style.touchAction = 'pan-y';
   canvas.setAttribute('role', 'img');
   canvas.setAttribute('aria-label', 'Bitcoin price with the fitted fair, top and bottom lines on log–log axes');
   container.appendChild(canvas);
