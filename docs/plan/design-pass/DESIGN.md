@@ -35,7 +35,7 @@ DESIGN.md (2026-12-05) chose "prototype look now, design pass after module 1". M
 ### D1 One style system (shared layout)
 - **New `src/styles/site.css`, imported once in `src/layouts/Base.astro`.** It holds:
   - The existing colour variables, plus `--warn`, `--danger`, `--focus` and `--select`. (Changed while building: the series colours stay only in `COLORS` in `src/lib/chart/theme.ts`, which the canvas and the tests read.)
-  - A small type scale: 12 / 13 / 14 / 16 / 20–22.
+  - A small type scale: 12 / 13 / 14 / 16 / 20–22. (Changed while building: 12 / 13 / 14 / 16 / 18 / 22; section headings at 18px keep a clear step below the 22px page title.)
   - A 4px spacing scale.
   - Shared `h1`/`h2`/`h3`, `.lede`, `.note`, `.facts`.
   - One table component: `.table-wrap`, `th`/`td`, `.num`, and a single total-row style used by both `tfoot td` and `tr.total`.
@@ -51,7 +51,7 @@ DESIGN.md (2026-12-05) chose "prototype look now, design pass after module 1". M
   - A label that cannot be placed is dropped. Its marker stays, and so does the tooltip.
   - It is unit-tested on fixed boxes.
 - **Wire it in** at `src/modules/power-law/ui/PowerLawChart.ts:201-211`, replacing the fixed ±9px offsets and the `label.includes('top')` rule.
-- **Narrow widths:** shorter projection labels ("’29 top"). Marker radius and label font scale a step down below the 960px tier, using the same breakpoints as `yearTicks.ts`.
+- **Narrow widths:** shorter projection labels ("’29 top"). Marker radius and label font scale a step down below the 960px tier, using the same breakpoints as `yearTicks.ts`. (Changed while building: the marker radius steps down and projection labels shorten; the label font stays 11px at every width, already the smallest that reads well.)
 - **Legend and controls (`Page.astro` legend/`.chip`, `.controls`):**
   - (Changed while building: the key moved below the chart, so on a phone the chart is in the first screen.)
   - A tighter legend that wraps cleanly at 375px.

@@ -1,0 +1,213 @@
+---
+name: Bitcoin research
+description: A quiet, chart-first research notebook for Bitcoin's price history, in light and dark.
+colors:
+  paper: "#fcfcfb"
+  paper-raised: "#ffffff"
+  ink: "#0b0b0b"
+  ink-soft: "#52514e"
+  ink-muted: "#6c6b66"
+  hairline: "#e1e0d9"
+  range-bar: "#cfcdc4"
+  caution: "#a86d0a"
+  danger: "#b3261e"
+  focus: "#2a78d6"
+  night: "#1a1a19"
+  night-raised: "#262624"
+  night-ink: "#ffffff"
+  night-ink-soft: "#c3c2b7"
+  night-ink-muted: "#898781"
+  night-hairline: "#2c2c2a"
+  night-range-bar: "#55544f"
+  night-caution: "#e0a640"
+  night-danger: "#f2b8b5"
+  night-focus: "#7fb0ec"
+  series-price: "#888780"
+  series-top: "#eb6834"
+  series-fair: "#008300"
+  series-bottom: "#2a78d6"
+  series-excluded: "#b4b2a9"
+typography:
+  headline:
+    fontFamily: "system-ui, -apple-system, Segoe UI, sans-serif"
+    fontSize: "22px"
+    fontWeight: 600
+    lineHeight: 1.25
+    letterSpacing: "-0.01em"
+  title:
+    fontFamily: "system-ui, -apple-system, Segoe UI, sans-serif"
+    fontSize: "18px"
+    fontWeight: 600
+    lineHeight: 1.3
+  body:
+    fontFamily: "system-ui, -apple-system, Segoe UI, sans-serif"
+    fontSize: "16px"
+    fontWeight: 400
+    lineHeight: 1.5
+  lede:
+    fontFamily: "system-ui, -apple-system, Segoe UI, sans-serif"
+    fontSize: "14px"
+    fontWeight: 400
+    lineHeight: 1.5
+  label:
+    fontFamily: "system-ui, -apple-system, Segoe UI, sans-serif"
+    fontSize: "13px"
+    fontWeight: 600
+    lineHeight: 1.5
+  micro:
+    fontFamily: "system-ui, -apple-system, Segoe UI, sans-serif"
+    fontSize: "12px"
+    fontWeight: 400
+    lineHeight: 1.4
+rounded:
+  sm: "2px"
+  md: "6px"
+spacing:
+  "1": "4px"
+  "2": "8px"
+  "3": "12px"
+  "4": "16px"
+  "6": "24px"
+  "8": "32px"
+components:
+  nav-link:
+    textColor: "{colors.ink-soft}"
+    typography: "{typography.lede}"
+  nav-link-current:
+    textColor: "{colors.ink}"
+    typography: "{typography.lede}"
+  input:
+    backgroundColor: "{colors.paper-raised}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.md}"
+  stale-notice:
+    textColor: "{colors.ink}"
+    rounded: "{rounded.md}"
+    padding: "8px 12px"
+  table-header:
+    textColor: "{colors.ink-muted}"
+    typography: "{typography.label}"
+---
+
+# Design System: Bitcoin research
+
+## Overview
+
+**Creative North Star: "The Lab Notebook"**
+
+A working researcher's notebook: plain paper, careful handwriting, one good chart per page, and the method written beside the result. Nothing on the page sells. The chart and the numbers carry the page; the chrome steps back until it's nearly gone. Density is moderate: a reader on a phone gets the same facts as on a desktop, in a single column.
+
+The system is built for two readers at once: the owner checking today's position quickly, and a future visitor (a reviewer or peer) who needs to follow the method without a walkthrough. So the hierarchy runs result first, then the method in quieter type, then the full numbers in tables.
+
+**Key Characteristics:**
+- Warm off-white paper and warm near-black night; neutrals lean faintly yellow, never blue-grey.
+- Colour is reserved for data. The interface itself is ink, grey and hairlines.
+- One sans-serif system stack, six sizes (12 to 22px), weight 600 for every heading.
+- Flat: no cards, no fills on the chart, one shadow (under the tooltip). Structure comes from hairlines and spacing.
+- Light and dark follow the system setting, and the chart re-reads the theme live.
+
+## Colors
+
+A warm neutral ground with a small, fixed data palette; the interface owns no accent colour of its own.
+
+### Primary
+- **Data Orange** (series-top): the top line, cycle tops and the "close above the top line" price zone. The most attention-grabbing hue, so it marks the rarest state.
+- **Data Blue** (series-bottom): the bottom line, cycle bottoms, the "close below the bottom line" zone, and the latest-value line on the percentile range charts. It doubles as the light-mode focus ring.
+- **Data Green** (series-fair): the fair-price line only.
+
+### Neutral
+- **Paper / Night** (paper, night): the page ground. Night is pinned by a test and must not drift.
+- **Raised Paper** (paper-raised, night-raised): form fields and the chart tooltip, one step off the ground.
+- **Ink, Soft Ink, Muted Ink** (ink, ink-soft, ink-muted and night variants): body text; ledes, notes and the inactive nav; table headers, axis labels and underline colour.
+- **Hairline** (hairline, night-hairline): every divider, the chart grid and table rules.
+- **Range Bar** (range-bar, night-range-bar): the p25–p75 bars on the percentile charts, quiet enough that the blue latest line reads first.
+- **Price Grey and Excluded Grey** (series-price, series-excluded): the price line between the bands, and excluded extremes.
+
+### Signals
+- **Caution** (caution, night-caution): the stale-data notice border only.
+- **Danger** (danger, night-danger): parameter warnings when a setting crosses the lines.
+
+### Named Rules
+**The Data Owns Colour Rule.** Hue appears only where it encodes data or a warning. Headings, links, buttons and navigation stay in ink and grey.
+
+**The One Palette Rule.** Series colours live in one place, `COLORS` in `src/lib/chart/theme.ts`; the canvas, the key and the tests read them from there. Don't copy them into CSS.
+
+## Typography
+
+**Body Font:** the system UI stack (system-ui, -apple-system, Segoe UI, sans-serif)
+
+**Character:** The reader's own system font: native, legible, no download, no personality competing with the chart.
+
+### Hierarchy
+- **Headline** (600, 22px, 1.25, −0.01em, balanced wrap): the page title, once per page.
+- **Title** (600, 18px, 1.3): section headings, 32px above, 4px below, so each section hangs from its title.
+- **Body** (400, 16px, 1.5): the headline facts; key figures in 600 with tabular numerals.
+- **Lede** (400, 14px, 1.5, soft ink, 72ch measure): the page introduction and module summaries.
+- **Label** (600, 13px): table headers in muted ink, h3 sub-sections, notes at 400.
+- **Micro** (400, 12px): chart axis labels, the chart key and the tooltip. Marker labels on the chart are 11px at every width.
+
+### Named Rules
+**The Tabular Numbers Rule.** Every column or inline figure a reader might compare uses tabular numerals and right alignment in tables.
+
+**The No Kicker Rule.** No eyebrow labels, uppercase tracked group labels or decorative small caps. Groups in the chart key use sentence case.
+
+## Layout
+
+A single centred column, max 1200px, padded 16px (8px under 600px). Reading text holds a 72ch measure; charts and the settings grid use the full column. The percentile range charts and their tables cap at 880px so a row's bar and its numbers stay close.
+
+Spacing follows a 4px scale (4, 8, 12, 16, 24, 32). Table cells keep a tighter 3px by 14px padding for dense numeric rows. 32px separates sections, 16–24px separates blocks within one, 4–8px ties a heading or label to its content.
+
+Responsive behaviour changes the content, not the layout: under 960px the chart uses smaller markers, shorter projection labels and fewer year ticks; under 600px the percentile axes drop alternate ticks; tables scroll sideways inside their own wrapper, and nothing else may overflow at 375px.
+
+## Elevation & Depth
+
+Flat. Depth is one tonal step: raised paper behind inputs and the tooltip. Everything else is separated by 1px hairlines and space. The one shadow in the system sits under the chart tooltip, because it floats over the plot.
+
+### Shadow Vocabulary
+- **Tooltip lift** (`box-shadow: 0 2px 8px rgba(0,0,0,.15)`): the chart tooltip only.
+
+### Named Rules
+**The No Shading Rule.** Nothing on the chart is filled: no bands, no area shading, no boxes. A test probes four empty pixels to keep it that way.
+
+## Shapes
+
+Small, calm corners: 6px on inputs, buttons, the stale notice and the tooltip; 2px on the focus ring. Rules are 1px hairlines; the one 2px line is the current-page underline in the nav. Chart markers carry the shape language of the data: filled circles for confirmed extremes, hollow for provisional or projected, triangles for the first breach, a bracketed whisker for a projected date range.
+
+## Components
+
+### Navigation
+- **Style:** the site name in 600, then module links in 14px soft ink, separated from the page by a hairline.
+- **States:** hover goes to ink; the current page is ink, weight 500, with a 2px underline in currentColor.
+- **Mobile:** the links wrap on the same baseline; nothing collapses into a menu.
+
+### Inputs / Fields
+- **Style:** raised paper, 1px hairline border, 6px radius, at least 28px tall; each parameter has its label above and its URL name in monospace below the label. The Reset button shares the same shape.
+- **Focus:** a 2px focus-colour ring, offset 2px.
+- **Error:** the field's warning text in danger colour beneath the grid.
+
+### Tables
+- **Style:** 13px, header row in muted ink with a hairline beneath; a total row (tfoot or tr.total) is weight 600 with a hairline above. No zebra striping, no cell borders.
+- **Narrow screens:** each table scrolls inside `.table-wrap`.
+
+### Chart key
+- **Style:** a compact flowing key under the chart, three sentence-case groups (Price, Lines, Markers), each entry a small swatch of the real stroke or marker plus a 12px label.
+
+### Percentile range chart (signature)
+- **Style:** one row per halving era plus "All days": a thin p5–p95 rule, a range-bar p25–p75 bar, an ink median tick, on a log axis. One blue line marks the latest value across all rows; the ratio chart adds a dashed 1× line. HTML/CSS, aria-hidden, with a text caption; the table beneath is the accessible data.
+
+### Stale notice
+- **Style:** a caution-bordered box at the top of the page, 14px, shown only when the data is more than 3 days old.
+
+## Do's and Don'ts
+
+### Do:
+- **Do** take every colour, size and space from the tokens in `src/styles/site.css`; pages keep only rules unique to them.
+- **Do** keep the dark ground at #1a1a19 and the neutrals warm.
+- **Do** place chart labels with `placeLabels`: confirmed extremes first, then provisional, then projected; drop a label rather than let it overlap a label or marker. (Labels may still cross a band line; that is accepted.)
+- **Do** put the method next to the result in note type, and keep "fitted envelope, not a forecast" near projections.
+
+### Don't:
+- **Don't** add an interface accent colour, gradients, or shadows beyond the tooltip's.
+- **Don't** shade or fill any area on the chart.
+- **Don't** use cards or boxed panels for content; use hairlines and space.
+- **Don't** add uppercase eyebrow labels or kickers.

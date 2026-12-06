@@ -6,13 +6,13 @@ For a reviewer with no memory of the build. Read [DESIGN.md](DESIGN.md) (the app
 
 1. `npm ci` if `node_modules` is missing.
 2. Gate: `npx tsc --noEmit -p .`, `npm run lint`, `npm run depcruise`, `npm test`, `npm run check`, `npm run build`, `npx playwright test` (it builds and serves its own preview on 4322). All must pass.
-3. For looking: `node .claude/skills/verify/scripts/verify.mjs launch` (preview on 4329), `... stop` when done.
+3. For looking: `node .claude/skills/verify/scripts/verify.mjs launch` (preview on 4329), `... stop` when done. Astro allows one preview per project, so stop the 4329 preview before running `npx playwright test`. Screenshots of every page: `node .claude/skills/verify/scripts/shots.mjs` while 4329 runs.
 
 ## Requirements and how to check them
 
 | ID | Requirement | How to check |
 |---|---|---|
-| S1 | One shared stylesheet; no page re-declares h1/h2/table/.lede/.note | `grep -rn "h1 {\|h2 {\|table {\|\.lede {\|\.note {" src/modules src/pages` finds nothing; `src/styles/site.css` has them |
+| S1 | One shared stylesheet; no page re-declares h1/h2/table/.lede/.note | `grep -rn "h1 {\|h2 {\|table {\|\.lede {\|\.note {" src/modules src/pages` finds only selector-scoped overrides (such as `.legend h2`, `.modules h2`, `.chart-notes .note`), never a bare re-declaration; `src/styles/site.css` has them |
 | S2 | No hard-coded colours in `.astro` styles | `grep -rnE "#[0-9a-fA-F]{3,8}\b" src --include=*.astro` finds none in style rules |
 | S3 | Dark background unchanged (#1a1a19) | layout.spec passes |
 | S4 | Chart follows a scheme switch without reload | the theme e2e test; or by hand: open /power-law/, switch OS/devtools scheme, axis text colour changes |

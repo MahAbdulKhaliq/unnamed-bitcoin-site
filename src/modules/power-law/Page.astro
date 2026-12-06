@@ -96,7 +96,7 @@ const legend = [
     @media (max-width:600px) { .wrap { height:420px; } }
     #chart { position:absolute; inset:0; }
     .tt { position:absolute; pointer-events:none; z-index:10; display:none; background:var(--tt-bg); color:var(--text); border:1px solid var(--grid);
-          border-radius:6px; padding:6px 8px; font-size:12px; line-height:1.5; white-space:nowrap; box-shadow:0 2px 8px rgba(0,0,0,.15); }
+          border-radius:var(--radius); padding:6px 8px; font-size:var(--fs-xs); line-height:1.5; white-space:nowrap; box-shadow:0 2px 8px rgba(0,0,0,.15); }
     .tt-title { font-weight:600; margin-bottom:2px; }
     .tt-row i { display:inline-block; width:8px; height:8px; border-radius:2px; margin-right:6px; }
     .controls { display:grid; gap:var(--sp-3); margin:0; font-size:var(--fs-s); }
@@ -105,10 +105,10 @@ const legend = [
     .controls label { display:grid; gap:2px; color:var(--text2); }
     .controls label code { color:var(--muted); font-size:var(--fs-xs); }
     .controls label.check { display:flex; gap:6px; align-items:center; min-height:28px; }
-    .controls input[type=number], .controls select { font:inherit; color:var(--text); background:var(--surface); border:1px solid var(--grid); border-radius:4px; padding:4px 6px; min-width:0; min-height:28px; }
+    .controls input[type=number], .controls select { font:inherit; color:var(--text); background:var(--surface); border:1px solid var(--grid); border-radius:var(--radius); padding:4px 6px; min-width:0; min-height:28px; }
     .controls input[type=number] { font-variant-numeric:tabular-nums; }
     .controls input[type=number]:hover, .controls select:hover { border-color:var(--muted); }
-    .controls button { font:inherit; color:var(--text); background:var(--surface); border:1px solid var(--grid); border-radius:4px; padding:4px 12px; min-height:28px; cursor:pointer; }
+    .controls button { font:inherit; color:var(--text); background:var(--surface); border:1px solid var(--grid); border-radius:var(--radius); padding:4px 12px; min-height:28px; cursor:pointer; }
     .controls button:hover { border-color:var(--muted); }
     .chart-notes { margin:0 0 var(--sp-6); }
     .chart-notes .note { margin:0 0 var(--sp-2); }

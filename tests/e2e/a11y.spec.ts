@@ -34,13 +34,14 @@ test.describe('375 px', () => {
     test(`${path}: no horizontal overflow`, async ({ page }) => {
       await page.goto(path);
       await page.waitForLoadState('networkidle');
-      const { scrollWidth, innerWidth, wide } = await page.evaluate(() => ({
+      // Compare with the configured width, not innerWidth: with isMobile the layout viewport widens to fit overflowing content.
+      const width = page.viewportSize()!.width;
+      const { scrollWidth, wide } = await page.evaluate((width) => ({
         scrollWidth: document.documentElement.scrollWidth,
-        innerWidth: window.innerWidth,
         // Tables may scroll inside their own wrapper; anything else wider than the screen is overflow.
-        wide: [...document.querySelectorAll('body *')].filter((e) => !e.closest('.table-wrap') && e.getBoundingClientRect().right > window.innerWidth + 0.5).map((e) => e.tagName),
-      }));
-      expect(scrollWidth).toBeLessThanOrEqual(innerWidth);
+        wide: [...document.querySelectorAll('body *')].filter((e) => !e.closest('.table-wrap') && e.getBoundingClientRect().right > width + 0.5).map((e) => e.textContent?.trim().slice(0, 20) || e.tagName),
+      }), width);
+      expect(scrollWidth).toBeLessThanOrEqual(width);
       expect(wide).toEqual([]);
     });
   }

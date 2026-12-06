@@ -76,8 +76,8 @@ a:hover { text-decoration-color: currentColor; }
 .site-header nav a { text-decoration: none; padding-bottom: 2px; border-bottom: 2px solid transparent; }
 .site-header nav a:hover { color: var(--text); }
 .site-header nav a[aria-current="page"] { color: var(--text); font-weight: 500; border-bottom-color: currentColor; }
-.site-footer { margin-top: var(--sp-8); border-top: 1px solid var(--grid); padding-top: var(--sp-3); color: var(--text2); font-size: var(--fs-s); max-width: 100ch; }
-.site-footer p { margin: 0 0 var(--sp-1); }
+.site-footer { margin-top: var(--sp-8); border-top: 1px solid var(--grid); padding-top: var(--sp-3); color: var(--text2); font-size: var(--fs-s); }
+.site-footer p { margin: 0 0 var(--sp-1); max-width: 100ch; }
 .stale { margin: 0 0 var(--sp-4); padding: var(--sp-2) var(--sp-3); border: 1px solid var(--warn); border-radius: var(--radius); font-size: var(--fs-m); line-height: 1.4; max-width: var(--measure); }
 
 /* Text */

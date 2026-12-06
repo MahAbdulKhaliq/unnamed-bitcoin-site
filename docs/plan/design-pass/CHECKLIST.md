@@ -12,7 +12,7 @@ Plan: [DESIGN.md](DESIGN.md). QA guide: [QA.md](QA.md). Each phase ends with the
 
 ## D1 One style system
 
-- [x] **D1.1 `src/styles/site.css`** imported once in `Base.astro`: colour variables (existing plus `--accent-warn`, `--danger`, series colours), type scale, spacing scale, shared headings, `.lede`, `.note`, `.facts`, one table component.
+- [x] **D1.1 `src/styles/site.css`** imported once in `Base.astro`: colour variables (existing plus `--warn`, `--danger`; series colours stay in `COLORS`, see DESIGN.md), type scale, spacing scale, shared headings, `.lede`, `.note`, `.facts`, one table component.
   Done when: `grep -n "h1 {\|table {\|.table-wrap" src/modules -r` finds nothing; pages look the same or better at 1280/375 light/dark; full gate green.
   *Verified 2026-12-06: src/styles/site.css (tokens, shell, text, tables) imported once in Base.astro; the h1/h2/h3/.lede/.note/table rules left all three pages (only the page-specific .legend h2 remains). Deviation: series colours stay only in COLORS in src/lib/chart/theme.ts, which the canvas and the tests read; a CSS copy would drift. Full gate green (vitest 223, playwright 88).*
 - [x] **D1.2 Header, nav, footer, stale notice** on the scale; no hard-coded hex in any page or layout `<style>`.
@@ -29,7 +29,7 @@ Plan: [DESIGN.md](DESIGN.md). QA guide: [QA.md](QA.md). Each phase ends with the
   *Verified 2026-12-06: src/lib/chart/labels.ts placeLabels + labels.test.ts, 7 tests (centred on the preferred side, no overlaps among 30 crowded labels, all inside the area, priority keeps the first spot, obstacles avoided, no room means dropped, edge labels slide inward, preferred alignment first).*
 - [x] **D2.2 Wire labels into `PowerLawChart.ts`**; expose placed boxes on `window.__powerLaw`; short projection labels and smaller markers/labels below 960 px.
   Done when: e2e at 1280, 375 and 320 px finds no overlapping or out-of-area label boxes, and every confirmed extreme is labelled at 1280; all existing chart tests pass.
-  *Verified 2026-12-06: PowerLawChart.ts places labels with every marker and projection whisker as an obstacle; priority confirmed > provisional > projected (changed from the plan, see DESIGN.md); short projection tags (’29 top, ’30 low) and 4 px markers below 960 px; labels() on window.__powerLaw. tests/e2e/chart-labels.spec.ts: 1280, 375, 320 px and the prototype projections with uncertainty: no overlaps, all inside chartArea; all 9 confirmed extremes labelled at 1280. Mutation: removing the collision check fails 3 of the width tests. Seen: 15 labels at 1280, 11 at 375. Chart rules and drawing specs unchanged and green.*
+  *Verified 2026-12-06: PowerLawChart.ts places labels with every marker and projection whisker as an obstacle; priority confirmed > provisional > projected (changed from the plan, see DESIGN.md); short projection tags (’29 top, ’30 low) and 4 px markers below 960 px; labels() on window.__powerLaw. tests/e2e/chart-labels.spec.ts: 1280, 375, 320 px and the prototype projections with uncertainty: no overlaps, all inside chartArea; all 8 confirmed extremes labelled at 1280. Mutation: removing the collision check fails 3 of the width tests. Seen: 15 labels at 1280, 11 at 375. Chart rules and drawing specs unchanged and green.*
 - [x] **D2.3 Legend, controls, notes** restyled: legend wraps at 375 px; controls grouped; warnings use `--danger`; notes one block.
   Done when: screenshots at 1280/375 light/dark show it; controls.spec, a11y green.
   *Verified 2026-12-06: the key moved under the chart as a compact flowing list (sentence-case group names instead of uppercase tracked labels); at 375 px the chart now starts in the first screen instead of at 511 px. Notes in one .chart-notes block; settings under a visible 'Model settings' heading, 28 px controls with hover states, params separated by a rule; warnings use --danger. Full gate: vitest 230, playwright 93.*
@@ -57,8 +57,10 @@ Plan: [DESIGN.md](DESIGN.md). QA guide: [QA.md](QA.md). Each phase ends with the
 
 ## D6 Finish
 
-- [ ] **D6.1 Look and polish**: every page at 1280 and 375, light and dark; `impeccable critique` findings fixed.
+- [x] **D6.1 Look and polish**: every page at 1280 and 375, light and dark; `impeccable critique` findings fixed.
   Done when: screenshots saved under `.claude/verify-evidence/design-pass/`; critique findings addressed or noted.
-- [ ] **D6.2 Root `DESIGN.md`** via `impeccable document`, and a verify feature file for the design system.
+  *Verified 2026-12-06: 16 screenshots (4 pages x 1280/375 x light/dark) under .claude/verify-evidence/design-pass/ via .claude/skills/verify/scripts/shots.mjs. Critique by inspection: labels clear at all widths, key and settings tidy, range charts readable in both themes, validation tables scroll inside .table-wrap at 375. Fixed: footer hairline now spans the shell like the header (text keeps 100ch); percentile tables capped at the chart width (880px). No other findings.*
+- [x] **D6.2 Root `DESIGN.md`** via `impeccable document`, and a verify feature file for the design system.
   Done when: both exist.
+  *Verified 2026-12-06: root DESIGN.md (impeccable document, scan mode) with frontmatter tokens matching src/styles/site.css and COLORS, and the eight canonical sections; North Star 'The Lab Notebook' chosen from PRODUCT.md and the operator's refine-the-look answer, open to revision. Component claims checked against code; controls moved to the shared --radius token so DESIGN.md is true. Sidecar .impeccable/design.json skipped (only feeds impeccable's live panel). Verify feature file .claude/skills/verify/features/design-system.md plus README index line (local, .claude/ is not committed).*
 - [ ] **D6.3 Independent QA**: `qa-reviewer` against [QA.md](QA.md); findings fixed and re-checked.

@@ -31,7 +31,8 @@ const charts = tables.map((t) => rangeChart(rows(t.data), { latest: t.latest, ..
 ---
 <Base title="Percentile">
   <style is:global>
-    .range { margin: var(--sp-3) 0 var(--sp-4); max-width: 880px; }
+    .range, .table-wrap { max-width: 880px; }
+    .range { margin: var(--sp-3) 0 var(--sp-4); }
     .range-plot { display: grid; grid-template-columns: 5.5rem 1fr; column-gap: var(--sp-3); font-size: var(--fs-xs); color: var(--text2); }
     .range-label { grid-column: 1; align-self: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
     .range-row.total .range-label { color: var(--text); font-weight: 600; }
@@ -47,8 +48,11 @@ const charts = tables.map((t) => rangeChart(rows(t.data), { latest: t.latest, ..
     .range-overlay .reference { border-left: 1px dashed var(--muted); }
     .range-axis { grid-column: 2; position: relative; height: 1.6em; border-top: 1px solid var(--grid); color: var(--muted); font-variant-numeric: tabular-nums; }
     .range-axis span { position: absolute; top: 2px; transform: translateX(-50%); white-space: nowrap; }
+    /* Ticks near either end of the track align to that end, so their labels never leave the chart. */
+    .range-axis span.start { transform: none; }
+    .range-axis span.end { transform: translateX(-100%); }
     .range figcaption { margin-top: var(--sp-2); }
-    @media (max-width: 600px) { .range-axis span.alt { display: none; } }
+    @media (max-width: 600px) { .range-axis span.alt, .range-axis span.end { display: none; } }
   </style>
   <h1>Percentile</h1>
   <p class="lede">How many days were better or worse than now: where the latest daily close sits among every close since {day(report.close.all.from)}, within each halving era, and relative to the power-law fair price.</p>
@@ -76,7 +80,7 @@ const charts = tables.map((t) => rangeChart(rows(t.data), { latest: t.latest, ..
             {charts[ti]!.reference !== undefined && <i class="reference" data-reference style={`left:${pct(charts[ti]!.reference!)}`}></i>}
             <i class="latest" data-latest style={`left:${pct(charts[ti]!.latest)}`}></i>
           </div>
-          <div class="range-axis" style={`grid-row:${charts[ti]!.rows.length + 1}`}>{charts[ti]!.ticks.map((k, i) => <span class={i % 2 ? 'alt' : undefined} style={`left:${pct(k.x)}`}>{t.tick(k.value)}</span>)}</div>
+          <div class="range-axis" style={`grid-row:${charts[ti]!.rows.length + 1}`}>{charts[ti]!.ticks.map((k, i) => <span class={[i % 2 && 'alt', k.x < 8 && 'start', k.x > 92 && 'end'].filter(Boolean).join(' ') || undefined} style={`left:${pct(k.x)}`}>{t.tick(k.value)}</span>)}</div>
         </div>
         <figcaption class="note">Each row is one era: the thin line spans p5 to p95, the bar p25 to p75, the tick is the median, on a log scale. The blue line is {t.latestText}{'reference' in t ? '; the dashed line is 1× fair' : ''}. The table below has the numbers.</figcaption>
       </figure>
