@@ -33,26 +33,26 @@ export interface Projection {
 const daysBetween = (from: UtcDate, to: UtcDate) => tOf(to) - tOf(from);
 
 /**
- * Offsets of confirmed extremes from the halving before them (RESEARCH §2). A cycle with two
- * tops counts its last one; provisional and excluded extremes are left out.
+ * Offsets of confirmed extremes of one kind from the halving before them (RESEARCH §2). A cycle with
+ * two tops counts its last one; provisional and excluded extremes are left out.
  */
-export function measureOffsets(extremes: readonly Extreme[], pastHalvings: readonly UtcDate[]): Record<Kind, OffsetRange> {
+export function offsetRange(extremes: readonly Extreme[], pastHalvings: readonly UtcDate[], kind: Kind): OffsetRange {
   const halvings = [...pastHalvings].sort();
-  const lastPerCycle = new Map<string, number>();
+  const lastPerCycle = new Map<UtcDate, number>();
   for (const e of extremes) {
-    if (e.status !== 'confirmed') continue;
+    if (e.kind !== kind || e.status !== 'confirmed') continue;
     const h = halvings.findLast((d) => d <= e.date);
-    if (!h) continue;
-    const key = `${e.kind} ${h}`;
-    lastPerCycle.set(key, Math.max(lastPerCycle.get(key) ?? -Infinity, daysBetween(h, e.date)));
+    if (h) lastPerCycle.set(h, Math.max(lastPerCycle.get(h) ?? -Infinity, daysBetween(h, e.date)));
   }
-  const range = (kind: Kind): OffsetRange => {
-    const xs = [...lastPerCycle].filter(([k]) => k.startsWith(`${kind} `)).map(([, v]) => v);
-    if (xs.length === 0) throw new RangeError(`There is no confirmed ${kind} after a halving to measure an offset from`);
-    return { min: Math.min(...xs), mean: xs.reduce((a, b) => a + b, 0) / xs.length, max: Math.max(...xs) };
-  };
-  return { top: range('top'), bottom: range('bottom') };
+  const xs = [...lastPerCycle.values()];
+  if (xs.length === 0) throw new RangeError(`There is no confirmed ${kind} after a halving to measure an offset from`);
+  return { min: Math.min(...xs), mean: xs.reduce((a, b) => a + b, 0) / xs.length, max: Math.max(...xs) };
 }
+
+export const measureOffsets = (extremes: readonly Extreme[], pastHalvings: readonly UtcDate[]): Record<Kind, OffsetRange> => ({
+  top: offsetRange(extremes, pastHalvings, 'top'),
+  bottom: offsetRange(extremes, pastHalvings, 'bottom'),
+});
 
 /** One top and one bottom per future halving, priced on the fitted lines. */
 export function projectCycles(p: Params, halvings: readonly FutureHalving[], offsets: Record<Kind, OffsetRange>): Projection[] {

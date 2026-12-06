@@ -108,8 +108,8 @@ describe('power-law hook on the committed data', () => {
   const vintages = () => (JSON.parse(readFileSync(join(root, 'modules/power-law/vintages/2026.json'), 'utf8')) as VintageFile).vintages;
 
   test('writes only under data/modules/power-law/', () => {
-    expect(run(real)).toEqual([{ id: 'power-law', written: ['vintages/2026.json'] }]);
-    expect(relFiles()).toEqual(['modules/power-law/vintages/2026.json']);
+    expect(run(real)).toEqual([{ id: 'power-law', written: ['vintages/2026.json', 'validation.json'] }]);
+    expect(relFiles()).toEqual(['modules/power-law/validation.json', 'modules/power-law/vintages/2026.json']);
     expect(vintages()).toHaveLength(1);
     expect(vintages()[0]).toMatchObject({ asOf, kind: 'live', anchor: 'latest' });
   });
@@ -125,7 +125,7 @@ describe('power-law hook on the committed data', () => {
     const before = vintages()[0]!.extremes.find((e) => e.status === 'provisional' && e.kind === 'bottom')!;
     const rows = prices.rows.map((r): PriceRow => (r[0] === '2026-12-05' ? [r[0], r[1], before.price - 1000, r[3]] : r));
     const lower: LoadedData = { ...real, prices: rows };
-    expect(run(lower)).toEqual([{ id: 'power-law', written: ['vintages/2026.json'] }]);
+    expect(run(lower)).toEqual([{ id: 'power-law', written: ['vintages/2026.json', 'validation.json'] }]);
     expect(run(lower)).toEqual([{ id: 'power-law', written: [] }]);
     const after = vintages();
     expect(after).toHaveLength(2);
@@ -135,7 +135,24 @@ describe('power-law hook on the committed data', () => {
 
   test('a date without 2 confirmed bottoms writes no vintage', () => {
     expect(run(real, d('2018-06-08'))).toEqual([{ id: 'power-law', written: [] }]);
-    expect(run(real, d('2018-06-09'))).toEqual([{ id: 'power-law', written: ['vintages/2018.json'] }]);
+    expect(run(real, d('2018-06-09'))).toEqual([{ id: 'power-law', written: ['vintages/2018.json', 'validation.json'] }]);
+  });
+
+  test('validation.json is dated by the model in force and matches the walk-forward check', () => {
+    run(real);
+    const report = JSON.parse(readFileSync(join(root, 'modules/power-law/validation.json'), 'utf8')) as {
+      modelAsOf: string;
+      bottom: { walkForward: { summary: { latest: { meanAbsLogError: number } } } };
+    };
+    expect(report.modelAsOf).toBe('2026-12-05');
+    // Detected extremes: the provisional low is Bitstamp's $40,782.16, not the prototype's $40,800.
+    expect(report.bottom.walkForward.summary.latest.meanAbsLogError).toBeCloseTo(0.327, 2);
+    const after = runModules({ root, asOf: d('2026-12-06'), mode: 'live', data: real, modules });
+    expect(after).toEqual([{ id: 'power-law', written: [] }]);
+  });
+
+  test('reconstruct mode writes vintages only', () => {
+    expect(runModules({ root, asOf, mode: 'reconstruct', data: real, modules })).toEqual([{ id: 'power-law', written: ['vintages/2026.json'] }]);
   });
 
   test('an asOf before the latest stored vintage is refused', () => {
