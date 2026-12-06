@@ -5,38 +5,56 @@ import { COLORS } from '../../lib/chart/theme.ts';
 import type { BtcHalvings, BtcUsdDaily } from '../../lib/data/types.ts';
 import { parseUtcDate, tOf } from '../../lib/time.ts';
 import halvingsJson from '../../../data/chain/halvings.json';
+import bootstrapJson from '../../../data/modules/power-law/bootstrap.json';
 import pricesJson from '../../../data/prices/btc-usd.json';
 import extremesConfig from './config/extremes.json';
+import prototype from './config/prototype.json';
+import type { BootstrapReport } from './model/bootstrap.ts';
 import { detectExtremes, type ExtremesConfig } from './model/extremes.ts';
 import { fit } from './model/fit.ts';
 import { measureOffsets } from './model/project.ts';
+import type { Params } from './model/types.ts';
 import type { PowerLawChartData } from './ui/PowerLawChart.ts';
+import type { ViewState } from './ui/urlState.ts';
 
 const prices = (pricesJson as BtcUsdDaily).rows;
 const halvings = halvingsJson as BtcHalvings;
+const bootstrap = bootstrapJson as unknown as BootstrapReport;
 const asOf = parseUtcDate(prices.at(-1)![0]);
 const past = halvings.past.map((h) => parseUtcDate(h.date));
 const extremes = detectExtremes(prices, past, extremesConfig as ExtremesConfig, asOf);
-const params = fit(extremes, { anchor: 'latest' });
+const fixed = (days: number) => ({ min: days, mean: days, max: days });
 
-const data: PowerLawChartData & { params: typeof params } = {
-  params,
+const latest: ViewState = { params: fit(extremes, { anchor: 'latest' }), anchor: 'latest', projection: 'measured', uncertainty: false };
+const data: PowerLawChartData & { presets: { latest: ViewState; prototype: ViewState } } = {
   prices: prices.map(([d, close]) => [tOf(parseUtcDate(d)), close]),
   halvings: past.map(tOf),
   extremes,
-  futureHalvings: halvings.estimate.next.map((h) => ({ date: parseUtcDate(h.date), earliest: parseUtcDate(h.earliest), latest: parseUtcDate(h.latest) })),
-  offsets: measureOffsets(extremes, past),
+  projections: {
+    measured: {
+      futureHalvings: halvings.estimate.next.map((h) => ({ date: parseUtcDate(h.date), earliest: parseUtcDate(h.earliest), latest: parseUtcDate(h.latest) })),
+      offsets: measureOffsets(extremes, past),
+    },
+    // The prototype assumed a halving every 4 years from 2028-04-20 and fixed offsets of +500 and +830 days.
+    prototype: {
+      futureHalvings: prototype.halvings.map((d) => ({ date: parseUtcDate(d), earliest: parseUtcDate(d), latest: parseUtcDate(d) })),
+      offsets: { top: fixed(prototype.offsets.top), bottom: fixed(prototype.offsets.bottom) },
+    },
+  },
+  bootstrap: bootstrap.points,
+  presets: { latest, prototype: { params: prototype.params as Params, anchor: 'latest', projection: 'prototype', uncertainty: false } },
 };
 const low = extremes.find((e) => e.status === 'provisional' && e.kind === 'bottom');
 const money = (p: number) => `$${Math.round(p).toLocaleString('en-US')}`;
-const rows: [string, string][] = [
-  ['Fair exponent nFair', params.nFair.toFixed(4)],
-  ['Fair coefficient AFair', params.AFair.toExponential(4)],
-  ['Top gap exponent topP', params.topP.toFixed(4)],
-  ['Top gap coefficient topC', params.topC.toFixed(3)],
-  ['Bottom gap exponent botP', params.botP.toFixed(4)],
-  ['Bottom gap coefficient botC', params.botC.toFixed(3)],
+const inputs: [keyof Params, string][] = [
+  ['nFair', 'Fair exponent'],
+  ['AFair', 'Fair coefficient'],
+  ['topP', 'Top gap exponent'],
+  ['topC', 'Top gap coefficient'],
+  ['botP', 'Bottom gap exponent'],
+  ['botC', 'Bottom gap coefficient'],
 ];
+const { draws } = bootstrap;
 const legend = [
   { group: 'Price', items: [
     { kind: 'line', color: COLORS.top, text: 'Close above the top line' },
@@ -80,8 +98,16 @@ const legend = [
           border-radius:6px; padding:6px 8px; font-size:12px; line-height:1.5; white-space:nowrap; box-shadow:0 2px 8px rgba(0,0,0,.15); }
     .tt-title { font-weight:600; margin-bottom:2px; }
     .tt-row i { display:inline-block; width:8px; height:8px; border-radius:2px; margin-right:6px; }
-    table { border-collapse:collapse; font-size:13px; margin-top:12px; }
-    td { padding:2px 16px 2px 0; } td:last-child { font-variant-numeric:tabular-nums; }
+    .controls { display:grid; gap:10px; margin:16px 0 0; font-size:13px; }
+    .controls .row { display:flex; flex-wrap:wrap; gap:8px 16px; align-items:end; }
+    .controls .params { display:grid; grid-template-columns:repeat(auto-fill, minmax(170px, 1fr)); gap:8px 16px; }
+    .controls label { display:grid; gap:2px; color:var(--text2); }
+    .controls label.check { display:flex; gap:6px; align-items:center; }
+    .controls input[type=number], .controls select { font:inherit; color:var(--text); background:var(--bg); border:1px solid var(--grid); border-radius:4px; padding:3px 6px; min-width:0; }
+    .controls input[type=number] { font-variant-numeric:tabular-nums; }
+    .controls button { font:inherit; color:var(--text); background:var(--bg); border:1px solid var(--grid); border-radius:4px; padding:3px 12px; cursor:pointer; }
+    .warnings { color:#b3261e; margin:0; padding-left:18px; }
+    @media (prefers-color-scheme: dark) { .warnings { color:#f2b8b5; } }
   </style>
   <h1>Power-law bands</h1>
   <p class="lede">Fair price and conservative top and bottom lines fitted to cycle extremes since 2013, on log–log axes (t = days since 2009-01-03). Data to {asOf}; the bottom line runs through the latest low.</p>
@@ -94,15 +120,51 @@ const legend = [
     ))}
   </div>
   <div class="wrap"><div id="chart"></div><div class="tt" id="tt" role="status"></div></div>
+  <p class="note" id="uncertainty-note" hidden>Dotted lines: the 5th and 95th percentiles of the top and bottom lines over {draws.total.toLocaleString('en-US')} cycle-bootstrap refits of the latest fit. {draws.invalid} draws ({((draws.invalidShare ?? 0) * 100).toFixed(1)}%) were left out because they had too few distinct cycles to fit. The range describes the latest fit, not edited settings.</p>
   <p class="note">{low && <>The {low.date} low ({money(low.price)}, intraday) is provisional: the bottom window stays open until 1,050 days after the halving, and the fit moves if a lower low prints. </>}Projected markers sit at each forecast halving plus the average measured offset; the whisker spans the earliest to the latest date seen so far. This is a fitted envelope, not a forecast.</p>
-  <table>{rows.map(([k, v]) => <tr><td>{k}</td><td>{v}</td></tr>)}</table>
+  <form class="controls" id="controls" aria-label="Model settings">
+    <div class="row">
+      <label>Preset
+        <select name="preset">
+          <option value="latest">Latest fit</option>
+          <option value="prototype">Prototype (5 Dec 2026)</option>
+          <option value="custom" disabled>Custom</option>
+        </select>
+      </label>
+      <label>Bottom anchor
+        <select name="anchor">
+          <option value="latest">Through the latest low</option>
+          <option value="ls">Least squares</option>
+          <option value="blend:0.5">Halfway between</option>
+        </select>
+      </label>
+      <label class="check"><input type="checkbox" name="uncertainty" /> Show uncertainty (p5–p95)</label>
+      <button type="button" name="reset">Reset</button>
+    </div>
+    <div class="params">
+      {inputs.map(([k, text]) => <label>{text} <code>{k}</code><input type="number" step="any" name={k} value={String(latest.params[k])} /></label>)}
+    </div>
+    <ul class="warnings" id="warnings" role="alert" hidden></ul>
+  </form>
   <script type="application/json" id="pl-data" set:html={JSON.stringify(data)} />
   <script>
-    import type { Params } from './model/types.ts';
+    import { mountControls } from './ui/Controls.ts';
     import { createPowerLawChart, type PowerLawChart, type PowerLawChartData } from './ui/PowerLawChart.ts';
-    const data = JSON.parse(document.getElementById('pl-data')!.textContent!) as PowerLawChartData & { params: Params };
-    const chart = createPowerLawChart(document.getElementById('chart')!, document.getElementById('tt')!, data, data.params);
+    import type { ViewState } from './ui/urlState.ts';
+    const data = JSON.parse(document.getElementById('pl-data')!.textContent!) as PowerLawChartData & { presets: { latest: ViewState; prototype: ViewState } };
+    let chart: PowerLawChart | undefined;
+    mountControls({
+      form: document.getElementById('controls') as HTMLFormElement,
+      warnings: document.getElementById('warnings')!,
+      uncertaintyNote: document.getElementById('uncertainty-note')!,
+      presets: data.presets,
+      extremes: data.extremes,
+      onChange: (v) => {
+        if (chart) chart.update(v);
+        else chart = createPowerLawChart(document.getElementById('chart')!, document.getElementById('tt')!, data, v);
+      },
+    });
     // A handle for the browser checks in tests/e2e and the verify skill.
-    (window as unknown as { __powerLaw: PowerLawChart }).__powerLaw = chart;
+    (window as unknown as { __powerLaw: PowerLawChart }).__powerLaw = chart!;
   </script>
 </Base>

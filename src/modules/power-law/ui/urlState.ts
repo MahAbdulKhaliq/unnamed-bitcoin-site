@@ -1,0 +1,58 @@
+// The viewer's settings. They live in page memory and the URL query only; they never touch data.
+import type { Anchor, Params } from '../model/types.ts';
+
+/** Where projections come from: the measured halving offsets, or the prototype's fixed +500/+830 days. */
+export type ProjectionSource = 'measured' | 'prototype';
+
+export interface ViewState {
+  params: Params;
+  anchor: Anchor;
+  projection: ProjectionSource;
+  uncertainty: boolean;
+}
+
+export const PARAM_KEYS = ['nFair', 'AFair', 'topP', 'topC', 'botP', 'botC'] as const satisfies readonly (keyof Params)[];
+
+const anchorText = (a: Anchor) => (typeof a === 'string' ? a : `blend:${a.blend}`);
+
+function parseAnchor(s: string | null): Anchor | null {
+  if (s === 'latest' || s === 'ls') return s;
+  const blend = s?.startsWith('blend:') ? Number(s.slice(6)) : NaN;
+  return blend >= 0 && blend <= 1 ? { blend } : null;
+}
+
+const sameAnchor = (a: Anchor, b: Anchor) => anchorText(a) === anchorText(b);
+
+export const sameView = (a: ViewState, b: ViewState): boolean =>
+  PARAM_KEYS.every((k) => a.params[k] === b.params[k]) && sameAnchor(a.anchor, b.anchor) && a.projection === b.projection && a.uncertainty === b.uncertainty;
+
+/**
+ * The query string for a view, holding only what differs from the default view. Params are written with
+ * String(x), the shortest text that parses back to the same double, so a link restores them exactly.
+ */
+export function encodeView(v: ViewState, defaults: ViewState): string {
+  const q = new URLSearchParams();
+  if (PARAM_KEYS.some((k) => v.params[k] !== defaults.params[k])) for (const k of PARAM_KEYS) q.set(k, String(v.params[k]));
+  if (!sameAnchor(v.anchor, defaults.anchor)) q.set('anchor', anchorText(v.anchor));
+  if (v.projection !== defaults.projection) q.set('projection', v.projection);
+  if (v.uncertainty !== defaults.uncertainty) q.set('u', v.uncertainty ? '1' : '0');
+  return q.toString();
+}
+
+/** The view a query asks for. A missing or unreadable field keeps its default; a finite param is taken as typed. */
+export function decodeView(query: string, defaults: ViewState): ViewState {
+  const q = new URLSearchParams(query);
+  const num = (k: keyof Params) => {
+    const s = q.get(k);
+    const x = s === null || s.trim() === '' ? NaN : Number(s);
+    return Number.isFinite(x) ? x : defaults.params[k];
+  };
+  const projection = q.get('projection');
+  const u = q.get('u');
+  return {
+    params: Object.fromEntries(PARAM_KEYS.map((k) => [k, num(k)])) as unknown as Params,
+    anchor: parseAnchor(q.get('anchor')) ?? defaults.anchor,
+    projection: projection === 'measured' || projection === 'prototype' ? projection : defaults.projection,
+    uncertainty: u === '1' ? true : u === '0' ? false : defaults.uncertainty,
+  };
+}

@@ -1,0 +1,69 @@
+// The settings form: six params, the anchor, presets, reset and the uncertainty toggle, kept in the URL.
+import { fit } from '../model/fit.ts';
+import { checkInvariants } from '../model/invariants.ts';
+import type { Anchor, Extreme } from '../model/types.ts';
+import { decodeView, encodeView, PARAM_KEYS, sameView, type ViewState } from './urlState.ts';
+
+export interface ControlsOptions {
+  form: HTMLFormElement;
+  /** Where invariant violations are listed. They are warnings: the typed values are drawn as they are. */
+  warnings: HTMLElement;
+  /** Shown while the uncertainty lines are on. */
+  uncertaintyNote: HTMLElement;
+  presets: { latest: ViewState; prototype: ViewState };
+  extremes: Extreme[];
+  onChange: (v: ViewState) => void;
+}
+
+const ANCHORS: Record<string, Anchor> = { latest: 'latest', ls: 'ls', 'blend:0.5': { blend: 0.5 } };
+const anchorKey = (a: Anchor) => (typeof a === 'string' ? a : `blend:${a.blend}`);
+
+export function mountControls({ form, warnings, uncertaintyNote, presets, extremes, onChange }: ControlsOptions) {
+  const field = <T extends HTMLElement>(name: string) => form.elements.namedItem(name) as T;
+  const preset = field<HTMLSelectElement>('preset');
+  const anchor = field<HTMLSelectElement>('anchor');
+  const uncertainty = field<HTMLInputElement>('uncertainty');
+  let view = decodeView(location.search, presets.latest);
+
+  const presetOf = (v: ViewState) =>
+    (['latest', 'prototype'] as const).find((k) => sameView({ ...v, uncertainty: false }, { ...presets[k], uncertainty: false })) ?? 'custom';
+
+  /** Shows `v` everywhere except the input being typed into, writes the URL, and redraws. */
+  function show(v: ViewState, typing?: HTMLInputElement) {
+    view = v;
+    for (const k of PARAM_KEYS) {
+      const input = field<HTMLInputElement>(k);
+      if (input !== typing) input.value = String(v.params[k]);
+    }
+    anchor.value = anchorKey(v.anchor) in ANCHORS ? anchorKey(v.anchor) : 'latest';
+    preset.value = presetOf(v);
+    uncertainty.checked = v.uncertainty;
+    uncertaintyNote.hidden = !v.uncertainty;
+    const problems = checkInvariants(v.params, extremes);
+    warnings.replaceChildren(...problems.map((p) => Object.assign(document.createElement('li'), { textContent: p.message })));
+    warnings.hidden = problems.length === 0;
+    const q = encodeView(v, presets.latest);
+    history.replaceState(null, '', q ? `?${q}` : location.pathname);
+    onChange(v);
+  }
+
+  form.addEventListener('submit', (e) => e.preventDefault());
+  form.addEventListener('input', (e) => {
+    const input = e.target as HTMLInputElement;
+    if (!(PARAM_KEYS as readonly string[]).includes(input.name)) return;
+    const x = input.value.trim() === '' ? NaN : Number(input.value);
+    if (Number.isFinite(x)) show({ ...view, params: { ...view.params, [input.name]: x } }, input);
+  });
+  anchor.addEventListener('change', () => {
+    const a = ANCHORS[anchor.value]!;
+    // The anchor only decides botC; the other params stay as the viewer set them.
+    show({ ...view, anchor: a, params: { ...view.params, botC: fit(extremes, { anchor: a }).botC } });
+  });
+  preset.addEventListener('change', () => {
+    if (preset.value === 'latest' || preset.value === 'prototype') show({ ...presets[preset.value], uncertainty: view.uncertainty });
+  });
+  uncertainty.addEventListener('change', () => show({ ...view, uncertainty: uncertainty.checked }));
+  field<HTMLButtonElement>('reset').addEventListener('click', () => show(presets.latest));
+
+  show(view);
+}

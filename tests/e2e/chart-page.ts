@@ -1,0 +1,55 @@
+// Shared handles for driving the power-law page: its embedded data, the chart test hook, and pixel/date conversion.
+import type { Page } from '@playwright/test';
+import { parseUtcDate, tOf } from '../../src/lib/time.ts';
+import type { Extreme, Params } from '../../src/modules/power-law/model/types.ts';
+
+export interface PageData { params: Params; prototype: Params; prices: [number, number][]; extremes: Extreme[] }
+export const tAt = (d: string) => tOf(parseUtcDate(d));
+
+type Scale = { getPixelForValue(v: number): number; getValueForPixel(p: number): number; ticks: { value: number; label: unknown }[] };
+export type Handle = {
+  chart: {
+    canvas: HTMLCanvasElement;
+    scales: Record<string, Scale>;
+    chartArea: { top: number; bottom: number };
+    data: { datasets: { label?: string; fill?: unknown; borderDash?: unknown; data: { x: number; y: number }[] }[] };
+  };
+  colourOn(t: number): string;
+};
+
+/** Opens a power-law URL and waits for the chart; `params` is the latest fit, `prototype` the preset's. */
+export async function open(page: Page, width = 1280, path = '/power-law/'): Promise<PageData> {
+  await page.setViewportSize({ width, height: 900 });
+  await page.goto(path);
+  await page.waitForFunction(() => 'chart' in ((window as { __powerLaw?: object }).__powerLaw ?? {}));
+  const raw = JSON.parse((await page.locator('#pl-data').textContent())!) as Omit<PageData, 'params' | 'prototype'> & { presets: Record<'latest' | 'prototype', { params: Params }> };
+  return { ...raw, params: raw.presets.latest.params, prototype: raw.presets.prototype.params };
+}
+
+/** Client-space pixel of day t on the x axis, and the plot's vertical middle. */
+export const pixelOf = (page: Page, t: number) =>
+  page.evaluate((t) => {
+    const { chart } = (window as unknown as { __powerLaw: Handle }).__powerLaw;
+    const r = chart.canvas.getBoundingClientRect();
+    return { x: r.left + chart.scales.x!.getPixelForValue(t), y: r.top + (chart.chartArea.top + chart.chartArea.bottom) / 2 };
+  }, t);
+
+/** The day at client-space pixel x. */
+export const dayAt = (page: Page, x: number) =>
+  page.evaluate((x) => {
+    const { chart } = (window as unknown as { __powerLaw: Handle }).__powerLaw;
+    return chart.scales.x!.getValueForPixel(x - chart.canvas.getBoundingClientRect().left);
+  }, x);
+
+export const tOfTitle = (title: string) => Math.round((Date.parse(`${title} UTC`) - Date.parse('2009-01-03T00:00:00Z')) / 86_400_000);
+
+/** Title and rows of the tooltip; a row's value is a price or a "$a–$b" range. */
+export function parseTip(text: string) {
+  const [title, ...lines] = text.split('\n').map((s) => s.trim()).filter(Boolean);
+  const rows = lines.map((l) => /^(.+?): (\$[\d,.]+(?:–\$[\d,.]+)?)$/.exec(l)!).map((m) => ({ label: m[1]!, raw: m[2]!, value: Number(m[2]!.slice(1).split('–')[0]!.replace(/,/g, '')) }));
+  return { title: title!, rows };
+}
+
+/** The datasets the chart currently draws, by label. */
+export const datasets = (page: Page) =>
+  page.evaluate(() => (window as unknown as { __powerLaw: Handle }).__powerLaw.chart.data.datasets.map((d) => ({ label: d.label!, fill: d.fill, dash: d.borderDash, data: d.data.map((p) => [p.x, p.y]) })));

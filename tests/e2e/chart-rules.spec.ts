@@ -1,52 +1,14 @@
 // The chart rules from the phase 4 spike: tooltip by date, year ticks on 1 January, and no shaded boxes.
 // Expected values come from the embedded data and the model's formulas, never from the page's tooltip code.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { formatPrice } from '../../src/lib/chart/format.ts';
 import { COLORS } from '../../src/lib/chart/theme.ts';
-import { dateOf, parseUtcDate, tOf } from '../../src/lib/time.ts';
+import { dateOf } from '../../src/lib/time.ts';
 import { bands } from '../../src/modules/power-law/model/bands.ts';
-import type { Extreme, Params } from '../../src/modules/power-law/model/types.ts';
+import { dayAt, open, parseTip, pixelOf, tAt, tOfTitle, type Handle, type PageData } from './chart-page.ts';
 
-interface PageData { params: Params; prices: [number, number][]; extremes: Extreme[] }
-const tAt = (d: string) => tOf(parseUtcDate(d));
 const LINE_LABELS = ['Top line', 'Fair price', 'Bottom line'] as const;
 const KNOWN = new Set(['BTC price', ...LINE_LABELS, 'Cycle top', 'Cycle bottom', 'Provisional top', 'Provisional low', 'Excluded', 'Breach', 'Projected top', 'Projected bottom']);
-
-type Scale = { getPixelForValue(v: number): number; getValueForPixel(p: number): number; ticks: { value: number; label: unknown }[] };
-type Handle = {
-  chart: { canvas: HTMLCanvasElement; scales: Record<string, Scale>; chartArea: { top: number; bottom: number }; data: { datasets: { label?: string; fill?: unknown }[] } };
-  colourOn(t: number): string;
-};
-
-async function open(page: Page, width = 1280) {
-  await page.setViewportSize({ width, height: 900 });
-  await page.goto('/power-law/');
-  await page.waitForFunction(() => 'chart' in ((window as { __powerLaw?: object }).__powerLaw ?? {}));
-  return JSON.parse((await page.locator('#pl-data').textContent())!) as PageData;
-}
-
-/** Client-space pixel of day t on the x axis, and the plot's vertical middle. */
-const pixelOf = (page: Page, t: number) =>
-  page.evaluate((t) => {
-    const { chart } = (window as unknown as { __powerLaw: Handle }).__powerLaw;
-    const r = chart.canvas.getBoundingClientRect();
-    return { x: r.left + chart.scales.x!.getPixelForValue(t), y: r.top + (chart.chartArea.top + chart.chartArea.bottom) / 2 };
-  }, t);
-
-/** The day at client-space pixel x. */
-const dayAt = (page: Page, x: number) =>
-  page.evaluate((x) => {
-    const { chart } = (window as unknown as { __powerLaw: Handle }).__powerLaw;
-    return chart.scales.x!.getValueForPixel(x - chart.canvas.getBoundingClientRect().left);
-  }, x);
-
-const tOfTitle = (title: string) => Math.round((Date.parse(`${title} UTC`) - Date.parse('2009-01-03T00:00:00Z')) / 86_400_000);
-
-function parseTip(text: string) {
-  const [title, ...lines] = text.split('\n').map((s) => s.trim()).filter(Boolean);
-  const rows = lines.map((l) => /^(.+?): \$([\d,.]+)$/.exec(l)!).map((m) => ({ label: m[1]!, value: Number(m[2]!.replace(/,/g, '')), raw: `$${m[2]}` }));
-  return { title: title!, rows };
-}
 
 /** Checks everything the tooltip says for the date in its title; returns that date. */
 function judge(data: PageData, text: string, lo: number, hi: number) {

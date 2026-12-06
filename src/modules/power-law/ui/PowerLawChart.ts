@@ -1,4 +1,4 @@
-// Module 1's chart: price coloured by zone, the three lines, cycle markers, breaches and projections.
+// Module 1's chart: price coloured by zone, the three lines, cycle markers, breaches, projections and (on request) the bootstrap range.
 import type { ChartDataset, Plugin } from 'chart.js';
 import { dateTooltip, nearestIndex } from '../../../lib/chart/dateTooltip.ts';
 import { formatDate, formatPrice, formatPriceTick } from '../../../lib/chart/format.ts';
@@ -8,8 +8,10 @@ import { X_MAX, X_MIN, yearTicks } from '../../../lib/chart/yearTicks.ts';
 import { dateOf, tOf } from '../../../lib/time.ts';
 import { bands } from '../model/bands.ts';
 import { projectCycles, type FutureHalving, type OffsetRange } from '../model/project.ts';
-import type { Extreme, Params } from '../model/types.ts';
+import type { BootstrapReport } from '../model/bootstrap.ts';
+import type { Extreme } from '../model/types.ts';
 import { breaches, priceZones, type Zone } from '../model/zones.ts';
+import type { ProjectionSource, ViewState } from './urlState.ts';
 
 export interface PowerLawChartData {
   /** [t, close] for every day. */
@@ -17,9 +19,14 @@ export interface PowerLawChartData {
   /** t of each past halving: breaches are counted per cycle. */
   halvings: number[];
   extremes: Extreme[];
-  futureHalvings: FutureHalving[];
-  offsets: Record<Extreme['kind'], OffsetRange>;
+  /** Future halvings and halving-to-extreme offsets for each projection source. */
+  projections: Record<ProjectionSource, { futureHalvings: FutureHalving[]; offsets: Record<Extreme['kind'], OffsetRange> }>;
+  /** The cycle bootstrap's p5/p50/p95 of each line, quarterly, for the latest fit. */
+  bootstrap: BootstrapReport['points'];
 }
+
+/** What the viewer controls. */
+export type ChartView = Pick<ViewState, 'params' | 'projection' | 'uncertainty'>;
 
 const ZONE_COLOR: Record<Zone, string> = { early: COLORS.price, between: COLORS.price, above: COLORS.top, below: COLORS.bottom };
 const LINES = [
@@ -38,8 +45,8 @@ interface Marker {
   pts: { t: number; price: number; tag?: string; align?: 'left' | 'right' }[];
 }
 
-/** Everything drawn for one set of params. */
-function scene(data: PowerLawChartData, p: Params) {
+/** Everything drawn for one view. */
+function scene(data: PowerLawChartData, { params: p, projection }: ChartView) {
   const line = bands(p);
   const zones = priceZones(data.prices, p);
   // Tag by year. When a year has two extremes of a kind (spring and autumn 2021), use month and year, set apart.
@@ -52,7 +59,7 @@ function scene(data: PowerLawChartData, p: Params) {
     const all = data.extremes.filter((e) => e.kind === kind && e.status === status);
     return all.map((e) => ({ t: tOf(e.date), price: e.price, ...(status === 'provisional' ? { tag: 'provisional' } : tagged(e, all)) }));
   };
-  const projections = projectCycles(p, data.futureHalvings, data.offsets).map((pr) => ({ ...pr, t: tOf(pr.date), tag: `${pr.date.slice(0, 4)} ${pr.kind}` }));
+  const projections = projectCycles(p, data.projections[projection].futureHalvings, data.projections[projection].offsets).map((pr) => ({ ...pr, t: tOf(pr.date), tag: `${pr.date.slice(0, 4)} ${pr.kind}` }));
   const markers: Marker[] = [
     { label: 'Cycle top', color: COLORS.top, filled: true, pts: ext('top', 'confirmed') },
     { label: 'Cycle bottom', color: COLORS.bottom, filled: true, pts: ext('bottom', 'confirmed') },
@@ -66,13 +73,31 @@ function scene(data: PowerLawChartData, p: Params) {
   return { line, zones, markers, projections };
 }
 
-export function createPowerLawChart(container: HTMLElement, tip: HTMLElement, data: PowerLawChartData, initial: Params) {
+/** The bootstrap's p5 and p95 of a line at t, interpolated in log–log space between the quarterly points; null outside them. */
+function rangeAt(points: PowerLawChartData['bootstrap'], key: 'top' | 'bottom', t: number): [number, number] | null {
+  const j = points.findIndex((pt) => pt.t >= t);
+  if (j < 0 || (j === 0 && points[0]!.t !== t)) return null;
+  const b = points[j]!;
+  if (b.t === t) return [b[key][0], b[key][2]];
+  const a = points[j - 1]!;
+  const w = Math.log(t / a.t) / Math.log(b.t / a.t);
+  const mix = (q: 0 | 2) => Math.exp(Math.log(a[key][q]) * (1 - w) + Math.log(b[key][q]) * w);
+  return [mix(0), mix(2)];
+}
+
+const RANGES = [
+  { label: 'Top range (p5–p95)', name: 'Top line', color: COLORS.top, key: 'top' },
+  { label: 'Bottom range (p5–p95)', name: 'Bottom line', color: COLORS.bottom, key: 'bottom' },
+] as const;
+
+export function createPowerLawChart(container: HTMLElement, tip: HTMLElement, data: PowerLawChartData, initial: ChartView) {
   const theme = readTheme();
   const firstFit = Math.min(...data.extremes.filter((e) => e.status !== 'excluded').map((e) => tOf(e.date)));
   const priceT = data.prices.map((x) => x[0]);
   const lastData = priceT.at(-1)!;
   const outside = (x: number | null) => x !== null && (x < firstFit || x > lastData);
-  let s = scene(data, initial);
+  let view = initial;
+  let s = scene(data, view);
 
   const datasets = (): ChartDataset<'line'>[] => [
     {
@@ -103,6 +128,17 @@ export function createPowerLawChart(container: HTMLElement, tip: HTMLElement, da
         borderColor: m.color,
         backgroundColor: m.filled ? m.color : 'rgba(0,0,0,0)',
       })),
+    // The uncertainty toggle: dotted p5 and p95 of the top and bottom lines, with no fill between them.
+    ...(view.uncertainty ? RANGES : []).flatMap((r) =>
+      ([[0, 'p5'], [2, 'p95']] as const).map(([q, name]): ChartDataset<'line'> => ({
+        label: `${r.name} ${name}`,
+        data: data.bootstrap.map((pt) => ({ x: pt.t, y: pt[r.key][q] })),
+        borderColor: r.color,
+        borderWidth: 1.5,
+        borderDash: [2, 3],
+        pointRadius: 0,
+      })),
+    ),
   ];
 
   // Tooltip by date (RESEARCH §6): inside the price range snap to the nearest price day, outside use the cursor's day.
@@ -114,7 +150,12 @@ export function createPowerLawChart(container: HTMLElement, tip: HTMLElement, da
     if (i >= 0) rows.push(['BTC price', ZONE_COLOR[s.zones[i]!], data.prices[i]![1]]);
     for (const l of LINES) rows.push([l.label, l.color, s.line[l.key](t)]);
     for (const m of s.markers) for (const pt of m.pts) if (Math.round(pt.t) === Math.round(t)) rows.push([m.label, m.color, pt.price]);
-    const body = rows.map(([label, color, v]) => `<div class="tt-row"><i style="background:${color}"></i>${label}: <b>${formatPrice(v)}</b></div>`).join('');
+    const row = (label: string, color: string, value: string) => `<div class="tt-row"><i style="background:${color}"></i>${label}: <b>${value}</b></div>`;
+    let body = rows.map(([label, color, v]) => row(label, color, formatPrice(v))).join('');
+    for (const r of view.uncertainty ? RANGES : []) {
+      const range = rangeAt(data.bootstrap, r.key, t);
+      if (range) body += row(r.label, r.color, `${formatPrice(range[0])}–${formatPrice(range[1])}`);
+    }
     return `<div class="tt-title">${formatDate(t)}</div>${body}`;
   };
 
@@ -189,9 +230,10 @@ export function createPowerLawChart(container: HTMLElement, tip: HTMLElement, da
 
   return {
     chart,
-    /** Redraws everything that depends on the params: lines, price colours, breaches and projections. */
-    update(p: Params) {
-      s = scene(data, p);
+    /** Redraws everything that depends on the view: lines, price colours, breaches, projections and ranges. */
+    update(next: ChartView) {
+      view = next;
+      s = scene(data, view);
       chart.data.datasets = datasets();
       chart.update('none');
     },
