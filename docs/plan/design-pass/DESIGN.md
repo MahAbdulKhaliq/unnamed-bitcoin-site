@@ -60,6 +60,9 @@ DESIGN.md (2026-12-05) chose "prototype look now, design pass after module 1". M
 - **Notes under the chart:** one readable block (fit info, provisional low, validation link) with a clear hierarchy.
 
 ### D3 Percentile page: add a chart
+
+(Changed while building: the charts are HTML and CSS, with marks placed by percentage on a shared log track, not SVG. A scaled SVG shrinks its text to about 6 px on a phone. The latest value is one value for every row, so it is drawn as one vertical line across the chart, not a marker per row. Tick labels alternate on narrow screens so they never touch.)
+
 - **A static SVG built at build time** inside `percentile/Page.astro`, with no client JS. One row per era plus "All days". Each row shows:
   - a p5–p95 rule and a p25–p75 bar
   - a median tick

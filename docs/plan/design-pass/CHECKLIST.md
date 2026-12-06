@@ -36,10 +36,12 @@ Plan: [DESIGN.md](DESIGN.md). QA guide: [QA.md](QA.md). Each phase ends with the
 
 ## D3 Percentile charts
 
-- [ ] **D3.1 `src/modules/percentile/ui/rangeChart.ts`**: pure layout for a log-axis range chart (rows, p5–p95 rule, p25–p75 bar, median, latest marker, reference line).
+- [x] **D3.1 `src/modules/percentile/ui/rangeChart.ts`**: pure layout for a log-axis range chart (rows, p5–p95 rule, p25–p75 bar, median, latest marker, reference line).
   Done when: `rangeChart.test.ts` passes.
-- [ ] **D3.2 Two static SVG charts** on `/percentile/` (close, close ÷ fair with a 1× line), with `<title>`/`<desc>`.
-  Done when: percentile e2e checks SVG rows = table rows and a latest marker per row; axe green; no overflow at 375 px.
+  *Verified 2026-12-06: src/modules/percentile/ui/rangeChart.ts (rangeChart, logTicks) with tests/rangeChart.test.ts, 5 tests: log mapping to percent, one row per input with every band placed, latest and reference x, domain widened and padded, 1-2-5 ticks or powers of ten.*
+- [x] **D3.2 Two static range charts** on `/percentile/` (close, close ÷ fair with a 1× line), drawn in HTML/CSS with a text caption; the tables stay as the data.
+  Done when: percentile e2e checks chart rows = table rows, the latest line and the 1× line sit at the computed x, and axis labels never touch at 1280/375/320; axe green; no overflow at 375 px.
+  *Verified 2026-12-06: two range charts on /percentile/ (HTML/CSS, see the DESIGN.md change note), caption names the latest value; percentile.spec: rows = table rows in order, latest line and 1x line at the computed x, caption shows the latest value, axis labels never touch at 1280/375/320 (alternate ticks hide under 600 px; without that rule two labels touched at 375). a11y green including 375 px overflow. Full gate: vitest 235, playwright 97.*
 
 ## D4 Home page
 

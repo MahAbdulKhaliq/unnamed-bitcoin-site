@@ -6,6 +6,7 @@ import { formatPrice } from '../../src/lib/chart/format.ts';
 import type { BtcHalvings, BtcUsdDaily } from '../../src/lib/data/types.ts';
 import { parseUtcDate } from '../../src/lib/time.ts';
 import { percentileReport } from '../../src/modules/percentile/model/percentile.ts';
+import { rangeChart } from '../../src/modules/percentile/ui/rangeChart.ts';
 import { bands, latestFit } from '../../src/modules/power-law/public.ts';
 
 const prices = (pricesJson as BtcUsdDaily).rows;
@@ -49,3 +50,31 @@ test('the module is in the nav and on the home page, from its manifest', async (
   await expect(page).toHaveURL(/\/percentile\/$/);
   await expect(page.getByRole('navigation', { name: 'Modules' }).getByRole('link', { name: 'Percentile' })).toHaveAttribute('aria-current', 'page');
 });
+
+test('each range chart has one row per table row, the latest value line, and (for the ratio) the 1× line', async ({ page }) => {
+  await page.goto('/percentile/');
+  for (const [key, data, latestValue] of [['close', report.close, report.latest.close], ['fair', report.toFair, report.latest.ratio]] as const) {
+    const fig = page.locator(`figure[data-range=${key}]`);
+    const labels = await page.locator(`table[data-table=${key}] tbody td:first-child`).allInnerTexts();
+    await expect(fig.locator('[data-row]')).toHaveCount(labels.length);
+    expect(await fig.locator('[data-row]').evaluateAll((els) => els.map((e) => e.getAttribute('data-row')))).toEqual(labels);
+    const chart = rangeChart([...data.eras, data.all], { latest: latestValue, ...(key === 'fair' ? { reference: 1 } : {}) });
+    const left = async (sel: string) => parseFloat((await fig.locator(sel).getAttribute('style'))!.replace('left:', ''));
+    expect(await left('[data-latest]')).toBeCloseTo(chart.latest, 1);
+    if (key === 'fair') expect(await left('[data-reference]')).toBeCloseTo(chart.reference!, 1);
+    else await expect(fig.locator('[data-reference]')).toHaveCount(0);
+    await expect(fig.locator('figcaption')).toContainText(key === 'close' ? formatPrice(report.latest.close) : `${report.latest.ratio.toFixed(2)}×`);
+  }
+});
+
+for (const width of [1280, 375, 320]) {
+  test(`${width} px: range chart axis labels never touch`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/percentile/');
+    for (const fig of await page.locator('figure.range').all()) {
+      const boxes = (await fig.locator('.range-axis span').evaluateAll((els) => els.filter((e) => getComputedStyle(e).display !== 'none').map((e) => e.getBoundingClientRect().toJSON()))) as DOMRect[];
+      expect(boxes.length).toBeGreaterThanOrEqual(3);
+      for (let i = 1; i < boxes.length; i++) expect(boxes[i]!.left).toBeGreaterThan(boxes[i - 1]!.right + 2);
+    }
+  });
+}

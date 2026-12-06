@@ -13,6 +13,7 @@
   --danger: #b3261e;
   --focus: #2a78d6;
   --select: rgba(42, 120, 214, 0.2);
+  --range: #cfcdc4;
 
   --fs-xs: 12px;
   --fs-s: 13px;
@@ -44,6 +45,7 @@
     --danger: #f2b8b5;
     --focus: #7fb0ec;
     --select: rgba(127, 176, 236, 0.3);
+    --range: #55544f;
   }
 }
 

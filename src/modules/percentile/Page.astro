@@ -1,13 +1,14 @@
 ---
 // Module 2: where today's close sits among every daily close, overall, by halving era, and relative to power-law fair.
 import Base from '../../layouts/Base.astro';
-import { formatDate, formatPrice } from '../../lib/chart/format.ts';
+import { formatDate, formatPrice, formatPriceTick } from '../../lib/chart/format.ts';
 import type { BtcHalvings, BtcUsdDaily } from '../../lib/data/types.ts';
 import { parseUtcDate, tOf } from '../../lib/time.ts';
 import halvingsJson from '../../../data/chain/halvings.json';
 import pricesJson from '../../../data/prices/btc-usd.json';
 import { bands, latestFit } from '../power-law/public.ts';
 import { percentileReport, type Stretch } from './model/percentile.ts';
+import { rangeChart } from './ui/rangeChart.ts';
 
 const prices = (pricesJson as BtcUsdDaily).rows;
 const halvings = (halvingsJson as BtcHalvings).past.map((h) => parseUtcDate(h.date));
@@ -21,22 +22,64 @@ const share = (k: number, n: number) => `${((k / n) * 100).toFixed(1)}%`;
 const count = (k: number) => k.toLocaleString('en-US');
 const ratio = (r: number) => `${r.toFixed(2)}×`;
 const tables = [
-  { key: 'close', title: 'Daily close by halving era', note: 'Each era runs from one halving to the day before the next; the first starts with the data.', data: report.close, fmt: formatPrice },
-  { key: 'fair', title: 'Close ÷ power-law fair, by halving era', note: 'The same days, each close divided by the fair price on its own date. Below 1× is under fair. Days before December 2013 are outside the fitted range, so their fair price extends the line backwards.', data: report.toFair, fmt: ratio },
+  { key: 'close', title: 'Daily close by halving era', note: 'Each era runs from one halving to the day before the next; the first starts with the data.', data: report.close, fmt: formatPrice, tick: formatPriceTick, latest: latest.close, latestText: `the latest close, ${formatPrice(latest.close)}` },
+  { key: 'fair', title: 'Close ÷ power-law fair, by halving era', note: 'The same days, each close divided by the fair price on its own date. Below 1× is under fair. Days before December 2013 are outside the fitted range, so their fair price extends the line backwards.', data: report.toFair, fmt: ratio, tick: (v: number) => `${v}×`, latest: latest.ratio, latestText: `the latest ratio, ${ratio(latest.ratio)}`, reference: 1 },
 ] as const;
 const rows = (d: { all: Stretch; eras: Stretch[] }) => [...d.eras, d.all];
+const pct = (v: number) => `${v.toFixed(2)}%`;
+const charts = tables.map((t) => rangeChart(rows(t.data), { latest: t.latest, ...('reference' in t ? { reference: t.reference } : {}) }));
 ---
 <Base title="Percentile">
+  <style is:global>
+    .range { margin: var(--sp-3) 0 var(--sp-4); max-width: 880px; }
+    .range-plot { display: grid; grid-template-columns: 5.5rem 1fr; column-gap: var(--sp-3); font-size: var(--fs-xs); color: var(--text2); }
+    .range-label { grid-column: 1; align-self: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .range-row.total .range-label { color: var(--text); font-weight: 600; }
+    .range-track { grid-column: 2; position: relative; height: 22px; }
+    .range-row.total .range-track { border-top: 1px solid var(--grid); }
+    .range-track i { position: absolute; top: 50%; }
+    .range-track .whisker { height: 0; border-top: 1px solid var(--muted); }
+    .range-track .box { height: 8px; margin-top: -4px; background: var(--range); border-radius: 2px; }
+    .range-track .median { width: 0; height: 12px; margin-top: -6px; border-left: 2px solid var(--text); }
+    .range-overlay { grid-column: 2; position: relative; pointer-events: none; }
+    .range-overlay i { position: absolute; top: 0; bottom: 0; width: 0; }
+    .range-overlay .latest { border-left: 2px solid var(--focus); }
+    .range-overlay .reference { border-left: 1px dashed var(--muted); }
+    .range-axis { grid-column: 2; position: relative; height: 1.6em; border-top: 1px solid var(--grid); color: var(--muted); font-variant-numeric: tabular-nums; }
+    .range-axis span { position: absolute; top: 2px; transform: translateX(-50%); white-space: nowrap; }
+    .range figcaption { margin-top: var(--sp-2); }
+    @media (max-width: 600px) { .range-axis span.alt { display: none; } }
+  </style>
   <h1>Percentile</h1>
   <p class="lede">How many days were better or worse than now: where the latest daily close sits among every close since {day(report.close.all.from)}, within each halving era, and relative to the power-law fair price.</p>
 
   <p class="facts" data-facts="close">Of <strong data-n>{count(report.close.all.position.n)}</strong> daily closes to {day(latest.date)}, <strong data-below>{share(report.close.all.position.below, report.close.all.position.n)}</strong> were below the latest close of <strong data-latest-close>{formatPrice(latest.close)}</strong> and <strong data-above>{share(report.close.all.position.above, report.close.all.position.n)}</strong> above it.</p>
   <p class="facts" data-facts="fair">Power-law fair on {day(latest.date)} is <strong data-latest-fair>{formatPrice(latest.fair)}</strong>, so the close is <strong data-latest-ratio>{ratio(latest.ratio)}</strong> fair. On <strong data-below>{share(report.toFair.all.position.below, report.toFair.all.position.n)}</strong> of days the close sat lower against fair, and on <strong data-above>{share(report.toFair.all.position.above, report.toFair.all.position.n)}</strong> higher.</p>
 
-  {tables.map((t) => (
+  {tables.map((t, ti) => (
     <section>
       <h2>{t.title}</h2>
       <p class="note">{t.note}</p>
+      <figure class="range" data-range={t.key}>
+        <div class="range-plot" aria-hidden="true">
+          {charts[ti]!.rows.map((r, i) => (
+            <div class={i === charts[ti]!.rows.length - 1 ? 'range-row total' : 'range-row'} data-row={r.label} style="display:contents">
+              <span class="range-label" style={`grid-row:${i + 1}`}>{r.label}</span>
+              <div class="range-track" style={`grid-row:${i + 1}`}>
+                <i class="whisker" style={`left:${pct(r.p5)};width:${pct(r.p95 - r.p5)}`}></i>
+                <i class="box" style={`left:${pct(r.p25)};width:${pct(r.p75 - r.p25)}`}></i>
+                <i class="median" style={`left:${pct(r.p50)}`}></i>
+              </div>
+            </div>
+          ))}
+          <div class="range-overlay" style={`grid-row:1 / span ${charts[ti]!.rows.length}`}>
+            {charts[ti]!.reference !== undefined && <i class="reference" data-reference style={`left:${pct(charts[ti]!.reference!)}`}></i>}
+            <i class="latest" data-latest style={`left:${pct(charts[ti]!.latest)}`}></i>
+          </div>
+          <div class="range-axis" style={`grid-row:${charts[ti]!.rows.length + 1}`}>{charts[ti]!.ticks.map((k, i) => <span class={i % 2 ? 'alt' : undefined} style={`left:${pct(k.x)}`}>{t.tick(k.value)}</span>)}</div>
+        </div>
+        <figcaption class="note">Each row is one era: the thin line spans p5 to p95, the bar p25 to p75, the tick is the median, on a log scale. The blue line is {t.latestText}{'reference' in t ? '; the dashed line is 1× fair' : ''}. The table below has the numbers.</figcaption>
+      </figure>
       <div class="table-wrap"><table data-table={t.key}>
         <thead><tr><th>Era</th><th>From</th><th>To</th><th class="num">Days</th><th class="num">Below latest</th><th class="num">Above latest</th><th class="num">p5</th><th class="num">p25</th><th class="num">Median</th><th class="num">p75</th><th class="num">p95</th></tr></thead>
         <tbody>{rows(t.data).map((s) => (

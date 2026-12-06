@@ -20,9 +20,9 @@ For a reviewer with no memory of the build. Read [DESIGN.md](DESIGN.md) (the app
 | C2 | Every confirmed extreme labelled at 1280 px | label e2e test |
 | C3 | Chart rules intact: tooltip by date, 1 Jan ticks (16/7/5), no shading, colour zones | chart-rules.spec, chart-drawing.spec pass |
 | C4 | Legend and controls usable at 375 px; warnings visible in both themes | screenshot; controls.spec; enter `topC=-20` in the URL and see the warning |
-| P1 | Two range charts on /percentile/, one row per table row, latest marker on each | percentile.spec; screenshot |
-| P2 | Chart values agree with the tables (p5, p25, median, p75, p95, latest) | read SVG data attributes or titles vs table cells for 2 rows |
-| P3 | SVGs have `<title>`/`<desc>`; tables remain | read `dist/percentile/index.html` |
+| P1 | Two range charts on /percentile/, one row per table row, one latest-value line, a dashed 1× line on the ratio chart | percentile.spec; screenshot |
+| P2 | Chart marks agree with the tables (p5, p25, median, p75, p95, latest) | for 2 rows, recompute each mark's left/width % from the table values with `rangeChart` and compare with the inline styles |
+| P3 | The visual plot is aria-hidden with a text caption; tables remain as the data; axis labels never touch at 375 and 320 px | read `dist/percentile/index.html`; percentile.spec |
 | H1 | Home lists each live module with link, summary, and a dated figure matching the module page | home e2e; compare figure to /power-law/ and /percentile/ |
 | V1 | Validation page uses shared tables; validation.spec still passes | test + screenshot |
 | A1 | axe clean in light, dark and stale on all pages; no overflow at 375 px | a11y.spec |
