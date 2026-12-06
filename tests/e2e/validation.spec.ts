@@ -1,6 +1,6 @@
 // 4.5: the info panel and /power-law/validation/ render their numbers from the data files.
 import { readFileSync } from 'node:fs';
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test.ts';
 import { formatPrice } from '../../src/lib/chart/format.ts';
 import type { ValidationReport } from '../../src/modules/power-law/model/validation.ts';
 import { factorFromLog, pctFromLog, signedDays } from '../../src/modules/power-law/ui/reportFormat.ts';

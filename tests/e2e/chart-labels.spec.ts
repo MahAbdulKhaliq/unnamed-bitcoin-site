@@ -1,6 +1,6 @@
 // D2.2: marker labels never overlap each other or leave the plot, at any width, and wide charts label every
 // confirmed extreme. The boxes come from the chart's own record of what it drew (window.__powerLaw.labels()).
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test.ts';
 import { open, type Handle } from './chart-page.ts';
 
 type Box = { id: string; text: string; x: number; y: number; w: number; h: number };

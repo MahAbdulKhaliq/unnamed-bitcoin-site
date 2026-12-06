@@ -109,11 +109,15 @@ const RANGES = [
 export function createPowerLawChart(container: HTMLElement, tip: HTMLElement, data: PowerLawChartData, initial: ChartView, opts: { onZoom?: (zoomed: boolean) => void } = {}) {
   let theme = readTheme();
   const firstFit = Math.min(...data.extremes.filter((e) => e.status !== 'excluded').map((e) => tOf(e.date)));
-  const priceT = data.prices.map((x) => x[0]);
-  const lastData = priceT.at(-1)!;
-  const outside = (x: number | null) => x !== null && (x < firstFit || x > lastData);
+  /** The committed closes plus any fetched live after them. The fit, and so the dashes, still end at the committed data. */
+  let all = data;
+  let priceT = data.prices.map((x) => x[0]);
+  const fitEnd = priceT.at(-1)!;
+  const outside = (x: number | null) => x !== null && (x < firstFit || x > fitEnd);
+  /** The latest reference rate, drawn after the last close; t is fractional (the time of day). */
+  let live: { t: number; price: number } | null = null;
   let view = initial;
-  let s = scene(data, view);
+  let s = scene(all, view);
   /** The labels drawn last time, in canvas pixels, for checks. */
   let placed: PlacedLabel[] = [];
   /** The zoomed view, or null for the default one (the whole axis, price fitted by Chart.js). */
@@ -123,7 +127,8 @@ export function createPowerLawChart(container: HTMLElement, tip: HTMLElement, da
   /** A price span that shows everything drawn inside a time span, with a little room above and below. */
   const fitY = ([a, b]: Span): Span => {
     const ys: number[] = [];
-    for (const [t, y] of data.prices) if (t >= a && t <= b) ys.push(y);
+    for (const [t, y] of all.prices) if (t >= a && t <= b) ys.push(y);
+    if (live && live.t >= a && live.t <= b) ys.push(live.price);
     for (const l of LINES) ys.push(s.line[l.key](a), s.line[l.key](b));
     for (const m of s.markers) for (const pt of m.pts) if (pt.t >= a && pt.t <= b) ys.push(pt.price);
     const [lo, hi] = [Math.min(...ys), Math.max(...ys)];
@@ -134,12 +139,28 @@ export function createPowerLawChart(container: HTMLElement, tip: HTMLElement, da
   const datasets = (): ChartDataset<'line'>[] => [
     {
       label: 'BTC price',
-      data: data.prices.map(([x, y]) => ({ x, y })),
+      data: all.prices.map(([x, y]) => ({ x, y })),
       borderWidth: 1.3,
       pointRadius: 0,
       borderColor: COLORS.price,
       segment: { borderColor: (c) => ZONE_COLOR[s.zones[c.p1DataIndex]!] },
     },
+    // The live price: a hollow point, linked to the last close by a dotted line (it is not a close yet).
+    ...(live
+      ? [
+          {
+            label: 'Live price',
+            data: [{ x: priceT.at(-1)!, y: all.prices.at(-1)![1] }, { x: live.t, y: live.price }],
+            borderColor: COLORS.price,
+            borderWidth: 1.3,
+            borderDash: [2, 3],
+            pointRadius: (c: { dataIndex: number; chart: { width: number } }) => (c.dataIndex === 1 ? markerRadius(c.chart.width, false) : 0),
+            pointBorderWidth: 2,
+            pointBorderColor: COLORS.price,
+            pointBackgroundColor: 'rgba(0,0,0,0)',
+          } satisfies ChartDataset<'line'>,
+        ]
+      : []),
     ...LINES.map((l): ChartDataset<'line'> => ({
       label: l.label,
       data: grid(xSpan()).map((x) => ({ x, y: s.line[l.key](x) })),
@@ -185,15 +206,17 @@ export function createPowerLawChart(container: HTMLElement, tip: HTMLElement, da
         if (d <= bestD) [best, bestD] = [Math.round(pt.t), d];
       }
     }
+    if (live && distance(live.t, live.price) <= bestD) best = Math.floor(live.t);
     return best;
   };
   const tooltipHtml = (cursor: number, distance: (x: number, y: number) => number) => {
     const snapped = markerAt(distance);
-    const inData = cursor >= priceT[0]! - 0.5 && cursor <= lastData + 0.5;
+    const inData = cursor >= priceT[0]! - 0.5 && cursor <= priceT.at(-1)! + 0.5;
     const i = snapped !== null ? priceT.indexOf(snapped) : inData ? nearestIndex(priceT, cursor) : -1;
     const t = snapped ?? (i >= 0 ? priceT[i]! : Math.round(cursor));
     const rows: [string, string, number][] = [];
-    if (i >= 0) rows.push(['BTC price', ZONE_COLOR[s.zones[i]!], data.prices[i]![1]]);
+    if (i >= 0) rows.push(['BTC price', ZONE_COLOR[s.zones[i]!], all.prices[i]![1]]);
+    if (live && Math.floor(live.t) === t) rows.push(['Live price', COLORS.price, live.price]);
     for (const l of LINES) rows.push([l.label, l.color, s.line[l.key](t)]);
     for (const m of s.markers) for (const pt of m.pts) if (Math.round(pt.t) === Math.round(t)) rows.push([m.label, m.color, pt.price]);
     const row = (label: string, color: string, value: string) => `<div class="tt-row"><i style="background:${color}"></i>${label}: <b>${value}</b></div>`;
@@ -349,7 +372,7 @@ export function createPowerLawChart(container: HTMLElement, tip: HTMLElement, da
     /** Redraws everything that depends on the view: lines, price colours, breaches, projections and ranges. */
     update(next: ChartView) {
       view = next;
-      s = scene(data, view);
+      s = scene(all, view);
       chart.data.datasets = datasets();
       applyRange();
       chart.update('none');
@@ -359,6 +382,19 @@ export function createPowerLawChart(container: HTMLElement, tip: HTMLElement, da
     /** Zooms to a range (y null fits the price axis to what is visible); null is the default view. */
     setRange,
     resetZoom: () => setRange(null),
+    /**
+     * Shows closes fetched after the committed data and the latest live price. The fit, extremes and projections
+     * stay as built; zones and breaches follow the closes, as they do for every other day.
+     */
+    setLive(closes: [number, number][], rate: { t: number; price: number } | null) {
+      all = closes.length ? { ...data, prices: [...data.prices, ...closes.filter(([t]) => t > fitEnd)] } : data;
+      priceT = all.prices.map((x) => x[0]);
+      live = rate && rate.t > priceT.at(-1)! ? rate : null;
+      s = scene(all, view);
+      chart.data.datasets = datasets();
+      applyRange();
+      chart.update('none');
+    },
     zoomed: () => range !== null,
     /** The marker labels drawn last, in canvas pixels, for checks. */
     labels: () => placed,

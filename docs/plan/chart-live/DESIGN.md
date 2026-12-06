@@ -79,6 +79,11 @@ Written in our own code, with no plugin. Our range drives the scales and ticks d
   - A shared Playwright fixture routes the Coin Metrics URLs. The default is a fixed "no new data" response, so the existing specs stay deterministic.
   - New specs cover a new close, the live point and tooltip, a failure message, and polling paused when hidden.
   - Unit tests cover response parsing.
+- *(Changed while building, 2026-12-06:)*
+  - **The key gains "Live price since the last close (dotted, hollow point)"** under Price. Otherwise the hollow point reads as a provisional marker.
+  - **The status line spells out dates and "UTC" in full**, for example "Daily closes to Dec 6, 2026: to Dec 5, 2026 from the site's data (updated Dec 6, 03:05 UTC), Dec 6, 2026 fetched live." With no new close, it ends "; no newer close yet."
+  - **The fit's dashes still start at the last committed close.** Closes fetched live lie outside the fitted data, so the lines are dashed over them.
+  - **The default route is set per browser context**, not per page, so a second page opened in a test sees it too.
 
 ### L5 Candles (optional toggle)
 - **Data:** a new committed file `data/prices/btc-ohlc.json` with Bitstamp daily OHLC (2011-08-18 on), plus a schema and a pipeline step.

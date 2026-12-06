@@ -1,6 +1,6 @@
 // The chart rules from the phase 4 spike: tooltip by date, year ticks on 1 January, and no shaded boxes.
 // Expected values come from the embedded data and the model's formulas, never from the page's tooltip code.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test.ts';
 import { formatPrice } from '../../src/lib/chart/format.ts';
 import { COLORS } from '../../src/lib/chart/theme.ts';
 import { dateOf } from '../../src/lib/time.ts';

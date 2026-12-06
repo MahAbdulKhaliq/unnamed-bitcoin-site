@@ -1,5 +1,5 @@
 // 5.3: the staleness notice appears on every page only when the data is more than 3 days old, judged in the browser.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test.ts';
 import { isStale } from '../../src/lib/staleness.ts';
 import { addDays, parseUtcDate } from '../../src/lib/time.ts';
 

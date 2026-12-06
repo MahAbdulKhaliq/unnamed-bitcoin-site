@@ -1,6 +1,6 @@
 // What the chart draws besides the tooltip: dashed extrapolation, marker fills, excluded points, breaches, and which
 // lines each param moves. Expected values come from the embedded data and the model's formulas.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test.ts';
 import { bands } from '../../src/modules/power-law/model/bands.ts';
 import { open, tAt, type Handle } from './chart-page.ts';
 

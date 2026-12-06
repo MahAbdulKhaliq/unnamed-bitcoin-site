@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test.ts';
 import { navModules } from '../../src/modules/registry.ts';
 
 test('home page renders and is not indexable', async ({ page }) => {

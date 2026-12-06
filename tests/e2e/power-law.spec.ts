@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test.ts';
 
 test('power-law preview draws the chart, credits the data and is not indexable', async ({ page }) => {
   const errors: string[] = [];

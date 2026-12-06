@@ -1,5 +1,5 @@
 // 4.4: presets, reset, URL state, invariant warnings and the uncertainty toggle, driven through the form.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test.ts';
 import { formatPrice } from '../../src/lib/chart/format.ts';
 import { bands } from '../../src/modules/power-law/model/bands.ts';
 import { datasets, open, parseTip, pixelOf, pointOf, tAt, tOfTitle } from './chart-page.ts';
@@ -57,7 +57,7 @@ test('the Prototype preset restores the prototype: fair $107,774 on 2026-12-05 a
   expect(new URL(page.url()).searchParams.get('projection')).toBe('prototype');
 });
 
-test('a URL round-trip restores the exact view', async ({ page, browser }) => {
+test('a URL round-trip restores the exact view', async ({ page, context }) => {
   await open(page);
   await form(page).locator('input[name=topC]').fill('123.45678901234567');
   await form(page).getByLabel('Bottom anchor').selectOption('ls');
@@ -66,7 +66,7 @@ test('a URL round-trip restores the exact view', async ({ page, browser }) => {
   const url = page.url();
   const [values, sets] = [await inputValues(page), await datasets(page)];
 
-  const other = await browser.newPage();
+  const other = await context.newPage();
   await open(other, 1280, url.slice(url.indexOf('/power-law/')));
   expect(await inputValues(other)).toEqual(values);
   expect(Number(values[3])).toBe(123.45678901234567);

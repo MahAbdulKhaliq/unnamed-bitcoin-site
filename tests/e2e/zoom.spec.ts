@@ -1,5 +1,5 @@
 // Zoom and pan on the power-law chart: each gesture with the real mouse (or CDP touch), and what the chart shows after.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test.ts';
 import { X_MAX, X_MIN } from '../../src/lib/chart/yearTicks.ts';
 import { dateOf } from '../../src/lib/time.ts';
 import { open, pointOf, tAt, type Handle } from './chart-page.ts';

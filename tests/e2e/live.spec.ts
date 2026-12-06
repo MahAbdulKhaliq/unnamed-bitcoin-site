@@ -1,0 +1,116 @@
+// Live prices in the browser: closes after the committed data and the latest reference rate, from a routed Coin Metrics.
+import { readFileSync } from 'node:fs';
+import { corsJson, expect, LIVE_API, test, type Page } from './test.ts';
+import { datasets, open, parseTip, pointOf, tAt, type Handle } from './chart-page.ts';
+import { statusText, tAtMs } from '../../src/modules/power-law/ui/live.ts';
+import { formatPrice } from '../../src/lib/chart/format.ts';
+
+const prices = JSON.parse(readFileSync(new URL('../../data/prices/btc-usd.json', import.meta.url), 'utf8')) as { rows: [string, number][]; fetchedAt: string };
+const site = { lastDate: prices.rows.at(-1)![0], fetchedAt: prices.fetchedAt };
+const nextDay = new Date(Date.parse(`${site.lastDate}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+const NOW = Date.parse(`${nextDay}T22:26:10Z`);
+const RATE = { at: Date.parse(`${nextDay}T22:25:00Z`), price: 46250.7 };
+const CLOSE: [string, number] = [nextDay, 46100];
+
+/** Routes Coin Metrics: `closes` and `rate` answer their own request; null fails it with a 500. Returns a request counter. */
+async function serve(page: Page, closes: [string, number][] | null, rate: typeof RATE | null) {
+  const seen = { closes: 0, rate: 0 };
+  await page.route(LIVE_API, (route) => {
+    const isRate = route.request().url().includes('ReferenceRateUSD');
+    seen[isRate ? 'rate' : 'closes']++;
+    const body = isRate ? rate && { data: [{ time: new Date(rate.at).toISOString(), ReferenceRateUSD: String(rate.price) }] } : closes && { data: closes.map(([d, v]) => ({ time: `${d}T00:00:00.000000000Z`, PriceUSD: String(v) })) };
+    return route.fulfill(body ? corsJson(body) : corsJson({ error: 'down' }, 500));
+  });
+  return seen;
+}
+
+const tip = async (page: Page, x: number, y: number) => {
+  await page.mouse.move(x, y);
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  await expect(page.locator('#tt')).toBeVisible();
+  return parseTip(await page.locator('#tt').innerText());
+};
+
+test('a newer close joins the price line and the live price is a point after it, each in the tooltip and the status line', async ({ page }) => {
+  await page.clock.setFixedTime(NOW);
+  await serve(page, [CLOSE], RATE);
+  await open(page);
+  const status = page.locator('#live-status');
+  await expect(status).toHaveText(statusText({ closes: [CLOSE], rate: RATE, checkedAt: NOW, ok: true }, site));
+  await expect(status).toContainText(`Live price ${formatPrice(RATE.price)}`);
+  await expect(page.locator('.legend')).toContainText('Live price since the last close (dotted, hollow point)');
+
+  const sets = await datasets(page);
+  const price = sets.find((d) => d.label === 'BTC price')!.data;
+  expect(price.at(-1)).toEqual([tAt(nextDay), CLOSE[1]]);
+  expect(price.at(-2)![0]).toBe(tAt(site.lastDate));
+  const live = sets.find((d) => d.label === 'Live price')!;
+  expect(live.data).toEqual([[tAt(nextDay), CLOSE[1]], [tAtMs(RATE.at), RATE.price]]);
+  expect(live.dash).toEqual([2, 3]);
+
+  // Zoomed to the last weeks so the new day and the live point are far apart in pixels.
+  await page.evaluate(([a, b]) => (window as unknown as { __powerLaw: Handle }).__powerLaw.setRange({ x: [a, b], y: null }), [tAt(site.lastDate) - 20, tAt(nextDay) + 4] as const);
+  const atLive = await pointOf(page, tAtMs(RATE.at), RATE.price);
+  const t1 = await tip(page, atLive.x, atLive.y);
+  const byLabel = Object.fromEntries(t1.rows.map((r) => [r.label, r.raw]));
+  expect(byLabel['Live price']).toBe(formatPrice(RATE.price));
+  expect(byLabel['BTC price']).toBe(formatPrice(CLOSE[1]));
+
+  const atClose = await pointOf(page, tAt(site.lastDate), prices.rows.at(-1)![1]);
+  const t0 = await tip(page, atClose.x, atClose.y);
+  expect(t0.rows.find((r) => r.label === 'BTC price')!.raw).toBe(formatPrice(prices.rows.at(-1)![1]));
+  expect(t0.rows.some((r) => r.label === 'Live price')).toBe(false);
+});
+
+test('with no newer close the live point follows the committed data, and the status says so', async ({ page }) => {
+  const now = Date.parse(`${nextDay}T05:00:30Z`);
+  const rate = { at: Date.parse(`${nextDay}T05:00:00Z`), price: 41000 };
+  await page.clock.setFixedTime(now);
+  await serve(page, [], rate);
+  await open(page);
+  await expect(page.locator('#live-status')).toHaveText(statusText({ closes: [], rate, checkedAt: now, ok: true }, site));
+  await expect(page.locator('#live-status')).toContainText('no newer close yet');
+  const sets = await datasets(page);
+  expect(sets.find((d) => d.label === 'BTC price')!.data.at(-1)![0]).toBe(tAt(site.lastDate));
+  expect(sets.find((d) => d.label === 'Live price')!.data[1]).toEqual([tAtMs(rate.at), 41000]);
+});
+
+test('when Coin Metrics fails the chart keeps the committed data and the status line says the live price is unavailable', async ({ page }) => {
+  await page.clock.setFixedTime(NOW);
+  await serve(page, null, null);
+  await open(page);
+  await expect(page.locator('#live-status')).toHaveText(statusText({ closes: [], rate: null, checkedAt: NOW, ok: false }, site));
+  await expect(page.locator('#live-status')).toContainText('Live price unavailable');
+  const sets = await datasets(page);
+  expect(sets.some((d) => d.label === 'Live price')).toBe(false);
+  expect(sets.find((d) => d.label === 'BTC price')!.data.length).toBe(prices.rows.length);
+});
+
+test('no requests while the tab is hidden; one check on return, then one a minute', async ({ page }) => {
+  // The page's visibility, driven from the test.
+  await page.addInitScript(() => {
+    let state: DocumentVisibilityState = 'visible';
+    Object.defineProperty(document, 'visibilityState', { get: () => state, configurable: true });
+    (window as unknown as { setVisible: (v: boolean) => void }).setVisible = (v) => {
+      state = v ? 'visible' : 'hidden';
+      document.dispatchEvent(new Event('visibilitychange'));
+    };
+  });
+  await page.clock.install({ time: NOW });
+  const seen = await serve(page, [], RATE);
+  await open(page);
+  await expect.poll(() => seen.rate).toBe(1);
+  await page.clock.runFor(60_000);
+  await expect.poll(() => seen.rate).toBe(2);
+
+  await page.evaluate(() => (window as unknown as { setVisible: (v: boolean) => void }).setVisible(false));
+  await page.clock.runFor(10 * 60_000);
+  await page.waitForTimeout(300);
+  expect(seen).toEqual({ closes: 2, rate: 2 });
+
+  await page.evaluate(() => (window as unknown as { setVisible: (v: boolean) => void }).setVisible(true));
+  await expect.poll(() => seen.rate).toBe(3);
+  await page.clock.runFor(60_000);
+  await expect.poll(() => seen.rate).toBe(4);
+  expect(seen.closes).toBe(4);
+});

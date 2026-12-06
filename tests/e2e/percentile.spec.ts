@@ -1,5 +1,5 @@
 // 6.1: the percentile page. Expected values come from the committed data and the model, never from the page.
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test.ts';
 import halvingsJson from '../../data/chain/halvings.json' with { type: 'json' };
 import pricesJson from '../../data/prices/btc-usd.json' with { type: 'json' };
 import { formatPrice } from '../../src/lib/chart/format.ts';

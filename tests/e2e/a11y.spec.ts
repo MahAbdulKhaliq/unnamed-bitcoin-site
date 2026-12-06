@@ -1,6 +1,6 @@
 // 4.6: every page fits a 375 px screen and has no axe violations, in light and dark.
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test.ts';
 
 const PAGES = ['/', '/power-law/', '/power-law/validation/', '/power-law/?u=1&topC=-20', '/percentile/'];
 

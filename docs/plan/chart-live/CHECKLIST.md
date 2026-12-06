@@ -34,10 +34,12 @@ Build in order; tick an item only when its *Done when* is verified, with the evi
 
 ## L4 Live data
 
-- [ ] **L4.1 `live.ts`**: fetch Coin Metrics daily closes after the last committed date and the latest 1-minute reference rate; parse, poll every 60 s while visible, back off on errors.
+- [x] **L4.1 `live.ts`**: fetch Coin Metrics daily closes after the last committed date and the latest 1-minute reference rate; parse, poll every 60 s while visible, back off on errors.
   Done when: unit tests cover parsing, empty responses and error handling.
-- [ ] **L4.2 Chart and status line**: new closes extend the price line (zones, tooltip, dashes follow); a hollow "Live price" point with a dotted link; the status line under the chart.
+  *Verified 2026-12-06: src/modules/power-law/ui/live.ts: closesUrl (start the day after the committed data), RATE_URL, parseCloses, parseRate, checkLive (each request may fail alone; ok=false), statusText, utcTime, tAtMs, startLive (checks now, then every 60 s while visible, doubling to 10 min after a failure, paused when hidden). live.test.ts, 10 tests: parsing incl. bad rows and empty bodies, URLs, both answered, one failing (429) and offline, every status-line case, UTC times, fractional t. Polling while hidden is covered in live.spec (L4.2).*
+- [x] **L4.2 Chart and status line**: new closes extend the price line (zones, tooltip, dashes follow); a hollow "Live price" point with a dotted link; the status line under the chart.
   Done when: `tests/e2e/live.spec.ts` (routed API) shows a new close in the tooltip, the live point and its tooltip, the status text, the failure text, and no requests while the tab is hidden; all other specs run with a default "no new data" route and stay green.
+  *Verified 2026-12-06: tests/e2e/live.spec.ts, 4 tests on a routed API with the browser clock pinned: a newer close ends the BTC price line and shows in the tooltip; the hollow 'Live price' point (dash [2,3]) follows it and its tooltip row reads the rate; the status line equals statusText() exactly, including '; no newer close yet'; a 500 on both requests gives 'Live price unavailable (checked …)' with the committed data only; the hidden tab makes no requests over 10 fake minutes, then one check on return and one a minute. tests/e2e/test.ts routes the API to 'no new data' per browser context for every other spec. Full gate: tsc, lint, depcruise, vitest 258, astro check 0 errors, build, playwright 109. By hand on the real API (dev server): live point $45,781 at Dec 6, 22:59 UTC, linked by a dotted segment to the Dec 5 close, with the status line under the chart; the key gained a 'Live price' entry.*
 
 ## L5 Candles
 
