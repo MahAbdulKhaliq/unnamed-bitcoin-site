@@ -85,6 +85,9 @@ function rangeAt(points: PowerLawChartData['bootstrap'], key: 'top' | 'bottom', 
   return [mix(0), mix(2)];
 }
 
+/** How close, in pixels, the cursor must be to a marker for the tooltip to take the marker's date. */
+const SNAP_PX = 5;
+
 const RANGES = [
   { label: 'Top range (p5–p95)', name: 'Top line', color: COLORS.top, key: 'top' },
   { label: 'Bottom range (p5–p95)', name: 'Bottom line', color: COLORS.bottom, key: 'bottom' },
@@ -141,11 +144,25 @@ export function createPowerLawChart(container: HTMLElement, tip: HTMLElement, da
     ),
   ];
 
-  // Tooltip by date (RESEARCH §6): inside the price range snap to the nearest price day, outside use the cursor's day.
-  const tooltipHtml = (cursor: number) => {
-    const inData = cursor >= priceT[0]! / 1.01 && cursor <= lastData * 1.01;
-    const i = inData ? nearestIndex(priceT, cursor) : -1;
-    const t = i >= 0 ? priceT[i]! : Math.round(cursor);
+  // Tooltip by date (RESEARCH §6): a marker within SNAP_PX of the cursor wins, so its row can be reached even when a
+  // pixel spans weeks; otherwise inside the price range snap to the nearest price day, outside use the cursor's day.
+  const markerNear = (cursor: number, toPixel: (x: number) => number) => {
+    const px = toPixel(cursor);
+    let best: number | null = null;
+    let bestD = SNAP_PX;
+    for (const m of s.markers) {
+      for (const pt of m.pts) {
+        const d = Math.abs(toPixel(pt.t) - px);
+        if (d <= bestD) [best, bestD] = [Math.round(pt.t), d];
+      }
+    }
+    return best;
+  };
+  const tooltipHtml = (cursor: number, toPixel: (x: number) => number) => {
+    const snapped = markerNear(cursor, toPixel);
+    const inData = cursor >= priceT[0]! - 0.5 && cursor <= lastData + 0.5;
+    const i = snapped !== null ? priceT.indexOf(snapped) : inData ? nearestIndex(priceT, cursor) : -1;
+    const t = snapped ?? (i >= 0 ? priceT[i]! : Math.round(cursor));
     const rows: [string, string, number][] = [];
     if (i >= 0) rows.push(['BTC price', ZONE_COLOR[s.zones[i]!], data.prices[i]![1]]);
     for (const l of LINES) rows.push([l.label, l.color, s.line[l.key](t)]);
@@ -210,7 +227,8 @@ export function createPowerLawChart(container: HTMLElement, tip: HTMLElement, da
       animation: false,
       parsing: false,
       normalized: true,
-      events: ['mousemove', 'mouseout', 'touchstart', 'touchmove'],
+      // Pointer events carry the pointer type, which the tooltip needs to tell a lifted finger from a mouse leaving.
+      events: ['pointermove', 'pointerdown', 'pointerleave'],
       plugins: { legend: { display: false }, tooltip: { enabled: false } },
       scales: {
         x: {

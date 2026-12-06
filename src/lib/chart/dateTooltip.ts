@@ -18,8 +18,8 @@ export interface DateTooltipOptions {
   container: HTMLElement;
   tip: HTMLElement;
   crosshairColor: string;
-  /** The tooltip's HTML for the x value under the cursor. */
-  html: (x: number) => string;
+  /** The tooltip's HTML for the x value under the cursor; `toPixel` maps an x value to its pixel. */
+  html: (x: number, toPixel: (x: number) => number) => string;
 }
 
 /**
@@ -32,13 +32,16 @@ export function dateTooltip({ container, tip, crosshairColor, html }: DateToolti
     id: 'dateTooltip',
     afterEvent(chart, args) {
       const e = args.event;
+      // A lifted finger leaves the canvas too: keep a tapped tooltip until the next tap.
+      if (e.type === 'mouseout' && (e.native as PointerEvent | null)?.pointerType === 'touch') return;
       const a = chart.chartArea;
       const inside = e.type !== 'mouseout' && e.x !== null && e.y !== null && e.x >= a.left && e.x <= a.right && e.y >= a.top && e.y <= a.bottom;
       cursorX = inside ? e.x : null;
       if (!inside) {
         tip.style.display = 'none';
       } else {
-        tip.innerHTML = html(chart.scales.x!.getValueForPixel(e.x!)!);
+        const x = chart.scales.x!;
+        tip.innerHTML = html(x.getValueForPixel(e.x!)!, (v) => x.getPixelForValue(v));
         tip.style.display = 'block';
         const w = tip.offsetWidth;
         const W = container.clientWidth;
