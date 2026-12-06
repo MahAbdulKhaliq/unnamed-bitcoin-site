@@ -111,6 +111,12 @@ const legend = [
     .controls input[type=number]:hover, .controls select:hover { border-color:var(--muted); }
     .controls button { font:inherit; color:var(--text); background:var(--surface); border:1px solid var(--grid); border-radius:var(--radius); padding:4px 12px; min-height:28px; cursor:pointer; }
     .controls button:hover { border-color:var(--muted); }
+    .zoom-bar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:var(--sp-1) var(--sp-3); margin:var(--sp-2) 0 0; min-height:28px; color:var(--muted); font-size:var(--fs-xs); }
+    .zoom-bar p { margin:0; }
+    .zoom-bar .touch { display:none; }
+    @media (hover:none) { .zoom-bar .mouse { display:none; } .zoom-bar .touch { display:inline; } }
+    .zoom-bar button { font:inherit; font-size:var(--fs-s); color:var(--text); background:var(--surface); border:1px solid var(--grid); border-radius:var(--radius); padding:4px 12px; min-height:28px; cursor:pointer; }
+    .zoom-bar button:hover { border-color:var(--muted); }
     .chart-notes { margin:0 0 var(--sp-6); }
     .chart-notes .note { margin:0 0 var(--sp-2); }
     .warnings { color:var(--danger); margin:0; padding-left:18px; }
@@ -118,6 +124,10 @@ const legend = [
   <h1>Power-law bands</h1>
   <p class="lede">Fair price and conservative top and bottom lines fitted to cycle extremes since 2013, on log–log axes (t = days since 2009-01-03). Data to {asOf}; the bottom line runs through the latest low.</p>
   <div class="wrap"><div id="chart"><div class="tt" id="tt"></div></div></div>
+  <div class="zoom-bar">
+    <p id="zoom-hint"><span class="mouse">Drag a box to zoom, Ctrl + scroll to zoom at the cursor, middle-drag to pan, double-click to reset.</span><span class="touch">Pinch with two fingers to zoom and pan.</span></p>
+    <button type="button" id="zoom-reset" hidden>Reset zoom</button>
+  </div>
   <div class="legend">
     {legend.map((g) => (
       <div>
@@ -163,6 +173,8 @@ const legend = [
     import type { ViewState } from './ui/urlState.ts';
     const data = JSON.parse(document.getElementById('pl-data')!.textContent!) as PowerLawChartData & { presets: { latest: ViewState; prototype: ViewState } };
     let chart: PowerLawChart | undefined;
+    const zoomReset = document.getElementById('zoom-reset') as HTMLButtonElement;
+    zoomReset.addEventListener('click', () => chart?.resetZoom());
     mountControls({
       form: document.getElementById('controls') as HTMLFormElement,
       warnings: document.getElementById('warnings')!,
@@ -171,7 +183,7 @@ const legend = [
       extremes: data.extremes,
       onChange: (v) => {
         if (chart) chart.update(v);
-        else chart = createPowerLawChart(document.getElementById('chart')!, document.getElementById('tt')!, data, v);
+        else chart = createPowerLawChart(document.getElementById('chart')!, document.getElementById('tt')!, data, v, { onZoom: (zoomed) => (zoomReset.hidden = !zoomed) });
       },
     });
     // A handle for the browser checks in tests/e2e and the verify skill.

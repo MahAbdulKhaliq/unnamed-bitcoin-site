@@ -1,5 +1,6 @@
 // Layout for the percentile range charts: each row's p5–p95 and p25–p75 spans and median, plus the latest value
 // and an optional reference, as percentages along one shared log-scale track. The page draws them with HTML and CSS.
+import { logTicks } from '../../../lib/chart/logTicks.ts';
 
 export interface RangeInput {
   label: string;
@@ -14,22 +15,6 @@ export interface RangeRow {
   p50: number;
   p75: number;
   p95: number;
-}
-
-/** Tick values from lo to hi: 1–2–5 steps if that gives at most `max`, otherwise powers of ten. */
-export function logTicks(lo: number, hi: number, max = 7): number[] {
-  const within = (steps: readonly number[]) => {
-    const out: number[] = [];
-    for (let k = Math.floor(Math.log10(lo)); k <= Math.ceil(Math.log10(hi)); k++) {
-      for (const m of steps) {
-        const v = Number((m * 10 ** k).toPrecision(12));
-        if (v >= lo && v <= hi) out.push(v);
-      }
-    }
-    return out;
-  };
-  const fine = within([1, 2, 5]);
-  return fine.length <= max ? fine : within([1]);
 }
 
 /** `pad` widens the domain by that share of its log span on each side. */

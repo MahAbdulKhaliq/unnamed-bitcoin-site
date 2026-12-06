@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { logTicks, rangeChart } from '../ui/rangeChart.ts';
+import { logTicks } from '../../../lib/chart/logTicks.ts';
+import { rangeChart } from '../ui/rangeChart.ts';
 
 const rows = [
   { label: 'A', bands: [1, 10, 100, 1000, 10000] },

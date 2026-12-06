@@ -19,14 +19,18 @@ Build in order; tick an item only when its *Done when* is verified, with the evi
 
 ## L3 Zoom and pan
 
-- [ ] **L3.1 `src/lib/chart/zoom.ts`** (pure): `zoomAt`, `panBy`, `fromBox`, `clamp` in log space, with unit tests.
+- [x] **L3.1 `src/lib/chart/zoom.ts`** (pure): `zoomAt`, `panBy`, `fromBox`, `clamp` in log space, with unit tests.
   Done when: tests cover focal-point invariance, pan by a fraction, box to range, and every clamp limit.
-- [ ] **L3.2 `ticksFor(min, max, width)`** replaces `yearTicks(width)`: full range returns today's 16/7/5 lists; zoomed ranges give 1 January, month or day ticks that fit.
+  *Verified 2026-12-06: src/lib/chart/zoom.ts (clampSpan, zoomSpan, panSpan, isFull; X_LIMITS 2010-2051 and >=30 days, Y_LIMITS $0.001-$100M and >=5%) with zoom.test.ts, 8 tests: focal value stays put and log width scales, zoom out to the full axis, minimum spans, pan by a fraction keeps width and stops at the ends, reversed spans ordered, out-of-range spans pulled back, over-wide spans become the full axis.*
+- [x] **L3.2 `ticksFor(min, max, width)`** replaces `yearTicks(width)`: full range returns today's 16/7/5 lists; zoomed ranges give 1 January, month or day ticks that fit.
   Done when: unit tests pass for full, multi-year, sub-2-year and sub-2-month ranges, and `chart.test.ts` year lists are unchanged.
-- [ ] **L3.3 Chart wiring**: range-driven scales, GRID resampled, labels for visible markers only, handle `range()/setRange()/resetZoom()`, Reset zoom button.
+  *Verified 2026-12-06: yearTicks.ts gains ticksFor(min, max, chartWidth) and tickLabel(t). Full axis returns the fixed 16/7/5 lists (chart.test year lists unchanged); a zoomed range uses the coarsest of 1 January, 1st-of-month or days that gives >= 3 ticks, thinned left to right so estimated label boxes keep a 12 px gap and stay inside the plot. Labels: year on 1 Jan, month name on the 1st, else the day. chart.test.ts: full, multi-year (2020-2024 at 1200 px), sub-2-year months, sub-2-month days, clearance at 375/320 px. src/lib/chart 24 tests passed.*
+- [x] **L3.3 Chart wiring**: range-driven scales, GRID resampled, labels for visible markers only, handle `range()/setRange()/resetZoom()`, Reset zoom button.
   Done when: `setRange` to 2020–2024 shows ticks within it, lines stay smooth, labels inside the area; reset restores the full view; existing chart specs green.
-- [ ] **L3.4 Input**: drag box, wheel at cursor, middle-drag pan, double-click reset; two-finger pinch and pan; one-finger tooltip unchanged.
+  *Verified 2026-12-06: PowerLawChart keeps a range (null = default view); x min/max from it, price axis from the gesture or fitted to visible closes, lines and markers; lines resampled to 400 points over the visible span; whiskers and labels clipped to the plot and labels requested only for visible markers; handle range()/setRange()/resetZoom()/zoomed(); Reset zoom button shown only when zoomed. Zoomed price axis labelled by logTicks (moved to src/lib/chart/logTicks.ts). zoom.spec: 2019-06..2024-06 gives ticks 2020..2024, 400 line samples inside the span, every visible close on screen, Reset restores 16 ticks and hides the button. Screenshots zoom-{years,months,days}-{1280,375}-{light,dark}.png. Existing chart specs unchanged and green.*
+- [x] **L3.4 Input**: drag box, wheel at cursor, middle-drag pan, double-click reset; two-finger pinch and pan; one-finger tooltip unchanged.
   Done when: `tests/e2e/zoom.spec.ts` drives each gesture with the real mouse or CDP touch and checks the resulting range; chart-rules tap and drag tests stay green.
+  *Verified 2026-12-06: src/lib/chart/zoomInput.ts plugin. zoom.spec (real mouse / CDP touch): box drag zooms to 2017-2022 x $1k-$100k within 5 days and 10%; double-click resets; a click is not a zoom; a flat box zooms time only with a fitted price axis; bare wheel scrolls the page and leaves the chart; Ctrl+wheel narrows the span and keeps 2020-01-01 under the cursor within 3 days; middle-drag pans both axes keeping their log widths; zoom survives a preset change; two-finger pinch at 375 px halves the span and shows Reset zoom, labels readable. chart-rules tap/drag tests green. Full gate: vitest 248, astro check 0 errors, playwright 105. (Changed while building: Ctrl/⌘+wheel instead of bare wheel; see DESIGN.md.)*
 
 ## L4 Live data
 

@@ -1,4 +1,4 @@
-import { parseUtcDate, tOf } from '../time.ts';
+import { dateOf, parseUtcDate, tOf } from '../time.ts';
 
 const jan1 = (y: number) => tOf(parseUtcDate(`${y}-01-01`));
 
@@ -18,3 +18,55 @@ const TINY = [2011, 2014, 2018, 2025, 2040].map(jan1);
 
 /** Year ticks (as t) spaced to read evenly on a log axis: 16 on a wide plot, 7 on a narrow one, 5 on a tiny one. */
 export const yearTicks = (chartWidth: number): number[] => (chartWidth < TINY_BREAKPOINT ? TINY : chartWidth < MOBILE_BREAKPOINT ? NARROW : WIDE);
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** A tick's label: the year on 1 January, the month on the 1st, otherwise the day of the month. */
+export function tickLabel(t: number): string {
+  const d = dateOf(Math.round(t));
+  if (d.endsWith('-01-01')) return d.slice(0, 4);
+  if (d.endsWith('-01')) return MONTHS[Number(d.slice(5, 7)) - 1]!;
+  return String(Number(d.slice(8)));
+}
+
+/** Room the y-axis labels take from the chart's width, and the estimated width of one label character plus the gap. */
+const Y_AXIS_PX = 72;
+const CHAR_PX = 7;
+const GAP_PX = 12;
+
+/** Keeps candidates left to right whose labels fit beside the last one kept and inside the plot, on a log axis. */
+function thin(candidates: number[], min: number, max: number, plotWidth: number): number[] {
+  const px = (t: number) => ((Math.log(t) - Math.log(min)) / (Math.log(max) - Math.log(min))) * plotWidth;
+  const kept: number[] = [];
+  let edge = -Infinity;
+  for (const t of candidates) {
+    const half = (tickLabel(t).length * CHAR_PX) / 2;
+    const x = px(t);
+    if (x - half < 0 || x + half > plotWidth || x - half < edge + GAP_PX) continue;
+    kept.push(t);
+    edge = x + half;
+  }
+  return kept;
+}
+
+/**
+ * Ticks for the visible range. The full axis keeps the fixed year lists. A zoomed range uses the coarsest of
+ * 1 January, the 1st of each month, or every day that still gives at least 3 ticks, thinned so labels never touch.
+ */
+export function ticksFor(min: number, max: number, chartWidth: number): number[] {
+  if (min <= X_MIN && max >= X_MAX) return yearTicks(chartWidth);
+  const plotWidth = Math.max(chartWidth - Y_AXIS_PX, 1);
+  const [first, last] = [dateOf(Math.ceil(min)), dateOf(Math.floor(max))];
+  const inRange = (ts: number[]) => ts.filter((t) => t >= min && t <= max);
+  const y0 = Number(first.slice(0, 4));
+  const y1 = Number(last.slice(0, 4));
+  const years = inRange(Array.from({ length: y1 - y0 + 1 }, (_, i) => jan1(y0 + i)));
+  let out = thin(years, min, max, plotWidth);
+  if (out.length >= 3) return out;
+  const months: number[] = [];
+  for (let y = y0; y <= y1; y++) for (let m = 1; m <= 12; m++) months.push(tOf(parseUtcDate(`${y}-${String(m).padStart(2, '0')}-01`)));
+  out = thin(inRange(months), min, max, plotWidth);
+  if (out.length >= 3) return out;
+  const days = Array.from({ length: Math.floor(max) - Math.ceil(min) + 1 }, (_, i) => Math.ceil(min) + i);
+  return thin(days, min, max, plotWidth);
+}

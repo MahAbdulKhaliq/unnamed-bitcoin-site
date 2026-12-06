@@ -2,11 +2,14 @@
 import type { ChartDataset, Plugin } from 'chart.js';
 import { dateTooltip, nearestIndex } from '../../../lib/chart/dateTooltip.ts';
 import { formatDate, formatPrice, formatPriceTick } from '../../../lib/chart/format.ts';
+import { logTicks } from '../../../lib/chart/logTicks.ts';
 import { Chart } from '../../../lib/chart/setup.ts';
 import { placeLabels, type Box, type LabelRequest, type PlacedLabel } from '../../../lib/chart/labels.ts';
 import { COLORS, readTheme } from '../../../lib/chart/theme.ts';
-import { MOBILE_BREAKPOINT, X_MAX, X_MIN, yearTicks } from '../../../lib/chart/yearTicks.ts';
-import { dateOf, tOf } from '../../../lib/time.ts';
+import { MOBILE_BREAKPOINT, X_MAX, X_MIN, tickLabel, ticksFor } from '../../../lib/chart/yearTicks.ts';
+import { clampSpan, isFull, X_LIMITS, Y_LIMITS, type Range, type Span } from '../../../lib/chart/zoom.ts';
+import { zoomInput } from '../../../lib/chart/zoomInput.ts';
+import { tOf } from '../../../lib/time.ts';
 import { bands } from '../model/bands.ts';
 import { projectCycles, type FutureHalving, type OffsetRange } from '../model/project.ts';
 import type { BootstrapReport } from '../model/bootstrap.ts';
@@ -35,8 +38,9 @@ const LINES = [
   { label: 'Fair price', color: COLORS.fair, key: 'fair' },
   { label: 'Bottom line', color: COLORS.bottom, key: 'bottom' },
 ] as const;
-/** 400 samples, evenly spaced on the log x axis. */
-const GRID = Array.from({ length: 400 }, (_, i) => Math.exp(Math.log(X_MIN) + ((Math.log(X_MAX) - Math.log(X_MIN)) * (i + 0.5)) / 400));
+/** 400 samples of a time span, evenly spaced on the log x axis. Resampled for each zoom, so the lines stay smooth. */
+const grid = ([a, b]: Span) => Array.from({ length: 400 }, (_, i) => Math.exp(Math.log(a) + ((Math.log(b) - Math.log(a)) * (i + 0.5)) / 400));
+const FULL_X: Span = [X_MIN, X_MAX];
 
 interface Marker {
   label: string;
@@ -102,7 +106,7 @@ const RANGES = [
   { label: 'Bottom range, latest fit (p5–p95)', name: 'Bottom line', color: COLORS.bottom, key: 'bottom' },
 ] as const;
 
-export function createPowerLawChart(container: HTMLElement, tip: HTMLElement, data: PowerLawChartData, initial: ChartView) {
+export function createPowerLawChart(container: HTMLElement, tip: HTMLElement, data: PowerLawChartData, initial: ChartView, opts: { onZoom?: (zoomed: boolean) => void } = {}) {
   let theme = readTheme();
   const firstFit = Math.min(...data.extremes.filter((e) => e.status !== 'excluded').map((e) => tOf(e.date)));
   const priceT = data.prices.map((x) => x[0]);
@@ -112,6 +116,20 @@ export function createPowerLawChart(container: HTMLElement, tip: HTMLElement, da
   let s = scene(data, view);
   /** The labels drawn last time, in canvas pixels, for checks. */
   let placed: PlacedLabel[] = [];
+  /** The zoomed view, or null for the default one (the whole axis, price fitted by Chart.js). */
+  let range: Range | null = null;
+  const xSpan = () => range?.x ?? FULL_X;
+
+  /** A price span that shows everything drawn inside a time span, with a little room above and below. */
+  const fitY = ([a, b]: Span): Span => {
+    const ys: number[] = [];
+    for (const [t, y] of data.prices) if (t >= a && t <= b) ys.push(y);
+    for (const l of LINES) ys.push(s.line[l.key](a), s.line[l.key](b));
+    for (const m of s.markers) for (const pt of m.pts) if (pt.t >= a && pt.t <= b) ys.push(pt.price);
+    const [lo, hi] = [Math.min(...ys), Math.max(...ys)];
+    const pad = Math.exp(Math.max(Math.log(hi / lo), Math.log(1.1)) * 0.06);
+    return clampSpan([lo / pad, hi * pad], Y_LIMITS);
+  };
 
   const datasets = (): ChartDataset<'line'>[] => [
     {
@@ -124,7 +142,7 @@ export function createPowerLawChart(container: HTMLElement, tip: HTMLElement, da
     },
     ...LINES.map((l): ChartDataset<'line'> => ({
       label: l.label,
-      data: GRID.map((x) => ({ x, y: s.line[l.key](x) })),
+      data: grid(xSpan()).map((x) => ({ x, y: s.line[l.key](x) })),
       borderColor: l.color,
       borderWidth: 2,
       pointRadius: 0,
@@ -194,7 +212,13 @@ export function createPowerLawChart(container: HTMLElement, tip: HTMLElement, da
       const { ctx, scales } = chart;
       const x = scales.x!;
       const y = scales.y!;
+      const { left, top, right, bottom } = chart.chartArea;
+      const visible = (px: number, py: number) => px >= left && px <= right && py >= top && py <= bottom;
       ctx.save();
+      // Zoomed in, whiskers and labels near the edge must not spill over the axes.
+      ctx.beginPath();
+      ctx.rect(left, top, right - left, bottom - top);
+      ctx.clip();
       ctx.lineWidth = 1.5;
       for (const pr of s.projections) {
         const py = y.getPixelForValue(pr.price);
@@ -222,7 +246,7 @@ export function createPowerLawChart(container: HTMLElement, tip: HTMLElement, da
           const py = y.getPixelForValue(pt.price);
           obstacles.push({ x: px - r, y: py - r, w: 2 * r, h: 2 * r });
           const text = narrow && pt.short ? pt.short : pt.tag;
-          if (!m.labels || !text) continue;
+          if (!m.labels || !text || !visible(px, py)) continue;
           requests.push({ id: `${m.label} ${i}`, text, anchor: { x: px, y: py }, w: ctx.measureText(text).width, h: LABEL_H, side: m.labels.side, priority: m.labels.priority, ...(pt.align ? { align: pt.align } : {}) });
         }
       }
@@ -231,7 +255,6 @@ export function createPowerLawChart(container: HTMLElement, tip: HTMLElement, da
         const [x0, x1] = [x.getPixelForValue(tOf(pr.earliest)), x.getPixelForValue(tOf(pr.latest))];
         obstacles.push({ x: x0 - 1, y: py - 5, w: x1 - x0 + 2, h: 10 });
       }
-      const { left, top, right, bottom } = chart.chartArea;
       placed = placeLabels(requests, { area: { x: left, y: top, w: right - left, h: bottom - top }, obstacles, offset: LABEL_OFFSET });
       ctx.fillStyle = theme.text2;
       ctx.textAlign = 'left';
@@ -267,15 +290,47 @@ export function createPowerLawChart(container: HTMLElement, tip: HTMLElement, da
           min: X_MIN,
           max: X_MAX,
           afterBuildTicks: (ax) => {
-            ax.ticks = yearTicks(ax.chart.width).map((value) => ({ value }));
+            ax.ticks = ticksFor(ax.min, ax.max, ax.chart.width).map((value) => ({ value }));
           },
-          ticks: { color: theme.muted, autoSkip: false, maxRotation: 0, callback: (v) => dateOf(Number(v)).slice(0, 4) },
+          ticks: { color: theme.muted, autoSkip: false, maxRotation: 0, callback: (v) => tickLabel(Number(v)) },
         },
-        y: { ...axis, ticks: { color: theme.muted, callback: (v) => formatPriceTick(Number(v)) } },
+        y: {
+          ...axis,
+          // The default view keeps Chart.js's powers of ten; zoomed in, round values about every 60 px, so a narrow range still has labels.
+          afterBuildTicks: (ax) => {
+            if (range) ax.ticks = logTicks(ax.min, ax.max, Math.max(3, Math.min(9, Math.floor(ax.chart.height / 60)))).map((value) => ({ value }));
+          },
+          ticks: { color: theme.muted, callback: (v) => (range ? formatPrice(Number(v)) : formatPriceTick(Number(v))) },
+        },
       },
     },
-    plugins: [dateTooltip({ container, tip, crosshairColor: () => theme.muted, html: tooltipHtml }), annotations],
+    plugins: [
+      dateTooltip({ container, tip, crosshairColor: () => theme.muted, html: tooltipHtml }),
+      annotations,
+      zoomInput({ zoom: (r) => setRange(r), reset: () => setRange(null), boxColor: () => theme.text2 }),
+    ],
   });
+
+  /** Points the scales at the current range: the default view leaves the price axis to Chart.js. */
+  const applyRange = () => {
+    const sx = chart.options.scales!.x as { min?: number; max?: number };
+    const sy = chart.options.scales!.y as { min?: number; max?: number };
+    [sx.min, sx.max] = xSpan();
+    if (range) [sy.min, sy.max] = range.y ?? fitY(range.x);
+    else {
+      delete sy.min;
+      delete sy.max;
+    }
+  };
+  /** Shows a range; the whole time axis with a fitted price axis is the default view. */
+  function setRange(next: Range | null) {
+    const wasZoomed = range !== null;
+    range = next && !(isFull(next.x, X_LIMITS) && next.y === null) ? next : null;
+    chart.data.datasets = datasets();
+    applyRange();
+    chart.update('none');
+    if (wasZoomed !== (range !== null)) opts.onZoom?.(range !== null);
+  }
 
   // A light/dark switch changes the CSS variables; re-read them and repaint, so the axes never keep the old scheme.
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
@@ -296,8 +351,15 @@ export function createPowerLawChart(container: HTMLElement, tip: HTMLElement, da
       view = next;
       s = scene(data, view);
       chart.data.datasets = datasets();
+      applyRange();
       chart.update('none');
     },
+    /** The visible spans, as drawn. */
+    range: (): { x: Span; y: Span } => ({ x: [chart.scales.x!.min, chart.scales.x!.max], y: [chart.scales.y!.min, chart.scales.y!.max] }),
+    /** Zooms to a range (y null fits the price axis to what is visible); null is the default view. */
+    setRange,
+    resetZoom: () => setRange(null),
+    zoomed: () => range !== null,
     /** The marker labels drawn last, in canvas pixels, for checks. */
     labels: () => placed,
     /** The colour the close on day t is drawn in, for checks. */

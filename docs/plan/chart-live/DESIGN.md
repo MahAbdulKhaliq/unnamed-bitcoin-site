@@ -59,6 +59,11 @@ Written in our own code, with no plugin. Our range drives the scales and ticks d
   - At the full range it returns exactly today's 16/7/5 lists, so the existing tests are unchanged.
   - Zoomed in, it gives 1 January ticks within the range, thinned to fit the width. Below about 2 years it switches to the 1st of each month ("Mar 2024"), and below about 2 months to days. This extends the "ticks on 1 January" rule to zoom, recorded as a design change.
 - **Zoom is not stored in the URL**, to keep the scope small.
+- *(Changed while building, 2026-12-06:)*
+  - **The wheel zooms only with Ctrl/⌘ held** (a trackpad pinch sends Ctrl+wheel, so it works too). A bare wheel scrolls the page, because the chart sits in a scrolling page and would otherwise trap the scroll. A hint line under the chart says how to zoom; on touch screens it says "Pinch with two fingers".
+  - **A time-only zoom fits the price axis** to what is visible. The default view keeps Chart.js's own price range, so it is identical to before.
+  - **The zoomed price axis gets round labels about every 60 px** via `logTicks`, which moved from the percentile module to `src/lib/chart/logTicks.ts` and gained an evenly stepped fallback for narrow ranges. The default view keeps the powers of ten.
+  - **Ctrl+wheel and pinch keep the day under the cursor:** after a zoom they pan back by however far the plot edge moved when the price labels changed width.
 
 ### L4 Live data, without redeploys
 - **`src/modules/power-law/ui/live.ts`.** After load, the browser fetches:

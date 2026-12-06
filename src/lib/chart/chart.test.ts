@@ -1,8 +1,9 @@
-import { expect, test } from 'vitest';
-import { dateOf } from '../time.ts';
+import { describe, expect, test } from 'vitest';
+import { dateOf, parseUtcDate, tOf } from '../time.ts';
 import { nearestIndex } from './dateTooltip.ts';
 import { formatDate, formatPrice, formatPriceTick } from './format.ts';
-import { MOBILE_BREAKPOINT, TINY_BREAKPOINT, yearTicks } from './yearTicks.ts';
+import { logTicks } from './logTicks.ts';
+import { MOBILE_BREAKPOINT, TINY_BREAKPOINT, X_MAX, X_MIN, tickLabel, ticksFor, yearTicks } from './yearTicks.ts';
 
 const years = (ts: number[]) => ts.map((t) => Number(dateOf(t).slice(0, 4)));
 
@@ -43,4 +44,57 @@ test('nearestIndex snaps to the closest sorted value in log distance', () => {
   expect(nearestIndex(ts, 142)).toBe(1);
   expect(nearestIndex(ts, 1000)).toBe(2);
   expect(nearestIndex([7], 3)).toBe(0);
+});
+
+describe('ticksFor', () => {
+  const t = (d: string) => tOf(parseUtcDate(d));
+  /** Label boxes on a log axis, using the same estimate the thinning uses, must never come within the gap. */
+  const clear = (ts: number[], min: number, max: number, plot: number) => {
+    const px = (v: number) => ((Math.log(v) - Math.log(min)) / (Math.log(max) - Math.log(min))) * plot;
+    for (let i = 1; i < ts.length; i++) {
+      const a = px(ts[i - 1]!) + (tickLabel(ts[i - 1]!).length * 7) / 2;
+      const b = px(ts[i]!) - (tickLabel(ts[i]!).length * 7) / 2;
+      expect(b - a).toBeGreaterThanOrEqual(12);
+    }
+  };
+
+  test('the full axis keeps the fixed year lists', () => {
+    expect(ticksFor(X_MIN, X_MAX, 1200)).toEqual(yearTicks(1200));
+    expect(ticksFor(X_MIN, X_MAX, 375)).toEqual(yearTicks(375));
+  });
+
+  test('a multi-year zoom gives 1 January ticks inside the range, clear of each other', () => {
+    const [min, max] = [t('2019-06-01'), t('2024-06-01')];
+    const ts = ticksFor(min, max, 1200);
+    expect(ts.map(tickLabel)).toEqual(['2020', '2021', '2022', '2023', '2024']);
+    const narrow = ticksFor(min, max, 375);
+    expect(narrow.length).toBeGreaterThanOrEqual(3);
+    clear(narrow, min, max, 375 - 72);
+  });
+
+  test('under about 2 years it switches to the 1st of each month, with the year on 1 January', () => {
+    const [min, max] = [t('2023-10-15'), t('2024-05-20')];
+    const ts = ticksFor(min, max, 1200);
+    expect(ts.map((v) => dateOf(v).slice(8))).toEqual(Array(ts.length).fill('01'));
+    expect(ts.map(tickLabel)).toContain('2024');
+    expect(ts.map(tickLabel)).toContain('Nov');
+    clear(ticksFor(min, max, 320), min, max, 320 - 72);
+  });
+
+  test('under about 2 months it shows days, with month names on the 1st', () => {
+    const [min, max] = [t('2024-02-20'), t('2024-03-25')];
+    const ts = ticksFor(min, max, 1200);
+    expect(ts.length).toBeGreaterThanOrEqual(10);
+    expect(ts.map(tickLabel)).toContain('Mar');
+    for (const v of ts) expect(v).toBeGreaterThanOrEqual(min);
+    clear(ticksFor(min, max, 320), min, max, 320 - 72);
+  });
+});
+
+describe('logTicks', () => {
+  test('narrow ranges fall back to evenly stepped round values, never fewer than 3', () => {
+    expect(logTicks(42000, 44100, 7)).toEqual([42000, 42500, 43000, 43500, 44000]);
+    expect(logTicks(30000, 70000, 7)).toEqual([30000, 40000, 50000, 60000, 70000]);
+    for (const [lo, hi] of [[0.05, 0.0525], [9e4, 1.1e5], [1234, 5678]] as const) expect(logTicks(lo, hi, 7).length).toBeGreaterThanOrEqual(3);
+  });
 });

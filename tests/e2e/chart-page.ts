@@ -33,6 +33,10 @@ export type Handle = {
   };
   colourOn(t: number): string;
   labels(): { id: string; text: string; x: number; y: number; w: number; h: number }[];
+  range(): { x: [number, number]; y: [number, number] };
+  setRange(r: { x: [number, number]; y: [number, number] | null } | null): void;
+  resetZoom(): void;
+  zoomed(): boolean;
 };
 
 /** Opens a power-law URL and waits for the chart; `params` is the latest fit, `prototype` the preset's. */
