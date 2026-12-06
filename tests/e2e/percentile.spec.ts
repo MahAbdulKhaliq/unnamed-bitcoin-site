@@ -44,6 +44,7 @@ test('each table has one row per halving era plus all days, and the eras add up'
 
 test('the module is in the nav and on the home page, from its manifest', async ({ page }) => {
   await page.goto('/');
+  await expect(page.getByRole('main').getByRole('link', { name: 'Percentile' })).toHaveAttribute('href', '/percentile/');
   await page.getByRole('navigation', { name: 'Modules' }).getByRole('link', { name: 'Percentile' }).click();
   await expect(page).toHaveURL(/\/percentile\/$/);
   await expect(page.getByRole('navigation', { name: 'Modules' }).getByRole('link', { name: 'Percentile' })).toHaveAttribute('aria-current', 'page');

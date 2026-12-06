@@ -38,11 +38,12 @@ module.exports = {
     },
     {
       name: 'no-private-data',
-      comment: 'data/private/ holds licensed data for local use only (ChartInspect): nothing that builds or updates the site may read it.',
+      comment: 'data/private/ holds licensed data for local use only (ChartInspect): nothing that builds or updates the site may import it. Unanchored, so it also matches the raw specifier when the gitignored file is absent (CI, a fresh clone).',
       severity: 'error',
       from: {},
-      to: { path: '^data/private/' },
+      to: { path: '(^|/)data/private/' },
     },
+    { name: 'not-to-unresolvable', comment: 'Every import must resolve, so a path rule cannot be dodged by a file that only exists on one machine.', severity: 'error', from: {}, to: { couldNotResolve: true } },
     { name: 'no-circular', severity: 'error', from: {}, to: { circular: true } },
   ],
   options: {

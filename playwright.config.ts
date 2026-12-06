@@ -2,12 +2,14 @@ import { defineConfig, devices } from '@playwright/test';
 
 // Locally we drive the system Edge so no browser download is needed; CI installs Chromium.
 const channel = process.env.CI ? undefined : 'msedge';
-// BASE_URL points the suite at another instance, such as the verify skill's own preview on port 4329.
-const baseURL = process.env.BASE_URL ?? 'http://localhost:4321';
+// By default the suite builds the site and serves it on its own port, so it never tests the operator's dev server
+// on 4321. BASE_URL points it at an instance that is already running, such as the verify skill's preview on 4329.
+const PORT = 4322;
+const baseURL = process.env.BASE_URL ?? `http://localhost:${PORT}`;
 
 export default defineConfig({
   testDir: 'tests/e2e',
   use: { baseURL, screenshot: 'only-on-failure', trace: 'retain-on-failure' },
   projects: [{ name: 'desktop', use: { ...devices['Desktop Chrome'], ...(channel ? { channel } : {}) } }],
-  webServer: { command: 'npm run build && npm run preview', url: baseURL, reuseExistingServer: !process.env.CI },
+  ...(process.env.BASE_URL ? {} : { webServer: { command: `npm run build && npm run preview -- --port ${PORT}`, url: baseURL, reuseExistingServer: false } }),
 });

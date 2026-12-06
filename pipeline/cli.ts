@@ -101,9 +101,13 @@ async function update(): Promise<boolean> {
 /** Local only: one ChartInspect metric into the gitignored data/private/. Usage: chartinspect <metric> [from] [to]. */
 async function chartInspect(): Promise<boolean> {
   const [metric = '', from = '2010-07-18', to = addDays(utcToday(new Date()), -1)] = process.argv.slice(3);
-  const file = await fetchChartInspect({ key: process.env.CHARTINSPECT_API_KEY, metric, from: parseUtcDate(from), to: parseUtcDate(to) });
+  const file = await fetchChartInspect({ key: process.env.CHARTINSPECT_API_KEY, metric, from: parseUtcDate(from), to: parseUtcDate(to) }).catch((err: unknown) => {
+    console.error((err as Error).message);
+  });
+  if (!file) return false;
   const path = privatePath(DATA, metric);
-  console.log(`chartinspect: ${file.rows.length} rows of ${metric}, ${writeData(path, file) ? 'written to' : 'unchanged in'} ${path}`);
+  writeData(path, file);
+  console.log(`chartinspect: ${file.rows.length} rows of ${metric} written to ${path}`);
   return true;
 }
 

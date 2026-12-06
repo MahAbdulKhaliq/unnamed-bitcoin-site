@@ -97,6 +97,7 @@ export interface BuildContext {
 - `src/lib` imports nothing from modules.
 - A module imports `src/lib/**`, its own folder, and other modules' `public.ts` only.
 - `pipeline/` imports `src/lib` and each module's `module.ts`.
+- Nothing imports `data/private/` (rule `no-private-data`, which also matches the raw path when the gitignored file is absent). It holds licensed data for local use only: `npm run data:private -- <metric>` writes ChartInspect metrics there. A plain file read is outside what depcruise sees, so the pipeline's code review is the guard for that.
 
 **Single owners:**
 

@@ -24,7 +24,7 @@ A standalone guide for checking the build against [DESIGN.md](DESIGN.md) and [PR
 5a. **Halvings outage:** `FORCE_FAIL=mempool npm run data:update` exits 0 with a "kept the stored file" warning, prices still update, and halvings.json is unchanged. The unit test in `pipeline/steps/update-halvings.test.ts` shows the run failing once the kept forecast is over 7 days old. Restore with `git checkout -- data`.
 6. **Cross-check:** inject a 6% difference between sources on a recent day. The update must flag it.
 7. `data/chain/halvings.json`: block 210,000 is 2012-11-28, 420,000 is 2016-07-09, 630,000 is 2020-05-11, 840,000 is 2024-04-20. The 1,050,000 estimate is in April 2028 and carries a stated ± range.
-8. No restricted data is committed: `git ls-files` shows nothing from Coinbase, Yahoo or ChartInspect, and `data/private/` is gitignored.
+8. No restricted data is committed: `git ls-files` shows no Coinbase, Yahoo or ChartInspect data (the adapter code in `pipeline/sources/chartinspect*.ts` is fine), and `data/private/` is gitignored.
 
 ## C. Model: reproduction (golden master)
 
