@@ -24,12 +24,15 @@ Plan: [DESIGN.md](DESIGN.md). QA guide: [QA.md](QA.md). Each phase ends with the
 
 ## D2 Power-law page
 
-- [ ] **D2.1 `src/lib/chart/labels.ts`**: greedy, priority-ordered label placement that avoids placed labels and markers, stays inside the chart area, and drops what doesn't fit.
+- [x] **D2.1 `src/lib/chart/labels.ts`**: greedy, priority-ordered label placement that avoids placed labels and markers, stays inside the chart area, and drops what doesn't fit.
   Done when: `labels.test.ts` passes (no overlaps, inside area, priority order, drop).
-- [ ] **D2.2 Wire labels into `PowerLawChart.ts`**; expose placed boxes on `window.__powerLaw`; short projection labels and smaller markers/labels below 960 px.
+  *Verified 2026-12-06: src/lib/chart/labels.ts placeLabels + labels.test.ts, 7 tests (centred on the preferred side, no overlaps among 30 crowded labels, all inside the area, priority keeps the first spot, obstacles avoided, no room means dropped, edge labels slide inward, preferred alignment first).*
+- [x] **D2.2 Wire labels into `PowerLawChart.ts`**; expose placed boxes on `window.__powerLaw`; short projection labels and smaller markers/labels below 960 px.
   Done when: e2e at 1280, 375 and 320 px finds no overlapping or out-of-area label boxes, and every confirmed extreme is labelled at 1280; all existing chart tests pass.
-- [ ] **D2.3 Legend, controls, notes** restyled: legend wraps at 375 px; controls grouped; warnings use `--danger`; notes one block.
+  *Verified 2026-12-06: PowerLawChart.ts places labels with every marker and projection whisker as an obstacle; priority confirmed > provisional > projected (changed from the plan, see DESIGN.md); short projection tags (’29 top, ’30 low) and 4 px markers below 960 px; labels() on window.__powerLaw. tests/e2e/chart-labels.spec.ts: 1280, 375, 320 px and the prototype projections with uncertainty: no overlaps, all inside chartArea; all 9 confirmed extremes labelled at 1280. Mutation: removing the collision check fails 3 of the width tests. Seen: 15 labels at 1280, 11 at 375. Chart rules and drawing specs unchanged and green.*
+- [x] **D2.3 Legend, controls, notes** restyled: legend wraps at 375 px; controls grouped; warnings use `--danger`; notes one block.
   Done when: screenshots at 1280/375 light/dark show it; controls.spec, a11y green.
+  *Verified 2026-12-06: the key moved under the chart as a compact flowing list (sentence-case group names instead of uppercase tracked labels); at 375 px the chart now starts in the first screen instead of at 511 px. Notes in one .chart-notes block; settings under a visible 'Model settings' heading, 28 px controls with hover states, params separated by a rule; warnings use --danger. Full gate: vitest 230, playwright 93.*
 
 ## D3 Percentile charts
 

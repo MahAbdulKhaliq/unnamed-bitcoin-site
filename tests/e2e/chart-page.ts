@@ -17,7 +17,7 @@ export type Handle = {
   chart: {
     canvas: HTMLCanvasElement;
     scales: Record<string, Scale>;
-    chartArea: { top: number; bottom: number };
+    chartArea: { top: number; bottom: number; left: number; right: number };
     options: { scales: Record<string, { ticks: { color: string } }> };
     data: {
       datasets: {
@@ -32,6 +32,7 @@ export type Handle = {
     };
   };
   colourOn(t: number): string;
+  labels(): { id: string; text: string; x: number; y: number; w: number; h: number }[];
 };
 
 /** Opens a power-law URL and waits for the chart; `params` is the latest fit, `prototype` the preset's. */

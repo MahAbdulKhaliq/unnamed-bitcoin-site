@@ -81,9 +81,10 @@ const legend = [
 ---
 <Base title="Power-law bands">
   <style is:global>
-    .legend { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:6px 24px; margin:0 0 12px; font-size:12.5px; color:var(--text2); }
-    .legend h2 { font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:0 0 2px; }
-    .legend ul { list-style:none; margin:0; padding:0; display:grid; gap:2px; }
+    .legend { display:grid; gap:var(--sp-1); margin:var(--sp-3) 0 var(--sp-4); font-size:var(--fs-xs); color:var(--text2); }
+    .legend > div { display:flex; flex-wrap:wrap; align-items:baseline; gap:2px var(--sp-4); }
+    .legend h2 { font-size:var(--fs-xs); font-weight:600; color:var(--text); margin:0; min-width:4.5em; }
+    .legend ul { list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; gap:2px var(--sp-4); }
     .chip { display:inline-block; width:16px; height:10px; margin-right:7px; vertical-align:middle; position:relative; }
     .chip.line::after, .chip.dash::after { content:""; position:absolute; left:0; right:0; top:4px; border-top:2px solid currentColor; }
     .chip.dash::after { border-top-style:dashed; }
@@ -98,18 +99,24 @@ const legend = [
           border-radius:6px; padding:6px 8px; font-size:12px; line-height:1.5; white-space:nowrap; box-shadow:0 2px 8px rgba(0,0,0,.15); }
     .tt-title { font-weight:600; margin-bottom:2px; }
     .tt-row i { display:inline-block; width:8px; height:8px; border-radius:2px; margin-right:6px; }
-    .controls { display:grid; gap:10px; margin:16px 0 0; font-size:13px; }
-    .controls .row { display:flex; flex-wrap:wrap; gap:8px 16px; align-items:end; }
-    .controls .params { display:grid; grid-template-columns:repeat(auto-fill, minmax(170px, 1fr)); gap:8px 16px; }
+    .controls { display:grid; gap:var(--sp-3); margin:0; font-size:var(--fs-s); }
+    .controls .row { display:flex; flex-wrap:wrap; gap:var(--sp-2) var(--sp-4); align-items:end; }
+    .controls .params { display:grid; grid-template-columns:repeat(auto-fill, minmax(170px, 1fr)); gap:var(--sp-2) var(--sp-4); padding-top:var(--sp-3); border-top:1px solid var(--grid); }
     .controls label { display:grid; gap:2px; color:var(--text2); }
-    .controls label.check { display:flex; gap:6px; align-items:center; }
-    .controls input[type=number], .controls select { font:inherit; color:var(--text); background:var(--bg); border:1px solid var(--grid); border-radius:4px; padding:3px 6px; min-width:0; }
+    .controls label code { color:var(--muted); font-size:var(--fs-xs); }
+    .controls label.check { display:flex; gap:6px; align-items:center; min-height:28px; }
+    .controls input[type=number], .controls select { font:inherit; color:var(--text); background:var(--surface); border:1px solid var(--grid); border-radius:4px; padding:4px 6px; min-width:0; min-height:28px; }
     .controls input[type=number] { font-variant-numeric:tabular-nums; }
-    .controls button { font:inherit; color:var(--text); background:var(--bg); border:1px solid var(--grid); border-radius:4px; padding:3px 12px; cursor:pointer; }
+    .controls input[type=number]:hover, .controls select:hover { border-color:var(--muted); }
+    .controls button { font:inherit; color:var(--text); background:var(--surface); border:1px solid var(--grid); border-radius:4px; padding:4px 12px; min-height:28px; cursor:pointer; }
+    .controls button:hover { border-color:var(--muted); }
+    .chart-notes { margin:0 0 var(--sp-6); }
+    .chart-notes .note { margin:0 0 var(--sp-2); }
     .warnings { color:var(--danger); margin:0; padding-left:18px; }
   </style>
   <h1>Power-law bands</h1>
   <p class="lede">Fair price and conservative top and bottom lines fitted to cycle extremes since 2013, on log–log axes (t = days since 2009-01-03). Data to {asOf}; the bottom line runs through the latest low.</p>
+  <div class="wrap"><div id="chart"></div><div class="tt" id="tt"></div></div>
   <div class="legend">
     {legend.map((g) => (
       <div>
@@ -118,10 +125,12 @@ const legend = [
       </div>
     ))}
   </div>
-  <div class="wrap"><div id="chart"></div><div class="tt" id="tt"></div></div>
-  <p class="note" id="uncertainty-note" hidden>Dotted lines: the 5th and 95th percentiles of the top and bottom lines over {draws.total.toLocaleString('en-US')} cycle-bootstrap refits of the latest fit. {draws.invalid} draws ({((draws.invalidShare ?? 0) * 100).toFixed(1)}%) were left out because they had too few distinct cycles to fit. The range describes the latest fit, not edited settings.</p>
-  <p class="note">{low && <>The {low.date} low ({money(low.price)}, intraday) is provisional: the bottom window stays open until 1,050 days after the halving, and the fit moves if a lower low prints. </>}Projected markers sit at each forecast halving plus the average measured offset; the whisker spans the earliest to the latest date seen so far. This is a fitted envelope, not a forecast.</p>
-  <p class="note" id="fit-info">Fit as of <span data-fit-as-of>{validation.modelAsOf}</span>, the last day the fitted extremes changed; data to <span data-data-to>{asOf}</span>. Out of sample (walk-forward, anchored through the latest low), the bottom line missed {walk.bottom.n} held-out bottoms by a typical <span data-walk-bottom>{factorFromLog(walk.bottom.meanAbsLogError)}</span> and the top line missed {walk.top.n} tops by a typical <span data-walk-top>{factorFromLog(walk.top.meanAbsLogError)}</span>. <a href="/power-law/validation/">How well the lines hold out of sample</a>.</p>
+  <div class="chart-notes">
+    <p class="note" id="uncertainty-note" hidden>Dotted lines: the 5th and 95th percentiles of the top and bottom lines over {draws.total.toLocaleString('en-US')} cycle-bootstrap refits of the latest fit. {draws.invalid} draws ({((draws.invalidShare ?? 0) * 100).toFixed(1)}%) were left out because they had too few distinct cycles to fit. The range describes the latest fit, not edited settings.</p>
+    <p class="note">{low && <>The {low.date} low ({money(low.price)}, intraday) is provisional: the bottom window stays open until 1,050 days after the halving, and the fit moves if a lower low prints. </>}Projected markers sit at each forecast halving plus the average measured offset; the whisker spans the earliest to the latest date seen so far. This is a fitted envelope, not a forecast.</p>
+    <p class="note" id="fit-info">Fit as of <span data-fit-as-of>{validation.modelAsOf}</span>, the last day the fitted extremes changed; data to <span data-data-to>{asOf}</span>. Out of sample (walk-forward, anchored through the latest low), the bottom line missed {walk.bottom.n} held-out bottoms by a typical <span data-walk-bottom>{factorFromLog(walk.bottom.meanAbsLogError)}</span> and the top line missed {walk.top.n} tops by a typical <span data-walk-top>{factorFromLog(walk.top.meanAbsLogError)}</span>. <a href="/power-law/validation/">How well the lines hold out of sample</a>.</p>
+  </div>
+  <h2>Model settings</h2>
   <form class="controls" id="controls" aria-label="Model settings">
     <div class="row">
       <label>Preset

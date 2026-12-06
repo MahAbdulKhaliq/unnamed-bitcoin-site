@@ -3,8 +3,9 @@ import type { ChartDataset, Plugin } from 'chart.js';
 import { dateTooltip, nearestIndex } from '../../../lib/chart/dateTooltip.ts';
 import { formatDate, formatPrice, formatPriceTick } from '../../../lib/chart/format.ts';
 import { Chart } from '../../../lib/chart/setup.ts';
+import { placeLabels, type Box, type LabelRequest, type PlacedLabel } from '../../../lib/chart/labels.ts';
 import { COLORS, readTheme } from '../../../lib/chart/theme.ts';
-import { X_MAX, X_MIN, yearTicks } from '../../../lib/chart/yearTicks.ts';
+import { MOBILE_BREAKPOINT, X_MAX, X_MIN, yearTicks } from '../../../lib/chart/yearTicks.ts';
 import { dateOf, tOf } from '../../../lib/time.ts';
 import { bands } from '../model/bands.ts';
 import { projectCycles, type FutureHalving, type OffsetRange } from '../model/project.ts';
@@ -42,7 +43,9 @@ interface Marker {
   color: string;
   filled: boolean;
   style?: 'circle' | 'triangle';
-  pts: { t: number; price: number; tag?: string; align?: 'left' | 'right' }[];
+  /** Where its labels go first and how early they claim space (lower first). Unlabelled markers have none. */
+  labels?: { side: 'above' | 'below'; priority: number };
+  pts: { t: number; price: number; tag?: string; short?: string; align?: 'left' | 'right' }[];
 }
 
 /** Everything drawn for one view. */
@@ -59,16 +62,16 @@ function scene(data: PowerLawChartData, { params: p, projection }: ChartView) {
     const all = data.extremes.filter((e) => e.kind === kind && e.status === status);
     return all.map((e) => ({ t: tOf(e.date), price: e.price, ...(status === 'provisional' ? { tag: 'provisional' } : tagged(e, all)) }));
   };
-  const projections = projectCycles(p, data.projections[projection].futureHalvings, data.projections[projection].offsets).map((pr) => ({ ...pr, t: tOf(pr.date), tag: `${pr.date.slice(0, 4)} ${pr.kind}` }));
+  const projections = projectCycles(p, data.projections[projection].futureHalvings, data.projections[projection].offsets).map((pr) => ({ ...pr, t: tOf(pr.date), tag: `${pr.date.slice(0, 4)} ${pr.kind}`, short: `’${pr.date.slice(2, 4)} ${pr.kind === 'top' ? 'top' : 'low'}` }));
   const markers: Marker[] = [
-    { label: 'Cycle top', color: COLORS.top, filled: true, pts: ext('top', 'confirmed') },
-    { label: 'Cycle bottom', color: COLORS.bottom, filled: true, pts: ext('bottom', 'confirmed') },
-    { label: 'Provisional top', color: COLORS.top, filled: false, pts: ext('top', 'provisional') },
-    { label: 'Provisional low', color: COLORS.bottom, filled: false, pts: ext('bottom', 'provisional') },
+    { label: 'Cycle top', color: COLORS.top, filled: true, labels: { side: 'above', priority: 0 }, pts: ext('top', 'confirmed') },
+    { label: 'Cycle bottom', color: COLORS.bottom, filled: true, labels: { side: 'below', priority: 0 }, pts: ext('bottom', 'confirmed') },
+    { label: 'Provisional top', color: COLORS.top, filled: false, labels: { side: 'above', priority: 1 }, pts: ext('top', 'provisional') },
+    { label: 'Provisional low', color: COLORS.bottom, filled: false, labels: { side: 'below', priority: 1 }, pts: ext('bottom', 'provisional') },
     { label: 'Excluded', color: COLORS.excluded, filled: true, pts: data.extremes.filter((e) => e.status === 'excluded').map((e) => ({ t: tOf(e.date), price: e.price })) },
     { label: 'Breach', color: COLORS.top, filled: true, style: 'triangle', pts: breaches(data.prices, zones, data.halvings).map((i) => ({ t: data.prices[i]![0], price: data.prices[i]![1] })) },
-    { label: 'Projected top', color: COLORS.top, filled: false, pts: projections.filter((x) => x.kind === 'top') },
-    { label: 'Projected bottom', color: COLORS.bottom, filled: false, pts: projections.filter((x) => x.kind === 'bottom') },
+    { label: 'Projected top', color: COLORS.top, filled: false, labels: { side: 'above', priority: 2 }, pts: projections.filter((x) => x.kind === 'top') },
+    { label: 'Projected bottom', color: COLORS.bottom, filled: false, labels: { side: 'below', priority: 2 }, pts: projections.filter((x) => x.kind === 'bottom') },
   ];
   return { line, zones, markers, projections };
 }
@@ -87,6 +90,12 @@ function rangeAt(points: PowerLawChartData['bootstrap'], key: 'top' | 'bottom', 
 
 /** How close, in pixels, the cursor must be to a marker's centre for the tooltip to take its date: the marker plus a margin. */
 const SNAP_PX = 8;
+/** Marker radius: a step smaller on narrow charts, where markers sit closer together. Never above SNAP_PX. */
+const markerRadius = (chartWidth: number, triangle: boolean) => (chartWidth < MOBILE_BREAKPOINT ? 4 : 5) + (triangle ? 1 : 0);
+const LABEL_FONT = '11px system-ui, -apple-system, "Segoe UI", sans-serif';
+const LABEL_H = 13;
+/** Gap from a marker's centre to its label. */
+const LABEL_OFFSET = 9;
 
 const RANGES = [
   { label: 'Top range, latest fit (p5–p95)', name: 'Top line', color: COLORS.top, key: 'top' },
@@ -101,6 +110,8 @@ export function createPowerLawChart(container: HTMLElement, tip: HTMLElement, da
   const outside = (x: number | null) => x !== null && (x < firstFit || x > lastData);
   let view = initial;
   let s = scene(data, view);
+  /** The labels drawn last time, in canvas pixels, for checks. */
+  let placed: PlacedLabel[] = [];
 
   const datasets = (): ChartDataset<'line'>[] => [
     {
@@ -126,7 +137,7 @@ export function createPowerLawChart(container: HTMLElement, tip: HTMLElement, da
         data: m.pts.map((pt) => ({ x: pt.t, y: pt.price })),
         showLine: false,
         pointStyle: m.style ?? 'circle',
-        pointRadius: m.style === 'triangle' ? 6 : 5,
+        pointRadius: (c) => markerRadius(c.chart.width, m.style === 'triangle'),
         pointBorderWidth: 2,
         borderColor: m.color,
         backgroundColor: m.filled ? m.color : 'rgba(0,0,0,0)',
@@ -198,17 +209,34 @@ export function createPowerLawChart(container: HTMLElement, tip: HTMLElement, da
         }
         ctx.stroke();
       }
-      ctx.font = '11px system-ui, -apple-system, "Segoe UI", sans-serif';
-      ctx.fillStyle = theme.text2;
+      // Labels: every marker and whisker is an obstacle; confirmed extremes claim space first, then the provisional
+      // one, then projections. A label with no free spot is left out (its marker and tooltip remain).
+      ctx.font = LABEL_FONT;
+      const narrow = chart.width < MOBILE_BREAKPOINT;
+      const obstacles: Box[] = [];
+      const requests: LabelRequest[] = [];
       for (const m of s.markers) {
-        const above = m.label.includes('top');
-        for (const pt of m.pts) {
-          if (!pt.tag) continue;
-          ctx.textAlign = pt.align ?? 'center';
-          ctx.textBaseline = above ? 'bottom' : 'top';
-          ctx.fillText(pt.tag, x.getPixelForValue(pt.t), y.getPixelForValue(pt.price) + (above ? -9 : 9));
+        const r = markerRadius(chart.width, m.style === 'triangle') + 1;
+        for (const [i, pt] of m.pts.entries()) {
+          const px = x.getPixelForValue(pt.t);
+          const py = y.getPixelForValue(pt.price);
+          obstacles.push({ x: px - r, y: py - r, w: 2 * r, h: 2 * r });
+          const text = narrow && pt.short ? pt.short : pt.tag;
+          if (!m.labels || !text) continue;
+          requests.push({ id: `${m.label} ${i}`, text, anchor: { x: px, y: py }, w: ctx.measureText(text).width, h: LABEL_H, side: m.labels.side, priority: m.labels.priority, ...(pt.align ? { align: pt.align } : {}) });
         }
       }
+      for (const pr of s.projections) {
+        const py = y.getPixelForValue(pr.price);
+        const [x0, x1] = [x.getPixelForValue(tOf(pr.earliest)), x.getPixelForValue(tOf(pr.latest))];
+        obstacles.push({ x: x0 - 1, y: py - 5, w: x1 - x0 + 2, h: 10 });
+      }
+      const { left, top, right, bottom } = chart.chartArea;
+      placed = placeLabels(requests, { area: { x: left, y: top, w: right - left, h: bottom - top }, obstacles, offset: LABEL_OFFSET });
+      ctx.fillStyle = theme.text2;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      for (const l of placed) ctx.fillText(l.text, l.x, l.y + l.h / 2);
       ctx.restore();
     },
   };
@@ -270,6 +298,8 @@ export function createPowerLawChart(container: HTMLElement, tip: HTMLElement, da
       chart.data.datasets = datasets();
       chart.update('none');
     },
+    /** The marker labels drawn last, in canvas pixels, for checks. */
+    labels: () => placed,
     /** The colour the close on day t is drawn in, for checks. */
     colourOn: (t: number) => ZONE_COLOR[s.zones[priceT.indexOf(t)]!],
   };

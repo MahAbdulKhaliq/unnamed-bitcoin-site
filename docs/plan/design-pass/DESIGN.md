@@ -46,13 +46,14 @@ DESIGN.md (2026-12-05) chose "prototype look now, design pass after module 1". M
 ### D2 Power-law page
 - **Label placement.** New pure helper `src/lib/chart/labels.ts`:
   - It takes candidate labels, each with an anchor point, preferred sides (above or below, left or right) and a text width from `measureText`.
-  - It places them greedily in priority order, so confirmed extremes come before projections, which come before the provisional label.
+  - It places them greedily in priority order: confirmed extremes, then the provisional label, then projections. (Changed while building: the plan put the provisional label last, but it marks the current state of the cycle, so it claims space before projections.)
   - It avoids every placed label's box and every marker, and clips to the chart area.
   - A label that cannot be placed is dropped. Its marker stays, and so does the tooltip.
   - It is unit-tested on fixed boxes.
 - **Wire it in** at `src/modules/power-law/ui/PowerLawChart.ts:201-211`, replacing the fixed ±9px offsets and the `label.includes('top')` rule.
 - **Narrow widths:** shorter projection labels ("’29 top"). Marker radius and label font scale a step down below the 960px tier, using the same breakpoints as `yearTicks.ts`.
 - **Legend and controls (`Page.astro` legend/`.chip`, `.controls`):**
+  - (Changed while building: the key moved below the chart, so on a phone the chart is in the first screen.)
   - A tighter legend that wraps cleanly at 375px.
   - Controls grouped as preset/anchor/uncertainty, then a params grid with consistent label alignment.
   - Warnings use the `--danger` token.
