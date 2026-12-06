@@ -1,5 +1,6 @@
+import { readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import type { BtcHalvings, BtcUsdDaily } from '../src/lib/data/types.ts';
+import type { BtcHalvings, BtcUsdDaily, PowerLawVintages } from '../src/lib/data/types.ts';
 import { parseUtcDate, utcToday, type UtcDate } from '../src/lib/time.ts';
 import { modules } from '../src/modules/registry.ts';
 import { readJson } from './json-file.ts';
@@ -10,17 +11,37 @@ import { reconstruct } from './steps/reconstruct.ts';
 import { runModules, type LoadedData } from './steps/run-modules.ts';
 import { updateHalvings } from './steps/update-halvings.ts';
 import { updatePrices } from './steps/update-prices.ts';
-import { checkHalvings, checkPrices } from './steps/validate.ts';
+import { checkBootstrap, checkHalvings, checkPrices, checkValidation, checkVintages } from './steps/validate.ts';
 
 const DATA = fileURLToPath(new URL('../data/', import.meta.url));
 const dataPath = (rel: string) => DATA + rel;
 const PRICES = dataPath('prices/btc-usd.json');
 const HALVINGS = dataPath('chain/halvings.json');
+const VALIDATION = dataPath('modules/power-law/validation.json');
+const BOOTSTRAP = dataPath('modules/power-law/bootstrap.json');
+
+/** Every year file of the power-law vintages, checked in year order so asOf order holds across files. */
+function vintageResults() {
+  const dir = dataPath('modules/power-law/vintages/');
+  let after: string | undefined;
+  return readdirSync(dir)
+    .filter((f) => /^\d{4}\.json$/.test(f))
+    .sort()
+    .map((f) => {
+      const value = readJson(dir + f) as PowerLawVintages;
+      const errors = checkVintages(value, after);
+      after = value.vintages?.at(-1)?.asOf ?? after;
+      return { path: dir + f, errors };
+    });
+}
 
 function validate(): boolean {
   const results = [
     { path: PRICES, errors: checkPrices(readJson(PRICES)) },
     { path: HALVINGS, errors: checkHalvings(readJson(HALVINGS)) },
+    ...vintageResults(),
+    { path: VALIDATION, errors: checkValidation(readJson(VALIDATION)) },
+    { path: BOOTSTRAP, errors: checkBootstrap(readJson(BOOTSTRAP)) },
   ];
   for (const { path, errors } of results) {
     console.log(errors.length ? `✗ ${path}\n  ${errors.slice(0, 20).join('\n  ')}` : `✓ ${path}`);

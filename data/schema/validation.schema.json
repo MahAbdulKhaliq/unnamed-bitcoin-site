@@ -1,0 +1,188 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "validation.schema.json",
+  "title": "PowerLawValidation",
+  "description": "Out-of-sample report for the power-law fit (data/modules/power-law/validation.json): walk-forward and leave-one-cycle-out scores of held-out bottoms (per anchor), tops, and extreme dates from halving offsets. logError = ln(actual / line).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "modelAsOf", "dataset", "anchors", "bottom", "top", "dates"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "modelAsOf": { "$ref": "#/definitions/validationDate" },
+    "dataset": { "const": "power-law-validation" },
+    "anchors": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["latest", "ls", "blend-0.5"],
+      "properties": {
+        "latest": { "const": "latest" },
+        "ls": { "const": "ls" },
+        "blend-0.5": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["blend"],
+          "properties": { "blend": { "const": 0.5 } }
+        }
+      }
+    },
+    "bottom": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["walkForward", "leaveOneCycleOut"],
+      "properties": {
+        "walkForward": { "$ref": "#/definitions/bottomScheme" },
+        "leaveOneCycleOut": { "$ref": "#/definitions/bottomScheme" }
+      }
+    },
+    "top": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["walkForward", "leaveOneCycleOut"],
+      "properties": {
+        "walkForward": { "$ref": "#/definitions/topScheme" },
+        "leaveOneCycleOut": { "$ref": "#/definitions/topScheme" }
+      }
+    },
+    "dates": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["walkForward", "leaveOneCycleOut"],
+      "properties": {
+        "walkForward": { "$ref": "#/definitions/dateScheme" },
+        "leaveOneCycleOut": { "$ref": "#/definitions/dateScheme" }
+      }
+    }
+  },
+  "definitions": {
+    "validationDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "format": "date" },
+    "cycle": { "type": "integer", "minimum": 1 },
+    "extremeStatus": { "enum": ["confirmed", "provisional", "excluded"] },
+    "skipped": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["cycle", "reason"],
+        "properties": { "cycle": { "$ref": "#/definitions/cycle" }, "reason": { "type": "string", "minLength": 1 } }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["n", "meanAbsLogError", "rmse"],
+      "properties": {
+        "n": { "type": "integer", "minimum": 0 },
+        "meanAbsLogError": { "type": ["number", "null"], "minimum": 0 },
+        "rmse": { "type": ["number", "null"], "minimum": 0 }
+      }
+    },
+    "perAnchor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["latest", "ls", "blend-0.5"],
+      "properties": { "latest": { "type": "number" }, "ls": { "type": "number" }, "blend-0.5": { "type": "number" } }
+    },
+    "bottomScheme": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["folds", "skipped", "summary"],
+      "properties": {
+        "folds": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["cycle", "date", "status", "actual", "line", "logError"],
+            "properties": {
+              "cycle": { "$ref": "#/definitions/cycle" },
+              "date": { "$ref": "#/definitions/validationDate" },
+              "status": { "$ref": "#/definitions/extremeStatus" },
+              "actual": { "type": "number", "exclusiveMinimum": 0 },
+              "line": { "$ref": "#/definitions/perAnchor" },
+              "logError": { "$ref": "#/definitions/perAnchor" }
+            }
+          }
+        },
+        "skipped": { "$ref": "#/definitions/skipped" },
+        "summary": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["latest", "ls", "blend-0.5"],
+          "properties": {
+            "latest": { "$ref": "#/definitions/summary" },
+            "ls": { "$ref": "#/definitions/summary" },
+            "blend-0.5": { "$ref": "#/definitions/summary" }
+          }
+        }
+      }
+    },
+    "topScheme": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["folds", "skipped", "summary"],
+      "properties": {
+        "folds": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["cycle", "date", "status", "actual", "line", "logError"],
+            "properties": {
+              "cycle": { "$ref": "#/definitions/cycle" },
+              "date": { "$ref": "#/definitions/validationDate" },
+              "status": { "$ref": "#/definitions/extremeStatus" },
+              "actual": { "type": "number", "exclusiveMinimum": 0 },
+              "line": { "type": "number", "exclusiveMinimum": 0 },
+              "logError": { "type": "number" }
+            }
+          }
+        },
+        "skipped": { "$ref": "#/definitions/skipped" },
+        "summary": { "$ref": "#/definitions/summary" }
+      }
+    },
+    "dateSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["n", "meanAbsErrorDays", "inRange"],
+      "properties": {
+        "n": { "type": "integer", "minimum": 0 },
+        "meanAbsErrorDays": { "type": ["number", "null"], "minimum": 0 },
+        "inRange": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "dateScheme": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["folds", "skipped", "summary"],
+      "properties": {
+        "folds": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["cycle", "kind", "status", "actual", "predicted", "earliest", "latest", "errorDays", "inRange"],
+            "properties": {
+              "cycle": { "$ref": "#/definitions/cycle" },
+              "kind": { "enum": ["top", "bottom"] },
+              "status": { "$ref": "#/definitions/extremeStatus" },
+              "actual": { "$ref": "#/definitions/validationDate" },
+              "predicted": { "$ref": "#/definitions/validationDate" },
+              "earliest": { "$ref": "#/definitions/validationDate" },
+              "latest": { "$ref": "#/definitions/validationDate" },
+              "errorDays": { "type": "integer" },
+              "inRange": { "type": "boolean" }
+            }
+          }
+        },
+        "skipped": { "$ref": "#/definitions/skipped" },
+        "summary": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["top", "bottom"],
+          "properties": { "top": { "$ref": "#/definitions/dateSummary" }, "bottom": { "$ref": "#/definitions/dateSummary" } }
+        }
+      }
+    }
+  }
+}

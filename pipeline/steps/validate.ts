@@ -1,5 +1,5 @@
-import type { BtcHalvings, BtcUsdDaily } from '../../src/lib/data/types.ts';
-import { addDays, parseUtcDate } from '../../src/lib/time.ts';
+import type { BootstrapBand, BtcHalvings, BtcUsdDaily, PowerLawBootstrap, PowerLawValidation, PowerLawVintages } from '../../src/lib/data/types.ts';
+import { addDays, parseUtcDate, tOf } from '../../src/lib/time.ts';
 import { sha256 } from '../json-file.ts';
 import { validateDataset } from '../schema.ts';
 
@@ -56,5 +56,66 @@ export function checkHalvings(value: unknown): string[] {
   });
   const lastPast = past.at(-1)?.height ?? 0;
   if (estimate.next[0]?.height !== lastPast + 210_000) errors.push(`first estimate is height ${estimate.next[0]?.height}, expected ${lastPast + 210_000}`);
+  return errors;
+}
+
+/**
+ * Contract checks for one power-law vintages year file. `after` is the last asOf of the previous year file,
+ * so vintages are in strictly increasing asOf order across all files.
+ */
+export function checkVintages(value: unknown, after?: string): string[] {
+  const schema = validateDataset('vintages', value);
+  if (!schema.ok) return schema.errors;
+  const { year, vintages } = value as PowerLawVintages;
+  const errors: string[] = [];
+  let prev = after;
+  vintages.forEach((v, i) => {
+    if (v.asOf.slice(0, 4) !== String(year)) errors.push(`vintages[${i}] asOf ${v.asOf} is not in ${year}`);
+    if (prev !== undefined && v.asOf <= prev) errors.push(`vintages[${i}] asOf ${v.asOf} is not after ${prev}`);
+    prev = v.asOf;
+  });
+  return errors;
+}
+
+/** Contract checks for validation.json: each summary counts its scheme's folds. */
+export function checkValidation(value: unknown): string[] {
+  const schema = validateDataset('validation', value);
+  if (!schema.ok) return schema.errors;
+  const r = value as PowerLawValidation;
+  const errors: string[] = [];
+  for (const scheme of ['walkForward', 'leaveOneCycleOut'] as const) {
+    const bottom = r.bottom[scheme];
+    for (const [anchor, s] of Object.entries(bottom.summary)) {
+      if (s.n !== bottom.folds.length) errors.push(`bottom.${scheme}.summary.${anchor}.n is ${s.n}, but there are ${bottom.folds.length} folds`);
+    }
+    const top = r.top[scheme];
+    if (top.summary.n !== top.folds.length) errors.push(`top.${scheme}.summary.n is ${top.summary.n}, but there are ${top.folds.length} folds`);
+    const dates = r.dates[scheme];
+    for (const kind of ['top', 'bottom'] as const) {
+      const n = dates.folds.filter((f) => f.kind === kind).length;
+      if (dates.summary[kind].n !== n) errors.push(`dates.${scheme}.summary.${kind}.n is ${dates.summary[kind].n}, but there are ${n} folds`);
+    }
+  }
+  return errors;
+}
+
+/** Contract checks for bootstrap.json: ordered bands, dates matching t in increasing order, and consistent draw counts. */
+export function checkBootstrap(value: unknown): string[] {
+  const schema = validateDataset('bootstrap', value);
+  if (!schema.ok) return schema.errors;
+  const { draws, params, points } = value as PowerLawBootstrap;
+  const errors: string[] = [];
+  const ordered = (where: string, [p5, p50, p95]: BootstrapBand) => {
+    if (!(p5 <= p50 && p50 <= p95)) errors.push(`${where} is not ordered p5 <= p50 <= p95: [${p5}, ${p50}, ${p95}]`);
+  };
+  for (const [k, band] of Object.entries(params ?? {})) ordered(`params.${k}`, band);
+  points.forEach((pt, i) => {
+    for (const line of ['fair', 'top', 'bottom'] as const) ordered(`points[${i}].${line}`, pt[line]);
+    if (pt.t !== tOf(parseUtcDate(pt.date))) errors.push(`points[${i}] t ${pt.t} does not match ${pt.date}`);
+    if (i > 0 && pt.t <= points[i - 1]!.t) errors.push(`points[${i}] ${pt.date} is not after ${points[i - 1]!.date}`);
+  });
+  if (params === null && points.length > 0) errors.push('points exist although no draw was fitted');
+  if (draws.invalid + draws.divergent > draws.total) errors.push(`invalid (${draws.invalid}) + divergent (${draws.divergent}) exceed total (${draws.total})`);
+  if (draws.invalidShare !== draws.invalid / draws.total) errors.push(`invalidShare ${draws.invalidShare} != ${draws.invalid}/${draws.total}`);
   return errors;
 }

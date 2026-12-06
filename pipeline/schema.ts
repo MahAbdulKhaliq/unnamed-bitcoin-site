@@ -2,18 +2,19 @@ import { readFileSync } from 'node:fs';
 import Ajv, { type ValidateFunction } from 'ajv';
 import addFormats from 'ajv-formats';
 
-export type DatasetId = 'prices' | 'halvings';
+/** Every file kind with a schema in data/schema/: the shared datasets and the power-law module's outputs. */
+export const SCHEMA_IDS = ['prices', 'halvings', 'vintages', 'validation', 'bootstrap'] as const;
+export type SchemaId = (typeof SCHEMA_IDS)[number];
 export type Validation = { ok: true } | { ok: false; errors: string[] };
 
-const ajv = new Ajv({ allErrors: true, strict: true, strictTuples: false });
+const ajv = new Ajv({ allErrors: true, strict: true, strictTuples: false, allowUnionTypes: true });
 addFormats(ajv);
 
-const compile = (id: DatasetId): ValidateFunction =>
-  ajv.compile(JSON.parse(readFileSync(new URL(`../data/schema/${id}.schema.json`, import.meta.url), 'utf8')));
+const validators = Object.fromEntries(
+  SCHEMA_IDS.map((id) => [id, ajv.compile(JSON.parse(readFileSync(new URL(`../data/schema/${id}.schema.json`, import.meta.url), 'utf8')))]),
+) as Record<SchemaId, ValidateFunction>;
 
-const validators: Record<DatasetId, ValidateFunction> = { prices: compile('prices'), halvings: compile('halvings') };
-
-export function validateDataset(id: DatasetId, value: unknown): Validation {
+export function validateDataset(id: SchemaId, value: unknown): Validation {
   const v = validators[id];
   if (v(value)) return { ok: true };
   return { ok: false, errors: (v.errors ?? []).map((e) => `${e.instancePath || '/'} ${e.message}`) };

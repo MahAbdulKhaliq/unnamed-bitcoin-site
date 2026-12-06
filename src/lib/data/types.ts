@@ -85,3 +85,206 @@ export interface HalvingEstimate {
   earliest: string;
   latest: string;
 }
+
+export type VintageDate = string;
+/**
+ * How botC is set: through the latest low, the least-squares intercept, or a log-space blend (1 = latest, 0 = ls).
+ */
+export type VintageAnchor =
+  | ("latest" | "ls")
+  | {
+      blend: number;
+    };
+
+/**
+ * One year of power-law fit snapshots (data/modules/power-law/vintages/<year>.json). A vintage is appended only when anchor, params or extremes change; the model on date D is the latest vintage with asOf <= D.
+ */
+export interface PowerLawVintages {
+  schemaVersion: 1;
+  dataset: "power-law-vintages";
+  year: number;
+  /**
+   * @minItems 1
+   */
+  vintages: Vintage[];
+}
+export interface Vintage {
+  asOf: VintageDate;
+  kind: "live" | "reconstructed";
+  anchor: VintageAnchor;
+  params: VintageParams;
+  /**
+   * @minItems 4
+   */
+  extremes: VintageExtreme[];
+}
+export interface VintageParams {
+  nFair: number;
+  AFair: number;
+  topP: number;
+  topC: number;
+  botP: number;
+  botC: number;
+}
+export interface VintageExtreme {
+  kind: "top" | "bottom";
+  date: VintageDate;
+  price: number;
+  basis: "close" | "intraday";
+  status: "confirmed" | "provisional" | "excluded";
+  source: "detected" | "override";
+}
+
+export type ValidationDate = string;
+export type Cycle = number;
+export type ExtremeStatus = "confirmed" | "provisional" | "excluded";
+export type Skipped = {
+  cycle: Cycle;
+  reason: string;
+}[];
+
+/**
+ * Out-of-sample report for the power-law fit (data/modules/power-law/validation.json): walk-forward and leave-one-cycle-out scores of held-out bottoms (per anchor), tops, and extreme dates from halving offsets. logError = ln(actual / line).
+ */
+export interface PowerLawValidation {
+  schemaVersion: 1;
+  modelAsOf: ValidationDate;
+  dataset: "power-law-validation";
+  anchors: {
+    latest: "latest";
+    ls: "ls";
+    "blend-0.5": {
+      blend: 0.5;
+    };
+  };
+  bottom: {
+    walkForward: BottomScheme;
+    leaveOneCycleOut: BottomScheme;
+  };
+  top: {
+    walkForward: TopScheme;
+    leaveOneCycleOut: TopScheme;
+  };
+  dates: {
+    walkForward: DateScheme;
+    leaveOneCycleOut: DateScheme;
+  };
+}
+export interface BottomScheme {
+  folds: {
+    cycle: Cycle;
+    date: ValidationDate;
+    status: ExtremeStatus;
+    actual: number;
+    line: PerAnchor;
+    logError: PerAnchor;
+  }[];
+  skipped: Skipped;
+  summary: {
+    latest: Summary;
+    ls: Summary;
+    "blend-0.5": Summary;
+  };
+}
+export interface PerAnchor {
+  latest: number;
+  ls: number;
+  "blend-0.5": number;
+}
+export interface Summary {
+  n: number;
+  meanAbsLogError: number | null;
+  rmse: number | null;
+}
+export interface TopScheme {
+  folds: {
+    cycle: Cycle;
+    date: ValidationDate;
+    status: ExtremeStatus;
+    actual: number;
+    line: number;
+    logError: number;
+  }[];
+  skipped: Skipped;
+  summary: Summary;
+}
+export interface DateScheme {
+  folds: {
+    cycle: Cycle;
+    kind: "top" | "bottom";
+    status: ExtremeStatus;
+    actual: ValidationDate;
+    predicted: ValidationDate;
+    earliest: ValidationDate;
+    latest: ValidationDate;
+    errorDays: number;
+    inRange: boolean;
+  }[];
+  skipped: Skipped;
+  summary: {
+    top: DateSummary;
+    bottom: DateSummary;
+  };
+}
+export interface DateSummary {
+  n: number;
+  meanAbsErrorDays: number | null;
+  inRange: number;
+}
+
+export type BootstrapDate = string;
+/**
+ * [p5, p50, p95]
+ *
+ * @minItems 3
+ * @maxItems 3
+ */
+export type BootstrapBand = [number, number, number];
+
+/**
+ * Cycle bootstrap of the power-law fit (data/modules/power-law/bootstrap.json): p5/p50/p95 of each param and of each line at quarterly dates, for the model as of modelAsOf.
+ */
+export interface PowerLawBootstrap {
+  schemaVersion: 1;
+  modelAsOf: BootstrapDate;
+  dataset: "power-law-bootstrap";
+  method: {
+    scheme: "cycle";
+    anchor: "latest";
+    draws: number;
+    seed: number;
+    /**
+     * @minItems 3
+     * @maxItems 3
+     */
+    quantiles: [0.05, 0.5, 0.95];
+  };
+  /**
+   * invalid: draws the fit can't use, left out. divergent: fitted draws with a gap exponent <= 0, kept and counted.
+   */
+  draws: {
+    total: number;
+    invalid: number;
+    invalidShare: number | null;
+    divergent: number;
+    divergentShare: number | null;
+  };
+  /**
+   * Null, with no points, when no draw could be fitted.
+   */
+  params: null | {
+    nFair: BootstrapBand;
+    AFair: BootstrapBand;
+    topP: BootstrapBand;
+    topC: BootstrapBand;
+    botP: BootstrapBand;
+    botC: BootstrapBand;
+  };
+  points: {
+    date: BootstrapDate;
+    t: number;
+    fair: BootstrapBand;
+    top: BootstrapBand;
+    bottom: BootstrapBand;
+  }[];
+}

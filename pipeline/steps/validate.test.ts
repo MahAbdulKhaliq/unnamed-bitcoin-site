@@ -1,9 +1,10 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
-import type { BtcHalvings, BtcUsdDaily, PriceRow } from '../../src/lib/data/types.ts';
+import type { BtcHalvings, BtcUsdDaily, PowerLawBootstrap, PowerLawValidation, PowerLawVintages, PriceRow } from '../../src/lib/data/types.ts';
 import { sha256 } from '../json-file.ts';
 import { PRICE_SOURCES } from './update-prices.ts';
 import { forecastHalvings, WINDOW_BLOCKS } from './update-halvings.ts';
-import { checkHalvings, checkPrices } from './validate.ts';
+import { checkBootstrap, checkHalvings, checkPrices, checkValidation, checkVintages } from './validate.ts';
 
 const CLEAN: PriceRow[] = [
   ['2010-07-18', 0.08584, null, 'cm'],
@@ -101,5 +102,79 @@ describe('checkHalvings', () => {
     const f = halvings([210_000, 420_000, 630_000, 840_000]);
     f.estimate.next[0] = { ...f.estimate.next[0]!, earliest: '2029-01-01' };
     expect(checkHalvings(rehash(f))).toEqual([`next[0] range 2029-01-01…${f.estimate.next[0].latest} does not contain ${f.estimate.next[0].date}`]);
+  });
+});
+
+// The power-law module's outputs: start from the committed files and break one thing at a time.
+const committed = <T,>(rel: string): T => structuredClone(JSON.parse(readFileSync(new URL(`../../data/modules/power-law/${rel}`, import.meta.url), 'utf8')) as T);
+
+describe('checkVintages', () => {
+  test('the committed 2026 file passes, after the 2025 file', () => {
+    const last2025 = committed<PowerLawVintages>('vintages/2025.json').vintages.at(-1)!.asOf;
+    expect(checkVintages(committed('vintages/2026.json'), last2025)).toEqual([]);
+  });
+
+  test('a vintage out of asOf order fails', () => {
+    const f = committed<PowerLawVintages>('vintages/2018.json');
+    const [a, b] = [f.vintages[0]!, f.vintages[1]!];
+    f.vintages[0] = b;
+    f.vintages[1] = a;
+    expect(checkVintages(f)).toEqual([`vintages[1] asOf ${a.asOf} is not after ${b.asOf}`]);
+  });
+
+  test('a file that starts at or before the previous file ends fails, and so does a vintage from another year', () => {
+    const f = committed<PowerLawVintages>('vintages/2019.json');
+    expect(checkVintages(f, f.vintages[0]!.asOf)).toEqual([`vintages[0] asOf ${f.vintages[0]!.asOf} is not after ${f.vintages[0]!.asOf}`]);
+    f.vintages.at(-1)!.asOf = '2020-01-01';
+    expect(checkVintages(f)).toContain(`vintages[${f.vintages.length - 1}] asOf 2020-01-01 is not in 2019`);
+  });
+
+  test('a vintage with an unknown anchor fails the schema', () => {
+    const f = committed<PowerLawVintages>('vintages/2026.json');
+    (f.vintages[0] as { anchor: unknown }).anchor = { blend: 2 };
+    expect(checkVintages(f).length).toBeGreaterThan(0);
+  });
+});
+
+describe('checkValidation', () => {
+  test('the committed file passes', () => {
+    expect(checkValidation(committed('validation.json'))).toEqual([]);
+  });
+
+  test('a validation file missing a summary fails', () => {
+    const r = committed<PowerLawValidation>('validation.json');
+    delete (r.top.walkForward as Partial<typeof r.top.walkForward>).summary;
+    expect(checkValidation(r)).toContain("/top/walkForward must have required property 'summary'");
+  });
+
+  test('a summary that does not count its folds fails', () => {
+    const r = committed<PowerLawValidation>('validation.json');
+    r.bottom.leaveOneCycleOut.summary.ls.n += 1;
+    expect(checkValidation(r)).toEqual([`bottom.leaveOneCycleOut.summary.ls.n is ${r.bottom.leaveOneCycleOut.folds.length + 1}, but there are ${r.bottom.leaveOneCycleOut.folds.length} folds`]);
+  });
+});
+
+describe('checkBootstrap', () => {
+  test('the committed file passes', () => {
+    expect(checkBootstrap(committed('bootstrap.json'))).toEqual([]);
+  });
+
+  test('a band with p5 > p50 fails', () => {
+    const b = committed<PowerLawBootstrap>('bootstrap.json');
+    const band = b.points[10]!.top;
+    band[0] = band[1] * 1.01;
+    expect(checkBootstrap(b)).toEqual([`points[10].top is not ordered p5 <= p50 <= p95: [${band[0]}, ${band[1]}, ${band[2]}]`]);
+  });
+
+  test('points out of date order, a t that does not match its date, or a wrong invalid share fail', () => {
+    const b = committed<PowerLawBootstrap>('bootstrap.json');
+    b.points[3]!.t += 1;
+    b.draws.invalidShare = 0.5;
+    const errors = checkBootstrap(b);
+    expect(errors).toContain(`points[3] t ${b.points[3]!.t} does not match ${b.points[3]!.date}`);
+    expect(errors).toContain(`invalidShare 0.5 != ${b.draws.invalid}/${b.draws.total}`);
+    const c = committed<PowerLawBootstrap>('bootstrap.json');
+    [c.points[5], c.points[6]] = [c.points[6]!, c.points[5]!];
+    expect(checkBootstrap(c)).toContain(`points[6] ${c.points[6]!.date} is not after ${c.points[5]!.date}`);
   });
 });

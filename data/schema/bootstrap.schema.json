@@ -1,0 +1,83 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "bootstrap.schema.json",
+  "title": "PowerLawBootstrap",
+  "description": "Cycle bootstrap of the power-law fit (data/modules/power-law/bootstrap.json): p5/p50/p95 of each param and of each line at quarterly dates, for the model as of modelAsOf.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "modelAsOf", "dataset", "method", "draws", "params", "points"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "modelAsOf": { "$ref": "#/definitions/bootstrapDate" },
+    "dataset": { "const": "power-law-bootstrap" },
+    "method": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["scheme", "anchor", "draws", "seed", "quantiles"],
+      "properties": {
+        "scheme": { "const": "cycle" },
+        "anchor": { "const": "latest" },
+        "draws": { "type": "integer", "minimum": 1 },
+        "seed": { "type": "integer" },
+        "quantiles": { "type": "array", "items": [{ "const": 0.05 }, { "const": 0.5 }, { "const": 0.95 }], "minItems": 3, "maxItems": 3 }
+      }
+    },
+    "draws": {
+      "description": "invalid: draws the fit can't use, left out. divergent: fitted draws with a gap exponent <= 0, kept and counted.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["total", "invalid", "invalidShare", "divergent", "divergentShare"],
+      "properties": {
+        "total": { "type": "integer", "minimum": 1 },
+        "invalid": { "type": "integer", "minimum": 0 },
+        "invalidShare": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+        "divergent": { "type": "integer", "minimum": 0 },
+        "divergentShare": { "type": ["number", "null"], "minimum": 0, "maximum": 1 }
+      }
+    },
+    "params": {
+      "description": "Null, with no points, when no draw could be fitted.",
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["nFair", "AFair", "topP", "topC", "botP", "botC"],
+          "properties": {
+            "nFair": { "$ref": "#/definitions/bootstrapBand" },
+            "AFair": { "$ref": "#/definitions/bootstrapBand" },
+            "topP": { "$ref": "#/definitions/bootstrapBand" },
+            "topC": { "$ref": "#/definitions/bootstrapBand" },
+            "botP": { "$ref": "#/definitions/bootstrapBand" },
+            "botC": { "$ref": "#/definitions/bootstrapBand" }
+          }
+        }
+      ]
+    },
+    "points": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["date", "t", "fair", "top", "bottom"],
+        "properties": {
+          "date": { "$ref": "#/definitions/bootstrapDate" },
+          "t": { "type": "integer", "minimum": 1 },
+          "fair": { "$ref": "#/definitions/bootstrapBand" },
+          "top": { "$ref": "#/definitions/bootstrapBand" },
+          "bottom": { "$ref": "#/definitions/bootstrapBand" }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "bootstrapDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "format": "date" },
+    "bootstrapBand": {
+      "description": "[p5, p50, p95]",
+      "type": "array",
+      "items": [{ "type": "number" }, { "type": "number" }, { "type": "number" }],
+      "minItems": 3,
+      "maxItems": 3
+    }
+  }
+}
