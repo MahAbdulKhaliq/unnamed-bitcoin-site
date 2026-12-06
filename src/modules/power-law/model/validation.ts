@@ -1,5 +1,6 @@
 import { addDays, tOf, type UtcDate } from '../../../lib/time.ts';
 import { bands } from './bands.ts';
+import { cyclesOf, type Cycle } from './cycles.ts';
 import { fit, hasEnoughCycles } from './fit.ts';
 import { offsetRange } from './project.ts';
 import type { Anchor, Extreme, Params } from './types.ts';
@@ -9,14 +10,6 @@ type Kind = Extreme['kind'];
 export const ANCHORS = { latest: 'latest', ls: 'ls', 'blend-0.5': { blend: 0.5 } } as const satisfies Record<string, Anchor>;
 export type AnchorId = keyof typeof ANCHORS;
 const anchorIds = Object.keys(ANCHORS) as AnchorId[];
-
-/** The included extremes after one halving and before the next. Cycle 1 follows the first halving. */
-interface Cycle {
-  n: number;
-  halving: UtcDate;
-  tops: Extreme[];
-  bottoms: Extreme[];
-}
 
 /** One held-out extreme scored against a line fitted without it. logError = ln(actual / line): > 0 means above the line. */
 interface Scored {
@@ -71,15 +64,6 @@ export interface ValidationReport {
   /** The top line doesn't depend on the anchor. */
   top: Schemes<TopFold, Summary>;
   dates: Schemes<DateError, Record<Kind, { n: number; meanAbsErrorDays: number | null; inRange: number }>>;
-}
-
-function cyclesOf(extremes: readonly Extreme[], halvings: readonly UtcDate[]): Cycle[] {
-  const hs = [...halvings].sort();
-  return hs.map((halving, i) => {
-    const next = hs[i + 1];
-    const inCycle = extremes.filter((e) => e.status !== 'excluded' && e.date >= halving && (next === undefined || e.date < next));
-    return { n: i + 1, halving, tops: inCycle.filter((e) => e.kind === 'top'), bottoms: inCycle.filter((e) => e.kind === 'bottom') };
-  });
 }
 
 const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);

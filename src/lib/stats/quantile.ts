@@ -1,10 +1,15 @@
-/** The p-quantile (0…1) of `values`, interpolating linearly between order statistics. */
-export function quantile(values: readonly number[], p: number): number {
-  const s = [...values].sort((a, b) => a - b);
-  const h = (s.length - 1) * p;
-  const lo = Math.floor(h);
-  return s[lo]! + (h - lo) * (s[Math.min(lo + 1, s.length - 1)]! - s[lo]!);
+/** The p-quantiles (each 0…1) of `values`, interpolating linearly between order statistics. Sorts once. */
+export function quantiles(values: readonly number[], ps: readonly number[]): number[] {
+  const s = Float64Array.from(values).sort();
+  return ps.map((p) => {
+    const h = (s.length - 1) * p;
+    const lo = Math.floor(h);
+    return s[lo]! + (h - lo) * (s[Math.min(lo + 1, s.length - 1)]! - s[lo]!);
+  });
 }
+
+/** The p-quantile (0…1) of `values`, interpolating linearly between order statistics. */
+export const quantile = (values: readonly number[], p: number): number => quantiles(values, [p])[0]!;
 
 /**
  * Linear quantile regression of y on x at quantile tau.

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "dataset": "power-law-validation",
   "modelAsOf": "2026-12-05",
+  "dataset": "power-law-validation",
   "anchors": {
     "latest": "latest",
     "ls": "ls",
