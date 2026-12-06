@@ -1,0 +1,95 @@
+---
+// Bare preview of module 1: the fit runs here at build time, from the committed data.
+import type { BtcHalvings, BtcUsdDaily } from '../../lib/data/types.ts';
+import { parseUtcDate, tOf } from '../../lib/time.ts';
+import halvingsJson from '../../../data/chain/halvings.json';
+import pricesJson from '../../../data/prices/btc-usd.json';
+import extremesConfig from './config/extremes.json';
+import { detectExtremes, type ExtremesConfig } from './model/extremes.ts';
+import { fit } from './model/fit.ts';
+import { measureOffsets, projectCycles } from './model/project.ts';
+import type { BareChartData } from './ui/bare-chart.ts';
+
+const prices = (pricesJson as BtcUsdDaily).rows;
+const halvings = halvingsJson as BtcHalvings;
+const asOf = parseUtcDate(prices.at(-1)![0]);
+const past = halvings.past.map((h) => parseUtcDate(h.date));
+const extremes = detectExtremes(prices, past, extremesConfig as ExtremesConfig, asOf);
+const params = fit(extremes, { anchor: 'latest' });
+const next = halvings.estimate.next.map((h) => ({ date: parseUtcDate(h.date), earliest: parseUtcDate(h.earliest), latest: parseUtcDate(h.latest) }));
+const projections = projectCycles(params, next, measureOffsets(extremes, past));
+
+const data: BareChartData = {
+  params,
+  prices: prices.map(([d, close]) => [tOf(parseUtcDate(d)), close]),
+  extremes: extremes.map((e) => ({ ...e, t: tOf(e.date) })),
+  projections: projections.map((p) => ({ ...p, t: tOf(p.date) })),
+};
+const low = extremes.find((e) => e.status === 'provisional' && e.kind === 'bottom');
+const money = (p: number) => `$${Math.round(p).toLocaleString('en-US')}`;
+const rows: [string, string][] = [
+  ['Fair exponent nFair', params.nFair.toFixed(4)],
+  ['Fair coefficient AFair', params.AFair.toExponential(4)],
+  ['Top gap exponent topP', params.topP.toFixed(4)],
+  ['Top gap coefficient topC', params.topC.toFixed(3)],
+  ['Bottom gap exponent botP', params.botP.toFixed(4)],
+  ['Bottom gap coefficient botC', params.botC.toFixed(3)],
+];
+---
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Power-law bands (preview) · Bitcoin research</title>
+    <style is:global>
+      :root { --bg:#fcfcfb; --text:#0b0b0b; --text2:#52514e; --muted:#898781; --grid:#e1e0d9; --tt-bg:#ffffff; }
+      @media (prefers-color-scheme: dark) { :root { --bg:#1a1a19; --text:#ffffff; --text2:#c3c2b7; --muted:#898781; --grid:#2c2c2a; --tt-bg:#262624; } }
+      * { box-sizing: border-box; }
+      body { margin:0; padding:16px; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,"Segoe UI",sans-serif; max-width:1200px; }
+      h1 { font-size:20px; font-weight:500; margin:0 0 4px; }
+      .sub, footer, .note { color:var(--text2); font-size:13px; line-height:1.5; }
+      .legend { display:flex; flex-wrap:wrap; gap:4px 16px; font-size:13px; color:var(--text2); margin:10px 0; }
+      .legend i { display:inline-block; width:14px; height:0; border-top:2px solid; margin-right:6px; vertical-align:middle; }
+      .legend i.dot { width:9px; height:9px; border:2px solid; border-radius:50%; }
+      .wrap { position:relative; width:100%; height:560px; }
+      @media (max-width:600px) { body { padding:8px; } .wrap { height:420px; } }
+      #chart { position:absolute; inset:0; }
+      .tt { position:absolute; pointer-events:none; z-index:10; display:none; background:var(--tt-bg); color:var(--text); border:1px solid var(--grid);
+            border-radius:6px; padding:6px 8px; font-size:12px; line-height:1.5; white-space:nowrap; box-shadow:0 2px 8px rgba(0,0,0,.15); }
+      .tt-title { font-weight:600; margin-bottom:2px; }
+      .tt-row i { display:inline-block; width:8px; height:8px; border-radius:2px; margin-right:6px; }
+      table { border-collapse:collapse; font-size:13px; margin-top:12px; }
+      td { padding:2px 16px 2px 0; } td:last-child { font-variant-numeric:tabular-nums; }
+      footer { margin-top:24px; border-top:1px solid var(--grid); padding-top:8px; }
+      a { color:inherit; }
+    </style>
+  </head>
+  <body>
+    <h1>Power-law bands <small class="sub">(preview, no controls yet)</small></h1>
+    <p class="sub">Fair price and conservative top and bottom lines fitted to cycle extremes since 2013, log–log axes, t = days since 2009-01-03. Data to {asOf}; bottom line anchored through the latest low.</p>
+    <div class="legend">
+      <span><i style="border-color:#888780"></i>BTC price (daily close)</span>
+      <span><i style="border-color:#008300"></i>Fair price</span>
+      <span><i style="border-color:#eb6834"></i>Top line</span>
+      <span><i style="border-color:#2a78d6"></i>Bottom line</span>
+      <span><i class="dot" style="border-color:#eb6834;background:#eb6834"></i>Cycle top</span>
+      <span><i class="dot" style="border-color:#2a78d6;background:#2a78d6"></i>Cycle bottom</span>
+      <span><i class="dot" style="border-color:#2a78d6"></i>Provisional low / projected (hollow)</span>
+      <span><i class="dot" style="border-color:#b4b2a9;background:#b4b2a9"></i>Excluded (2011, Mar 2020)</span>
+    </div>
+    <div class="wrap"><div id="chart"></div><div class="tt" id="tt"></div></div>
+    <p class="note">Dashed segments lie outside the fitted data. {low && <>The {low.date} low ({money(low.price)}, intraday) is provisional: the bottom window stays open until 1,050 days after the halving, and the fit moves if a lower low prints.</>} Projected markers sit at each forecast halving plus the average measured offset; the real dates have ranged widely around them. This is a fitted envelope, not a forecast.</p>
+    <table>{rows.map(([k, v]) => <tr><td>{k}</td><td>{v}</td></tr>)}</table>
+    <footer>
+      Price data: <a href="https://coinmetrics.io/community-network-data/">Coin Metrics</a> Community Data (CC BY-NC 4.0), with Bitstamp daily lows. Halvings: mempool.space.
+      For research and education only; not financial advice.
+    </footer>
+    <script type="application/json" id="pl-data" set:html={JSON.stringify(data)} />
+    <script>
+      import { renderBareChart, type BareChartData } from './ui/bare-chart.ts';
+      const data = JSON.parse(document.getElementById('pl-data')!.textContent!) as BareChartData;
+      renderBareChart(document.getElementById('chart')!, document.getElementById('tt')!, data);
+    </script>
+  </body>
+</html>
