@@ -3,14 +3,14 @@ import { fileURLToPath } from 'node:url';
 import type { BtcHalvings, BtcUsdDaily, PowerLawVintages } from '../src/lib/data/types.ts';
 import { parseUtcDate, utcToday, type UtcDate } from '../src/lib/time.ts';
 import { modules } from '../src/modules/registry.ts';
-import { parseForceFail, withForcedFailures } from './force-fail.ts';
+import { httpWithForcedFailures, parseForceFail, withForcedFailures } from './force-fail.ts';
 import { readJson } from './json-file.ts';
 import { fetchBitstamp } from './sources/bitstamp.ts';
 import { fetchCoinMetrics } from './sources/coinmetrics.ts';
 import { makeHttp } from './sources/http.ts';
 import { reconstruct } from './steps/reconstruct.ts';
 import { runModules, type LoadedData } from './steps/run-modules.ts';
-import { updateHalvings } from './steps/update-halvings.ts';
+import { updateHalvingsOrKeep } from './steps/update-halvings.ts';
 import { updatePrices } from './steps/update-prices.ts';
 import { checkBootstrap, checkHalvings, checkPrices, checkValidation, checkVintages } from './steps/validate.ts';
 
@@ -83,15 +83,15 @@ async function update(): Promise<boolean> {
   const http = makeHttp();
   const failing = parseForceFail(process.env.FORCE_FAIL);
   if (failing.size) console.warn(`FORCE_FAIL: ${[...failing].join(', ')} will fail on purpose`);
-  // Sequential: a failed price update must leave halvings.json untouched too.
+  // Sequential: a failed price update must leave halvings.json untouched too. A halvings failure only warns.
   const prices = await updatePrices({
     path: PRICES,
     today,
     now,
     io: withForcedFailures({ coinmetrics: (t) => fetchCoinMetrics(http, t), bitstamp: (from, t) => fetchBitstamp(http, from, t) }, failing),
   });
-  const halvings = await updateHalvings({ path: HALVINGS, today, now, http });
-  for (const w of prices.warnings) console.warn(`warning: ${w}`);
+  const halvings = await updateHalvingsOrKeep({ path: HALVINGS, today, now, http: httpWithForcedFailures(http, failing) });
+  for (const w of [...prices.warnings, ...(halvings.warning ? [halvings.warning] : [])]) console.warn(`warning: ${w}`);
   console.log(`prices: ${prices.changed ? 'updated' : 'unchanged'}, ${prices.rows} rows (${prices.bitstampRows} from Bitstamp)`);
   console.log(`halvings: ${halvings.changed ? 'updated' : 'unchanged'}, next ${halvings.file.estimate.next[0]!.height} ≈ ${halvings.file.estimate.next[0]!.date}`);
   return validate() && build();

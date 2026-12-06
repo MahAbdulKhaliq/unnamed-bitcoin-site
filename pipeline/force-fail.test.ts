@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import type { BtcUsdDaily } from '../src/lib/data/types.ts';
 import { parseUtcDate } from '../src/lib/time.ts';
-import { parseForceFail, withForcedFailures } from './force-fail.ts';
+import { httpWithForcedFailures, parseForceFail, withForcedFailures } from './force-fail.ts';
 import { updatePrices, type PriceSourcesIO } from './steps/update-prices.ts';
 
 const d = parseUtcDate;
@@ -20,6 +20,12 @@ describe('parseForceFail', () => {
     expect([...parseForceFail('')]).toEqual([]);
     expect([...parseForceFail('coinmetrics')]).toEqual(['coinmetrics']);
     expect([...parseForceFail('coinmetrics, bitstamp')]).toEqual(['coinmetrics', 'bitstamp']);
+    expect([...parseForceFail('mempool')]).toEqual(['mempool']);
+  });
+  test('mempool fails every halvings request; other names leave it alone', async () => {
+    const http = { json: async () => 'ok', text: async () => 'ok' };
+    await expect(httpWithForcedFailures(http, parseForceFail('mempool')).json('u')).rejects.toThrow(/mempool forced to fail/);
+    expect(httpWithForcedFailures(http, parseForceFail('coinmetrics'))).toBe(http);
   });
   test('rejects an unknown source instead of silently running normally', () => {
     expect(() => parseForceFail('coinmetric')).toThrow(/unknown source coinmetric/);

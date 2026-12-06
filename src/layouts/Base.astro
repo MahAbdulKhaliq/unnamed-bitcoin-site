@@ -46,10 +46,12 @@ const dataTo = (pricesJson as BtcUsdDaily).rows.at(-1)![0];
         ))}
       </nav>
     </header>
-    <p class="stale" id="stale-notice" data-data-to={dataTo} hidden>
-      Prices end on {dataTo}, more than {MAX_DATA_AGE_DAYS} days ago: the daily update has not run since. Figures on this site may be out of date.
-    </p>
-    <main><slot /></main>
+    <main>
+      <p class="stale" id="stale-notice" data-data-to={dataTo} hidden>
+        Prices end on {dataTo}, more than {MAX_DATA_AGE_DAYS} days ago: the daily update has not succeeded since. Figures on this site may be out of date.
+      </p>
+      <slot />
+    </main>
     <footer class="site-footer">
       <p>For research and education only. Not financial advice: fitted lines describe past prices and are not forecasts.</p>
       <p>

@@ -143,7 +143,9 @@ projectCycles(p, halvings: FutureHalving[], offsets): Projection[] // range = ha
 - Coin Metrics down: Bitstamp-filled rows are committed with their source marked.
 - Both sources down: the job fails, nothing is committed, and GitHub emails you. The site keeps its last data and shows a "data as of" date. A staleness notice appears if the data is more than 3 days old (computed client-side).
 - Deploy hook fails: the workflow fails. The data is committed and goes out with the next deploy.
-- Rehearsal: `FORCE_FAIL=coinmetrics`, `bitstamp` or `coinmetrics,bitstamp` makes those sources fail on purpose, locally or through the workflow's `force_fail` dispatch input; an unknown name is an error. The staleness notice is in the shared layout, so every page shows it. *(Added 2026-12-06 in phase 5.)*
+- Halvings source (mempool.space) down: the stored halvings.json is kept with a warning and the price update goes ahead (past halvings are fixed; the forecast moves by hours a day). With no stored file the run fails.
+- Main moved during the run: the data commit's push is rejected (no rebase onto untested code); the next scheduled run tests and commits on top.
+- Rehearsal: `FORCE_FAIL=coinmetrics`, `bitstamp`, `mempool` or a comma-separated mix makes those sources fail on purpose, locally or through the workflow's `force_fail` dispatch input; an unknown name is an error. The staleness notice is in the shared layout, so every page shows it. *(Added 2026-12-06 in phase 5.)*
 
 **Data contract (JSON Schema plus a contract script):**
 

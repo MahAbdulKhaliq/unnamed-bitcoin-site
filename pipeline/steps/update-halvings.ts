@@ -70,3 +70,18 @@ export async function updateHalvings(opts: { path: string; today: UtcDate; now: 
   if (!v.ok) throw new Error(`Refusing to write an invalid halvings file: ${v.errors.join('; ')}`);
   return { changed: writeData(path, file), file };
 }
+
+/**
+ * updateHalvings, but a source failure keeps the stored file and returns a warning instead of failing the run:
+ * past halvings are fixed and the forecast moves by hours a day, so stale halvings must not hold back new prices.
+ * With no stored file there is nothing to keep, so the error stands.
+ */
+export async function updateHalvingsOrKeep(opts: Parameters<typeof updateHalvings>[0]): Promise<{ changed: boolean; file: BtcHalvings; warning?: string }> {
+  try {
+    return await updateHalvings(opts);
+  } catch (err) {
+    const stored = readJson(opts.path) as BtcHalvings | undefined;
+    if (!stored || !validateDataset('halvings', stored).ok) throw err;
+    return { changed: false, file: stored, warning: `halvings not updated, kept the stored file: ${String(err)}` };
+  }
+}

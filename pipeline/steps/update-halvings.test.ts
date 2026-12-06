@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { parseUtcDate } from '../../src/lib/time.ts';
 import { makeHttp } from '../sources/http.ts';
-import { forecastHalvings, updateHalvings, WINDOW_BLOCKS } from './update-halvings.ts';
+import { forecastHalvings, updateHalvings, updateHalvingsOrKeep, WINDOW_BLOCKS } from './update-halvings.ts';
 
 const at = (iso: string) => Date.parse(iso) / 1000;
 const hashOf = (height: number) => height.toString(16).padStart(64, '0');
@@ -75,6 +75,17 @@ describe('updateHalvings', () => {
     expect(file.past.map((b) => b.height)).toEqual([210_000, 420_000, 630_000, 840_000]);
     expect(file.estimate.anchor.timestamp).toBeLessThanOrEqual(at('2026-12-05T00:00:00Z'));
     expect(file.estimate.next[0]!.height).toBe(1_050_000);
+  });
+
+  test('when mempool fails, the stored file is kept with a warning; with no stored file the error stands', async () => {
+    const down = makeHttp({ fetch: (async () => new Response('down', { status: 503 })) as typeof fetch, retries: 0 });
+    await expect(updateHalvingsOrKeep({ path, today, now: new Date(), http: down })).rejects.toThrow(/HTTP 503/);
+    await updateHalvings({ path, today, now: new Date('2026-12-05T01:17:00Z'), http: chain().http });
+    const bytes = readFileSync(path, 'utf8');
+    const r = await updateHalvingsOrKeep({ path, today: parseUtcDate('2026-12-06'), now: new Date(), http: down });
+    expect(r.changed).toBe(false);
+    expect(r.warning).toMatch(/kept the stored file: .*HTTP 503/);
+    expect(readFileSync(path, 'utf8')).toBe(bytes);
   });
 
   test('a same-day re-run fetches no past blocks again and writes nothing', async () => {
