@@ -24,8 +24,9 @@ const pick = (rows: PriceRow[], value: (r: PriceRow) => number, better: (a: numb
  * - Top: the highest close in the top window. Bottom: the lowest close in the bottom window.
  * - While a window is still open its extreme is `provisional`; an open bottom window uses the
  *   lowest Bitstamp intraday low so far (`basis: 'intraday'`), as the prototype's $40,800 did.
- * - Overrides add a top or bottom on a given date; exclusions mark one `excluded` (adding it if
- *   no window found it). Entries dated after `asOf` are not shown yet.
+ * - Overrides add a top or bottom at that day's close; exclusions mark one `excluded`. On a day a
+ *   window already picked, either one changes that extreme's source or status and keeps its price
+ *   and basis (a provisional intraday low stays intraday). Entries dated after `asOf` are not shown yet.
  */
 export function detectExtremes(prices: readonly PriceRow[], halvings: readonly UtcDate[], cfg: ExtremesConfig, asOf: UtcDate): Extreme[] {
   const rows = prices.filter((r) => r[0] <= asOf);

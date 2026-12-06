@@ -111,6 +111,14 @@ describe('detectExtremes window rules (synthetic prices)', () => {
     ]);
   });
 
+  test('an override on the provisional low keeps its intraday price', () => {
+    const rows = series(top(1200), {}, { [top(800)]: 50 });
+    const cfgOv: ExtremesConfig = { ...none, overrides: [{ kind: 'bottom', date: top(800), reason: 'test' }] };
+    expect(detectExtremes(rows, [H], cfgOv, top(900)).filter((e) => e.kind === 'bottom')).toEqual([
+      { kind: 'bottom', date: top(800), price: 50, basis: 'intraday', status: 'provisional', source: 'override' },
+    ]);
+  });
+
   test('an override or exclusion dated after asOf is not shown yet', () => {
     const rows = series(top(1200));
     const cfgLate: ExtremesConfig = { ...none, overrides: [{ kind: 'top', date: top(500), reason: 'test' }] };
