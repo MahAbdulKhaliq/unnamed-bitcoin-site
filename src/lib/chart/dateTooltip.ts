@@ -18,8 +18,8 @@ export interface DateTooltipOptions {
   container: HTMLElement;
   tip: HTMLElement;
   crosshairColor: string;
-  /** The tooltip's HTML for the x value under the cursor; `toPixel` maps an x value to its pixel. */
-  html: (x: number, toPixel: (x: number) => number) => string;
+  /** The tooltip's HTML for the x value under the cursor; `distance` gives a data point's distance from the cursor in pixels. */
+  html: (x: number, distance: (x: number, y: number) => number) => string;
 }
 
 /**
@@ -40,8 +40,8 @@ export function dateTooltip({ container, tip, crosshairColor, html }: DateToolti
       if (!inside) {
         tip.style.display = 'none';
       } else {
-        const x = chart.scales.x!;
-        tip.innerHTML = html(x.getValueForPixel(e.x!)!, (v) => x.getPixelForValue(v));
+        const [x, y] = [chart.scales.x!, chart.scales.y!];
+        tip.innerHTML = html(x.getValueForPixel(e.x!)!, (vx, vy) => Math.hypot(x.getPixelForValue(vx) - e.x!, y.getPixelForValue(vy) - e.y!));
         tip.style.display = 'block';
         const w = tip.offsetWidth;
         const W = container.clientWidth;

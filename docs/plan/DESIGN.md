@@ -161,11 +161,11 @@ projectCycles(p, halvings: FutureHalving[], offsets): Projection[] // range = ha
 - **Chart:** Chart.js 4, tree-shaken, using `lib/chart`. The price line is coloured by comparing each close to the bands at its own date: orange above top, blue below bottom, gray between, with no fudge factor. It is gray before 2013, with markers for the excluded 2011 points.
 - **Markers:** confirmed tops and bottoms are filled; the provisional low is hollow and labelled "provisional". A breach marker shows the first close above the top line in each cycle. Projected markers are hollow, with a date-range whisker.
 - **Lines:** dashed outside the fitted range, out to 2050. There are no shaded date boxes.
-- **Tooltip:** the shared `dateTooltip` plugin from the spike. It matches every series by date, shows each series once, and snaps to the nearest price date inside the price range.
+- **Tooltip:** the shared `dateTooltip` plugin from the spike. It matches every series by date, shows each series once, and snaps to the nearest price date inside the price range (±0.5 day). Pointing at a marker (within 8 px of its centre, in both directions) takes the marker's date, so its row can be read where a pixel spans weeks. A tap keeps the tooltip after the finger lifts, and a dragging finger moves it (QA fixes, 2026-12-06).
 - **Year ticks:** 16 on a chart 960 px or wider, 7 below that, 5 below 350 px (QA fix 2026-12-06: at the old 600 px plot switch, labels touched; tiers now go by chart width, since the plot width depends on the labels). Price formatting uses 2 decimals below $100 and 1 below $1,000.
 - **Controls:**
   - Six number inputs plus the anchor select. Changing the anchor recomputes `botC` from the fitted extremes.
-  - Presets: "Latest fit" (the default) and "Prototype (5 Dec 2026)". A preset change keeps the uncertainty setting; Reset returns to the latest fit with uncertainty off. Arrow keys nudge a param by about 1% of its value. A link can name only an offered anchor.
+  - Presets: "Latest fit" (the default) and "Prototype (5 Dec 2026)". A preset change keeps the uncertainty setting; Reset returns to the latest fit with uncertainty off. Arrow keys nudge a param by 1% of its value; any typed value is valid. A link can name only an offered anchor.
   - Reset, and an uncertainty toggle (off by default) that draws the bootstrap p5 and p95 of the top and bottom lines as dotted lines, with no fill; the tooltip adds the p5–p95 range, and a short note under the chart gives the share of invalid draws (operator decision, 2026-12-06).
   - Settings are kept in the URL query, so a link reproduces the view.
   - Invariant violations show as warnings, not clamps.

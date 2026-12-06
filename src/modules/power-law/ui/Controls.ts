@@ -15,9 +15,6 @@ export interface ControlsOptions {
   onChange: (v: ViewState) => void;
 }
 
-/** About 1% of the value, as a power of ten, so the arrow keys nudge a param by a useful amount at any scale. */
-const stepFor = (x: number) => (Number.isFinite(x) && x !== 0 ? String(10 ** (Math.floor(Math.log10(Math.abs(x))) - 2)) : 'any');
-
 export function mountControls({ form, warnings, uncertaintyNote, presets, extremes, onChange }: ControlsOptions) {
   const field = <T extends HTMLElement>(name: string) => form.elements.namedItem(name) as T;
   const preset = field<HTMLSelectElement>('preset');
@@ -34,7 +31,6 @@ export function mountControls({ form, warnings, uncertaintyNote, presets, extrem
     for (const k of PARAM_KEYS) {
       const input = field<HTMLInputElement>(k);
       if (input !== typing) input.value = String(v.params[k]);
-      input.step = stepFor(v.params[k]);
     }
     anchor.value = anchorText(v.anchor);
     preset.value = presetOf(v);
@@ -54,6 +50,15 @@ export function mountControls({ form, warnings, uncertaintyNote, presets, extrem
     if (!(PARAM_KEYS as readonly string[]).includes(input.name)) return;
     const x = input.value.trim() === '' ? NaN : Number(input.value);
     if (Number.isFinite(x)) show({ ...view, params: { ...view.params, [input.name]: x } }, input);
+  });
+  // The inputs keep step="any" so any typed value is valid; the arrow keys nudge by 1% of the value instead of by 1.
+  form.addEventListener('keydown', (e) => {
+    const input = e.target as HTMLInputElement;
+    if ((e.key !== 'ArrowUp' && e.key !== 'ArrowDown') || !(PARAM_KEYS as readonly string[]).includes(input.name)) return;
+    e.preventDefault();
+    const x = view.params[input.name as (typeof PARAM_KEYS)[number]];
+    const nudge = (e.key === 'ArrowUp' ? 1 : -1) * (x === 0 ? 0.01 : Math.abs(x) * 0.01);
+    show({ ...view, params: { ...view.params, [input.name]: x + nudge } });
   });
   anchor.addEventListener('change', () => {
     const a = ANCHORS[anchor.value]!;

@@ -55,6 +55,16 @@ export const pixelOf = async (page: Page, t: number) => {
   }, t);
 };
 
+/** Client-space pixel of the point (t, price), for pointing at a marker. */
+export const pointOf = async (page: Page, t: number, price: number) => {
+  await page.locator('.wrap').scrollIntoViewIfNeeded();
+  return page.evaluate(([t, price]) => {
+    const { chart } = (window as unknown as { __powerLaw: Handle }).__powerLaw;
+    const r = chart.canvas.getBoundingClientRect();
+    return { x: r.left + chart.scales.x!.getPixelForValue(t), y: r.top + chart.scales.y!.getPixelForValue(price) };
+  }, [t, price] as const);
+};
+
 /** The day at client-space pixel x. */
 export const dayAt = (page: Page, x: number) =>
   page.evaluate((x) => {

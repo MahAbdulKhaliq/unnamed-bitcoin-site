@@ -1,29 +1,51 @@
 // The chart rules from the phase 4 spike: tooltip by date, year ticks on 1 January, and no shaded boxes.
 // Expected values come from the embedded data and the model's formulas, never from the page's tooltip code.
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { formatPrice } from '../../src/lib/chart/format.ts';
 import { COLORS } from '../../src/lib/chart/theme.ts';
 import { dateOf } from '../../src/lib/time.ts';
 import { bands } from '../../src/modules/power-law/model/bands.ts';
-import { dayAt, open, parseTip, pixelOf, tAt, tOfTitle, type Handle, type PageData } from './chart-page.ts';
+import { dayAt, open, parseTip, pixelOf, pointOf, tAt, tOfTitle, type Handle, type PageData } from './chart-page.ts';
 
 const LINE_LABELS = ['Top line', 'Fair price', 'Bottom line'] as const;
 const MARKER_ROWS = ['Cycle top', 'Cycle bottom', 'Provisional top', 'Provisional low', 'Excluded', 'Breach', 'Projected top', 'Projected bottom'];
 const KNOWN = new Set(['BTC price', ...LINE_LABELS, ...MARKER_ROWS]);
 
-/** A marker this close to the cursor, in pixels, takes over the tooltip's date (the chart's SNAP_PX, plus rounding). */
-const SNAP_PX = 5.5;
+/** Pointing this close to a marker's centre, in pixels, takes over the tooltip's date (the chart's SNAP_PX, plus rounding). */
+const SNAP_PX = 8.5;
+
+/** Client-space distance from (cx, cy) to the nearest drawn marker on day t; Infinity when none is drawn on t. */
+const markerDistance = (page: Page, t: number, cx: number, cy: number) =>
+  page.evaluate(
+    ([t, cx, cy, labels]) => {
+      const { chart } = (window as unknown as { __powerLaw: Handle }).__powerLaw;
+      const r = chart.canvas.getBoundingClientRect();
+      const pts = chart.data.datasets.filter((d) => (labels as string[]).includes(d.label!)).flatMap((d) => d.data.filter((p) => Math.round(p.x) === t));
+      return Math.min(Infinity, ...pts.map((p) => Math.hypot(r.left + chart.scales.x!.getPixelForValue(p.x) - (cx as number), r.top + chart.scales.y!.getPixelForValue(p.y) - (cy as number))));
+    },
+    [t, cx, cy, MARKER_ROWS] as const,
+  );
+
+/** Moves the mouse, or taps, at (x, y) and returns the tooltip's text once Chart.js has handled the event. */
+async function pointAt(page: Page, x: number, y: number, touch: boolean) {
+  if (touch) await page.touchscreen.tap(x, y);
+  else await page.mouse.move(x, y);
+  // Chart.js handles pointer events on the next animation frame; read the tooltip after it.
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  await expect(page.locator('#tt'), `tooltip after ${touch ? 'tap' : 'mouse move'} at ${x},${Math.round(y)}`).toBeVisible();
+  return page.locator('#tt').innerText();
+}
 
 /**
  * Checks everything the tooltip says for the date in its title; returns that date. The title is the date under the
- * cursor (lo..hi), or a marker's date within SNAP_PX of it (`markerPx` is the title date's distance from the cursor).
+ * cursor (lo..hi), or the date of a marker the cursor points at (`markerPx`: its distance from the cursor).
  */
 function judge(data: PageData, text: string, lo: number, hi: number, markerPx: number) {
   const { title, rows } = parseTip(text);
   const T = tOfTitle(title);
   const under = T >= Math.floor(lo) - 1 && T <= Math.ceil(hi) + 1;
-  const snapped = markerPx <= SNAP_PX && MARKER_ROWS.some((l) => rows.some((r) => r.label === l));
-  expect(under || snapped, `title "${title}" is the date under the cursor (${dateOf(lo)}..${dateOf(hi)}) or a marker's within ${SNAP_PX} px (${markerPx.toFixed(1)} px)`).toBe(true);
+  const snapped = markerPx <= SNAP_PX;
+  expect(under || snapped, `title "${title}" is the date under the cursor (${dateOf(lo)}..${dateOf(hi)}) or of a marker within ${SNAP_PX} px (${markerPx.toFixed(1)} px)`).toBe(true);
   const labels = rows.map((r) => r.label);
   expect(new Set(labels).size, `each series once: ${labels.join(', ')}`).toBe(labels.length);
   for (const l of labels) expect(KNOWN, l).toContain(l);
@@ -61,23 +83,21 @@ for (const mode of MODES) {
       test(d, async ({ page }) => {
         const data = await open(page, mode.width);
         const { x, y } = await pixelOf(page, tAt(d));
-        // A pixel spans 6 to 134 days, so try the pixels around the target and check every one; stop on the target date.
-        // On a marker's date the tooltip snaps to the marker, so that date must be reached exactly.
-        const onMarker = data.extremes.some((e) => e.date === d);
-        let reached = false;
+        // A pixel spans 6 to 134 days, so check the pixels around the target at mid-plot, away from the markers.
         for (const dx of [0, 1, -1, 2, -2]) {
           const px = Math.round(x) + dx;
-          if (mode.touch) await page.touchscreen.tap(px, y);
-          else await page.mouse.move(px, y);
-          // Chart.js handles pointer events on the next animation frame; read the tooltip after it.
-          await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-          await expect(page.locator('#tt'), `tooltip after ${mode.touch ? 'tap' : 'mouse move'} at ${px},${Math.round(y)}`).toBeVisible();
-          const text = await page.locator('#tt').innerText();
-          const markerPx = Math.abs((await pixelOf(page, tOfTitle(parseTip(text).title))).x - px);
-          const T = judge(data, text, await dayAt(page, px - 1), await dayAt(page, px + 1), markerPx);
-          if ((reached = T === tAt(d))) break;
+          const text = await pointAt(page, px, y, mode.touch);
+          const markerPx = await markerDistance(page, tOfTitle(parseTip(text).title), px, y);
+          judge(data, text, await dayAt(page, px - 1), await dayAt(page, px + 1), markerPx);
         }
-        if (onMarker) expect(reached, `the tooltip lands on the ${d} marker`).toBe(true);
+        // Pointing at a marker lands on its date exactly, with its row.
+        const e = data.extremes.find((x) => x.date === d);
+        if (e) {
+          const at = await pointOf(page, tAt(d), e.price);
+          const text = await pointAt(page, Math.round(at.x), Math.round(at.y), mode.touch);
+          const T = judge(data, text, tAt(d), tAt(d), await markerDistance(page, tAt(d), Math.round(at.x), Math.round(at.y)));
+          expect(T, `the tooltip lands on the ${d} marker`).toBe(tAt(d));
+        }
       });
     }
   });
@@ -96,19 +116,46 @@ test.describe('rule 1 (375 px, tap)', () => {
     await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
     await expect(page.locator('#tt')).toBeVisible();
   });
+
+  test('a dragging finger moves the tooltip with it', async ({ page }) => {
+    const data = await open(page, 375);
+    const { x: x0, y } = await pixelOf(page, tAt('2012-01-01'));
+    const { x: x1 } = await pixelOf(page, tAt('2016-12-08'));
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', x: number) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+    await touch('touchStart', Math.round(x0));
+    for (let i = 1; i <= 10; i++) await touch('touchMove', Math.round(x0 + ((x1 - x0) * i) / 10));
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    const px = Math.round(x1);
+    const text = await page.locator('#tt').innerText();
+    judge(data, text, await dayAt(page, px - 1), await dayAt(page, px + 1), await markerDistance(page, tOfTitle(parseTip(text).title), px, y));
+    await touch('touchEnd', px);
+  });
 });
 
-test('rule 1: past the last close the tooltip shows the cursor day, with no price', async ({ page }) => {
-  const data = await open(page);
-  const last = data.prices.at(-1)![0];
-  const { x, y } = await pixelOf(page, last);
-  // The first pixel past the snap radius of the provisional low, which sits on the last close.
-  await page.mouse.move(Math.round(x) + Math.ceil(SNAP_PX), y);
-  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-  const { title, rows } = parseTip(await page.locator('#tt').innerText());
-  expect(tOfTitle(title), title).toBeGreaterThan(last);
-  expect(rows.map((r) => r.label)).not.toContain('BTC price');
-});
+for (const width of [1280, 375]) {
+  test(`rule 1 (${width} px): every pixel from 2023 to the last close shows its own date`, async ({ page }) => {
+    const data = await open(page, width);
+    const { x: x0, y } = await pixelOf(page, tAt('2023-01-01'));
+    const { x: x1 } = await pixelOf(page, data.prices.at(-1)![0]);
+    for (let px = Math.round(x0); px <= Math.round(x1); px++) {
+      const text = await pointAt(page, px, y, false);
+      judge(data, text, await dayAt(page, px - 1), await dayAt(page, px + 1), await markerDistance(page, tOfTitle(parseTip(text).title), px, y));
+    }
+  });
+
+  test(`rule 1 (${width} px): just past the last close the tooltip shows the cursor day, with no price`, async ({ page }) => {
+    const data = await open(page, width);
+    const last = data.prices.at(-1)![0];
+    const { x, y } = await pixelOf(page, last);
+    // The first pixel a few days past the last close (an older version showed the last close's date there).
+    let px = Math.round(x) + 1;
+    while ((await dayAt(page, px)) < last + 3) px++;
+    const { title, rows } = parseTip(await pointAt(page, px, y, false));
+    expect(tOfTitle(title), title).toBeGreaterThan(last);
+    expect(rows.map((r) => r.label)).not.toContain('BTC price');
+  });
+}
 
 test('rule 2: x tick labels are years, each on 1 January, with clear space between (16 wide, 7 narrow, 5 tiny)', async ({ page }) => {
   for (const [width, count] of [[1280, 16], [992, 16], [991, 7], [375, 7], [360, 5], [320, 5]] as const) {

@@ -2,15 +2,16 @@
 import { expect, test, type Page } from '@playwright/test';
 import { formatPrice } from '../../src/lib/chart/format.ts';
 import { bands } from '../../src/modules/power-law/model/bands.ts';
-import { datasets, open, parseTip, pixelOf, tAt, tOfTitle } from './chart-page.ts';
+import { datasets, open, parseTip, pixelOf, pointOf, tAt, tOfTitle } from './chart-page.ts';
 
 const KEYS = ['nFair', 'AFair', 'topP', 'topC', 'botP', 'botC'] as const;
 const form = (page: Page) => page.getByRole('form', { name: 'Model settings' });
 const inputValues = (page: Page) => Promise.all(KEYS.map((k) => form(page).locator(`input[name=${k}]`).inputValue()));
 
-/** The tooltip on day `d`, hovering the pixels around it until the title is that day. */
+/** The tooltip on day `d`, pointing at that day's close and the pixels around it until the title is that day. */
 async function tooltipOn(page: Page, d: string) {
-  const { x, y } = await pixelOf(page, tAt(d));
+  const close = (await datasets(page)).find((s) => s.label === 'BTC price')!.data.find(([t]) => t === tAt(d))![1]!;
+  const { x, y } = await pointOf(page, tAt(d), close);
   const want = new Date(`${d}T00:00:00Z`).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
   for (const dx of [0, 1, -1, 2, -2]) {
     await page.mouse.move(Math.round(x) + dx, y);
@@ -124,13 +125,15 @@ test('uncertainty draws dotted p5 and p95 lines with no fill, adds ranges to the
   expect((await datasets(page)).filter((s) => / p(5|95)$/.test(s.label))).toEqual([]);
 });
 
-test('the arrow keys nudge each param by about 1%, at any scale', async ({ page }) => {
+test('the arrow keys nudge each param by 1% at any scale, and any typed value stays valid', async ({ page }) => {
   const data = await open(page);
   for (const k of KEYS) {
     const input = form(page).locator(`input[name=${k}]`);
     await input.press('ArrowUp');
-    const ratio = Number(await input.inputValue()) / data.params[k];
-    expect(ratio, k).toBeGreaterThan(1.0005);
-    expect(ratio, k).toBeLessThan(1.11);
+    expect(Number(await input.inputValue()) / data.params[k], k).toBeCloseTo(1.01, 12);
+    await input.press('ArrowDown');
+    expect(Number(await input.inputValue()) / data.params[k], k).toBeCloseTo(1.01 * 0.99, 12);
+    await input.fill('5');
+    expect(await input.evaluate((el: HTMLInputElement) => el.validity.valid), `${k} = 5 is valid`).toBe(true);
   }
 });
