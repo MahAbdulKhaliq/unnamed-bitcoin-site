@@ -118,3 +118,23 @@ export function startLive(opts: { lastDate: string; onUpdate: (s: LiveState) => 
     doc.removeEventListener('visibilitychange', onVisibility);
   };
 }
+
+/** [date, open, high, low, close, partial]: one Bitstamp day; `partial` while the day is still trading. */
+export type LiveCandle = [string, number, number, number, number, boolean];
+const BITSTAMP = 'https://www.bitstamp.net/api/v2/ohlc/btcusd/';
+const DAY_MS = 86_400_000;
+/** Bitstamp's daily candles after `lastDate` up to today's, which is still forming (at most 1000 days). */
+export const candlesUrl = (lastDate: string, now: number) =>
+  `${BITSTAMP}?step=86400&limit=${Math.min(1000, Math.max(1, Math.floor((now - Date.parse(`${lastDate}T00:00:00Z`)) / DAY_MS)))}`;
+
+/** Candles dated after `lastDate`, oldest first; a malformed one is dropped. */
+export function parseCandles(body: { data?: { ohlc?: Record<string, string>[] } }, lastDate: string, now: number): LiveCandle[] {
+  const out: LiveCandle[] = [];
+  for (const k of body.data?.ohlc ?? []) {
+    const start = Number(k.timestamp) * 1000;
+    const date = Number.isFinite(start) ? new Date(start).toISOString().slice(0, 10) : '';
+    const [o, h, l, c] = [k.open, k.high, k.low, k.close].map(positive);
+    if (date > lastDate && o && h && l && c && h >= Math.max(o, c, l) && l <= Math.min(o, c)) out.push([date, o, h, l, c, start + DAY_MS > now]);
+  }
+  return out.sort((a, b) => (a[0] < b[0] ? -1 : 1));
+}

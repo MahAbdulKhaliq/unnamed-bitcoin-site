@@ -9,6 +9,8 @@ export interface ViewState {
   anchor: Anchor;
   projection: ProjectionSource;
   uncertainty: boolean;
+  /** Bitstamp daily candles in place of the close line, where a day is wide enough to draw. */
+  candles: boolean;
 }
 
 export const PARAM_KEYS = ['nFair', 'AFair', 'topP', 'topC', 'botP', 'botC'] as const satisfies readonly (keyof Params)[];
@@ -25,7 +27,7 @@ function parseAnchor(s: string | null): Anchor | null {
 const sameAnchor = (a: Anchor, b: Anchor) => anchorText(a) === anchorText(b);
 
 export const sameView = (a: ViewState, b: ViewState): boolean =>
-  PARAM_KEYS.every((k) => a.params[k] === b.params[k]) && sameAnchor(a.anchor, b.anchor) && a.projection === b.projection && a.uncertainty === b.uncertainty;
+  PARAM_KEYS.every((k) => a.params[k] === b.params[k]) && sameAnchor(a.anchor, b.anchor) && a.projection === b.projection && a.uncertainty === b.uncertainty && a.candles === b.candles;
 
 /**
  * The query string for a view, holding only what differs from the default view. Params are written with
@@ -37,6 +39,7 @@ export function encodeView(v: ViewState, defaults: ViewState): string {
   if (!sameAnchor(v.anchor, defaults.anchor)) q.set('anchor', anchorText(v.anchor));
   if (v.projection !== defaults.projection) q.set('projection', v.projection);
   if (v.uncertainty !== defaults.uncertainty) q.set('u', v.uncertainty ? '1' : '0');
+  if (v.candles !== defaults.candles) q.set('c', v.candles ? '1' : '0');
   return q.toString();
 }
 
@@ -49,11 +52,12 @@ export function decodeView(query: string, defaults: ViewState): ViewState {
     return Number.isFinite(x) ? x : defaults.params[k];
   };
   const projection = q.get('projection');
-  const u = q.get('u');
+  const flag = (k: string, d: boolean) => (q.get(k) === '1' ? true : q.get(k) === '0' ? false : d);
   return {
     params: Object.fromEntries(PARAM_KEYS.map((k) => [k, num(k)])) as unknown as Params,
     anchor: parseAnchor(q.get('anchor')) ?? defaults.anchor,
     projection: projection === 'measured' || projection === 'prototype' ? projection : defaults.projection,
-    uncertainty: u === '1' ? true : u === '0' ? false : defaults.uncertainty,
+    uncertainty: flag('u', defaults.uncertainty),
+    candles: flag('c', defaults.candles),
   };
 }

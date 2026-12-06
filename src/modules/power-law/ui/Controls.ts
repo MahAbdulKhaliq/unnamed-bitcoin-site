@@ -1,4 +1,4 @@
-// The settings form: six params, the anchor, presets, reset and the uncertainty toggle, kept in the URL.
+// The settings form: six params, the anchor, presets, reset and the display toggles (uncertainty, candles), kept in the URL.
 import { fit } from '../model/fit.ts';
 import { checkInvariants } from '../model/invariants.ts';
 import type { Extreme } from '../model/types.ts';
@@ -20,10 +20,12 @@ export function mountControls({ form, warnings, uncertaintyNote, presets, extrem
   const preset = field<HTMLSelectElement>('preset');
   const anchor = field<HTMLSelectElement>('anchor');
   const uncertainty = field<HTMLInputElement>('uncertainty');
+  const candles = field<HTMLInputElement>('candles');
   let view = decodeView(location.search, presets.latest);
 
-  const presetOf = (v: ViewState) =>
-    (['latest', 'prototype'] as const).find((k) => sameView({ ...v, uncertainty: false }, { ...presets[k], uncertainty: false })) ?? 'custom';
+  /** The display toggles are not part of a preset: picking one keeps them, and they never make a view "custom". */
+  const display = (v: ViewState) => ({ uncertainty: v.uncertainty, candles: v.candles });
+  const presetOf = (v: ViewState) => (['latest', 'prototype'] as const).find((k) => sameView(v, { ...presets[k], ...display(v) })) ?? 'custom';
 
   /** Shows `v` everywhere except the input being typed into, writes the URL, and redraws. */
   function show(v: ViewState, typing?: HTMLInputElement) {
@@ -35,6 +37,7 @@ export function mountControls({ form, warnings, uncertaintyNote, presets, extrem
     anchor.value = anchorText(v.anchor);
     preset.value = presetOf(v);
     uncertainty.checked = v.uncertainty;
+    candles.checked = v.candles;
     uncertaintyNote.hidden = !v.uncertainty;
     const problems = checkInvariants(v.params, extremes);
     warnings.replaceChildren(...problems.map((p) => Object.assign(document.createElement('li'), { textContent: p.message })));
@@ -67,9 +70,10 @@ export function mountControls({ form, warnings, uncertaintyNote, presets, extrem
     show({ ...view, anchor: a, params: { ...view.params, botC: fit(extremes, { anchor: a }).botC } });
   });
   preset.addEventListener('change', () => {
-    if (preset.value === 'latest' || preset.value === 'prototype') show({ ...presets[preset.value], uncertainty: view.uncertainty });
+    if (preset.value === 'latest' || preset.value === 'prototype') show({ ...presets[preset.value], ...display(view) });
   });
   uncertainty.addEventListener('change', () => show({ ...view, uncertainty: uncertainty.checked }));
+  candles.addEventListener('change', () => show({ ...view, candles: candles.checked }));
   field<HTMLButtonElement>('reset').addEventListener('click', () => show(presets.latest));
 
   show(view);

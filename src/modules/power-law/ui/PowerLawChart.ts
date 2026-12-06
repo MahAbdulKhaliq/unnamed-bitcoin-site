@@ -30,7 +30,19 @@ export interface PowerLawChartData {
 }
 
 /** What the viewer controls. */
-export type ChartView = Pick<ViewState, 'params' | 'projection' | 'uncertainty'>;
+export type ChartView = Pick<ViewState, 'params' | 'projection' | 'uncertainty' | 'candles'>;
+
+/** One Bitstamp day at t; `partial` while the day is still trading. */
+export interface ChartCandle {
+  t: number;
+  o: number;
+  h: number;
+  l: number;
+  c: number;
+  partial: boolean;
+}
+/** Candles are drawn only when a day is at least this wide in pixels; wider views keep the close line. */
+export const CANDLE_MIN_PX = 3;
 
 const ZONE_COLOR: Record<Zone, string> = { early: COLORS.price, between: COLORS.price, above: COLORS.top, below: COLORS.bottom };
 const LINES = [
@@ -106,7 +118,13 @@ const RANGES = [
   { label: 'Bottom range, latest fit (p5–p95)', name: 'Bottom line', color: COLORS.bottom, key: 'bottom' },
 ] as const;
 
-export function createPowerLawChart(container: HTMLElement, tip: HTMLElement, data: PowerLawChartData, initial: ChartView, opts: { onZoom?: (zoomed: boolean) => void } = {}) {
+export function createPowerLawChart(
+  container: HTMLElement,
+  tip: HTMLElement,
+  data: PowerLawChartData,
+  initial: ChartView,
+  opts: { onZoom?: (zoomed: boolean) => void; onCandles?: (shown: boolean) => void } = {},
+) {
   let theme = readTheme();
   const firstFit = Math.min(...data.extremes.filter((e) => e.status !== 'excluded').map((e) => tOf(e.date)));
   /** The committed closes plus any fetched live after them. The fit, and so the dashes, still end at the committed data. */
@@ -123,12 +141,30 @@ export function createPowerLawChart(container: HTMLElement, tip: HTMLElement, da
   /** The zoomed view, or null for the default one (the whole axis, price fitted by Chart.js). */
   let range: Range | null = null;
   const xSpan = () => range?.x ?? FULL_X;
+  /** Bitstamp candles by t, once loaded, and whether they are drawn now (switched on and wide enough). */
+  let candles = new Map<number, ChartCandle>();
+  let candlesOn = false;
+  /** The first and last candle days. */
+  let candleSpan: Span = [Infinity, -Infinity];
+  /** The pixel width of the narrowest visible candle day: the last one, since days narrow to the right on a log axis. */
+  const dayPx = () => {
+    const [a, b] = xSpan();
+    const last = Math.min(b, candleSpan[1] + 0.5);
+    const { left, right } = chart.chartArea;
+    return ((right - left) * Math.log(last / (last - 1))) / Math.log(b / a);
+  };
+  const wantCandles = () => view.candles && candles.size > 0 && dayPx() >= CANDLE_MIN_PX;
+  const zoneColorAt = (t: number) => {
+    const i = Math.round(t - priceT[0]!);
+    return priceT[i] === t ? ZONE_COLOR[s.zones[i]!] : COLORS.price;
+  };
 
   /** A price span that shows everything drawn inside a time span, with a little room above and below. */
   const fitY = ([a, b]: Span): Span => {
     const ys: number[] = [];
     for (const [t, y] of all.prices) if (t >= a && t <= b) ys.push(y);
     if (live && live.t >= a && live.t <= b) ys.push(live.price);
+    if (candlesOn) for (const k of candles.values()) if (k.t >= a && k.t <= b) ys.push(k.h, k.l);
     for (const l of LINES) ys.push(s.line[l.key](a), s.line[l.key](b));
     for (const m of s.markers) for (const pt of m.pts) if (pt.t >= a && pt.t <= b) ys.push(pt.price);
     const [lo, hi] = [Math.min(...ys), Math.max(...ys)];
@@ -143,7 +179,8 @@ export function createPowerLawChart(container: HTMLElement, tip: HTMLElement, da
       borderWidth: 1.3,
       pointRadius: 0,
       borderColor: COLORS.price,
-      segment: { borderColor: (c) => ZONE_COLOR[s.zones[c.p1DataIndex]!] },
+      // Where candles are drawn they stand in for the line.
+      segment: { borderColor: (c) => (candlesOn && (c.p0.parsed.x ?? 0) >= candleSpan[0] ? 'rgba(0,0,0,0)' : ZONE_COLOR[s.zones[c.p1DataIndex]!]) },
     },
     // The live price: a hollow point, linked to the last close by a dotted line (it is not a close yet).
     ...(live
@@ -217,6 +254,12 @@ export function createPowerLawChart(container: HTMLElement, tip: HTMLElement, da
     const rows: [string, string, number][] = [];
     if (i >= 0) rows.push(['BTC price', ZONE_COLOR[s.zones[i]!], all.prices[i]![1]]);
     if (live && Math.floor(live.t) === t) rows.push(['Live price', COLORS.price, live.price]);
+    const k = candlesOn ? candles.get(t) : undefined;
+    if (k) {
+      const sofar = k.partial ? ' (so far)' : '';
+      const color = zoneColorAt(t);
+      rows.push(['Bitstamp open', color, k.o], [`Bitstamp high${sofar}`, color, k.h], [`Bitstamp low${sofar}`, color, k.l], [`Bitstamp close${sofar}`, color, k.c]);
+    }
     for (const l of LINES) rows.push([l.label, l.color, s.line[l.key](t)]);
     for (const m of s.markers) for (const pt of m.pts) if (Math.round(pt.t) === Math.round(t)) rows.push([m.label, m.color, pt.price]);
     const row = (label: string, color: string, value: string) => `<div class="tt-row"><i style="background:${color}"></i>${label}: <b>${value}</b></div>`;
@@ -226,6 +269,47 @@ export function createPowerLawChart(container: HTMLElement, tip: HTMLElement, da
       if (range) body += row(r.label, r.color, `${formatPrice(range[0])}–${formatPrice(range[1])}`);
     }
     return `<div class="tt-title">${formatDate(t)}</div>${body}`;
+  };
+
+  // Daily candles under the lines and markers: a wick from high to low, a body from open to close, in the day's zone
+  // colour. An up day is hollow, a down day filled; the day still trading has a dashed outline.
+  const candlePlugin: Plugin<'line'> = {
+    id: 'powerLawCandles',
+    beforeDatasetsDraw(chart) {
+      if (!candlesOn) return;
+      const { ctx } = chart;
+      const x = chart.scales.x!;
+      const y = chart.scales.y!;
+      const { left, top, right, bottom } = chart.chartArea;
+      const [a, b] = [x.min - 1, x.max + 1];
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(left, top, right - left, bottom - top);
+      ctx.clip();
+      ctx.lineWidth = 1;
+      for (const k of candles.values()) {
+        if (k.t < a || k.t > b) continue;
+        const px = Math.round(x.getPixelForValue(k.t)) + 0.5;
+        const w = Math.max(1, Math.floor((x.getPixelForValue(k.t + 0.5) - x.getPixelForValue(k.t - 0.5)) * 0.7));
+        const [yo, yc, yh, yl] = [k.o, k.c, k.h, k.l].map((v) => y.getPixelForValue(v)) as [number, number, number, number];
+        const [bodyTop, bodyBottom] = [Math.min(yo, yc), Math.max(yo, yc)];
+        const color = zoneColorAt(k.t);
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.setLineDash(k.partial ? [2, 2] : []);
+        ctx.beginPath();
+        ctx.moveTo(px, yh);
+        ctx.lineTo(px, bodyTop);
+        ctx.moveTo(px, bodyBottom);
+        ctx.lineTo(px, yl);
+        ctx.stroke();
+        const bx = Math.round(px - w / 2) + 0.5;
+        const h = Math.max(1, bodyBottom - bodyTop);
+        if (k.c < k.o) ctx.fillRect(bx - 0.5, bodyTop, w, h);
+        else ctx.strokeRect(bx, bodyTop, w - 1, h);
+      }
+      ctx.restore();
+    },
   };
 
   // Range whiskers for projections, and small labels on the markers. Lines and text only: no shaded areas.
@@ -307,6 +391,8 @@ export function createPowerLawChart(container: HTMLElement, tip: HTMLElement, da
       // touchmove keeps a dragging finger moving the tooltip: the browser cancels the pointer once the page pans.
       events: ['pointermove', 'pointerdown', 'pointerleave', 'touchmove'],
       plugins: { legend: { display: false }, tooltip: { enabled: false } },
+      // A resize changes a day's width: candles may now fit, or no longer.
+      onResize: () => setTimeout(() => wantCandles() !== candlesOn && refresh()),
       scales: {
         x: {
           ...axis,
@@ -329,6 +415,7 @@ export function createPowerLawChart(container: HTMLElement, tip: HTMLElement, da
     },
     plugins: [
       dateTooltip({ container, tip, crosshairColor: () => theme.muted, html: tooltipHtml }),
+      candlePlugin,
       annotations,
       zoomInput({ zoom: (r) => setRange(r), reset: () => setRange(null), boxColor: () => theme.text2 }),
     ],
@@ -345,13 +432,20 @@ export function createPowerLawChart(container: HTMLElement, tip: HTMLElement, da
       delete sy.max;
     }
   };
+  /** Rebuilds the datasets for the current state and redraws. */
+  function refresh() {
+    const was = candlesOn;
+    candlesOn = wantCandles();
+    chart.data.datasets = datasets();
+    applyRange();
+    chart.update('none');
+    if (was !== candlesOn || view.candles) opts.onCandles?.(candlesOn);
+  }
   /** Shows a range; the whole time axis with a fitted price axis is the default view. */
   function setRange(next: Range | null) {
     const wasZoomed = range !== null;
     range = next && !(isFull(next.x, X_LIMITS) && next.y === null) ? next : null;
-    chart.data.datasets = datasets();
-    applyRange();
-    chart.update('none');
+    refresh();
     if (wasZoomed !== (range !== null)) opts.onZoom?.(range !== null);
   }
 
@@ -373,9 +467,7 @@ export function createPowerLawChart(container: HTMLElement, tip: HTMLElement, da
     update(next: ChartView) {
       view = next;
       s = scene(all, view);
-      chart.data.datasets = datasets();
-      applyRange();
-      chart.update('none');
+      refresh();
     },
     /** The visible spans, as drawn. */
     range: (): { x: Span; y: Span } => ({ x: [chart.scales.x!.min, chart.scales.x!.max], y: [chart.scales.y!.min, chart.scales.y!.max] }),
@@ -391,10 +483,16 @@ export function createPowerLawChart(container: HTMLElement, tip: HTMLElement, da
       priceT = all.prices.map((x) => x[0]);
       live = rate && rate.t > priceT.at(-1)! ? rate : null;
       s = scene(all, view);
-      chart.data.datasets = datasets();
-      applyRange();
-      chart.update('none');
+      refresh();
     },
+    /** Bitstamp's daily candles: the committed file plus any fetched live. Drawn while switched on and wide enough. */
+    setCandles(rows: ChartCandle[]) {
+      candles = new Map(rows.map((k) => [k.t, k]));
+      candleSpan = rows.length ? [Math.min(...rows.map((k) => k.t)), Math.max(...rows.map((k) => k.t))] : [Infinity, -Infinity];
+      refresh();
+    },
+    /** Whether candles are drawn now. */
+    candlesShown: () => candlesOn,
     zoomed: () => range !== null,
     /** The marker labels drawn last, in canvas pixels, for checks. */
     labels: () => placed,

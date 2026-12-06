@@ -37,6 +37,7 @@ export type Handle = {
   setRange(r: { x: [number, number]; y: [number, number] | null } | null): void;
   resetZoom(): void;
   zoomed(): boolean;
+  candlesShown(): boolean;
 };
 
 /** Opens a power-law URL and waits for the chart; `params` is the latest fit, `prototype` the preset's. */

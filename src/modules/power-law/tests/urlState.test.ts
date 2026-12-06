@@ -3,7 +3,7 @@ import type { Params } from '../model/types.ts';
 import { decodeView, encodeView, sameView, type ViewState } from '../ui/urlState.ts';
 
 const params: Params = { nFair: 4.50134422969203, AFair: 7.174459311325224e-13, topP: 0.6564177390911788, topC: 137.4129258462951, botP: 0.4720332372096204, botC: 61.46273552497792 };
-const latest: ViewState = { params, anchor: 'latest', projection: 'measured', uncertainty: false };
+const latest: ViewState = { params, anchor: 'latest', projection: 'measured', uncertainty: false, candles: false };
 
 test('the default view has an empty query', () => {
   expect(encodeView(latest, latest)).toBe('');
@@ -11,9 +11,10 @@ test('the default view has an empty query', () => {
 });
 
 test('a changed view round-trips exactly, to the last bit of every param', () => {
-  const v: ViewState = { params: { ...params, topC: 0.1 + 0.2, AFair: 1.2345678901234567e-13 }, anchor: { blend: 0.5 }, projection: 'prototype', uncertainty: true };
+  const v: ViewState = { params: { ...params, topC: 0.1 + 0.2, AFair: 1.2345678901234567e-13 }, anchor: { blend: 0.5 }, projection: 'prototype', uncertainty: true, candles: true };
   const q = encodeView(v, latest);
   expect(q).toContain('topC=0.30000000000000004');
+  expect(q).toContain('c=1');
   const back = decodeView(q, latest);
   expect(back).toEqual(v);
   expect(sameView(back, v)).toBe(true);
@@ -27,18 +28,20 @@ test('each offered anchor round-trips, and no other anchor is read from a link',
 });
 
 test('bad or missing values fall back to the latest fit, one field at a time', () => {
-  const v = decodeView('nFair=abc&topC=-5&anchor=blend:7&projection=nope&u=2&botP=Infinity', latest);
+  const v = decodeView('nFair=abc&topC=-5&anchor=blend:7&projection=nope&u=2&c=yes&botP=Infinity', latest);
   expect(v.params.nFair).toBe(params.nFair);
   expect(v.params.topC).toBe(-5); // a crossing value is allowed through: the page warns, it never clamps
   expect(v.params.botP).toBe(params.botP);
   expect(v.anchor).toBe('latest');
   expect(v.projection).toBe('measured');
   expect(v.uncertainty).toBe(false);
+  expect(v.candles).toBe(false);
 });
 
 test('sameView compares every field', () => {
   expect(sameView(latest, { ...latest })).toBe(true);
   expect(sameView(latest, { ...latest, uncertainty: true })).toBe(false);
+  expect(sameView(latest, { ...latest, candles: true })).toBe(false);
   expect(sameView(latest, { ...latest, anchor: 'ls' })).toBe(false);
   expect(sameView(latest, { ...latest, params: { ...params, botC: params.botC * (1 + 1e-15) } })).toBe(false);
 });

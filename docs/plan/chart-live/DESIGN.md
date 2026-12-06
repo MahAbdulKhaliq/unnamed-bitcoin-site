@@ -98,6 +98,13 @@ Written in our own code, with no plugin. Our range drives the scales and ticks d
   - Candles draw only when each is at least 3 px wide. Wider ranges keep the line, with the hint "Zoom in to see candles". At the default full view nothing changes, so the probes and rules hold.
 - **Tooltip:** shows Bitstamp O/H/L/C beside the Coin Metrics close.
 - **Key:** gains a candle entry. Credit for Bitstamp is already in the source list.
+- *(Changed while building, 2026-12-06:)*
+  - **The key's candle entry shows only while candles are on.**
+  - **A hint line under the chart:** "Loading candles…", then "Zoom in to see candles: each day needs at least 3 px." It is hidden while candles are drawn. If the file can't be fetched, it says candles are unavailable and the close line stays.
+  - **The 3 px test is measured at the last visible day**, since days narrow to the right on a log axis. Where candles are drawn, the close line is hidden; before the first candle (2011-08-18) it stays.
+  - **Tooltip rows:** "Bitstamp open", "Bitstamp high", "Bitstamp low" and "Bitstamp close". The day still trading adds " (so far)" to the last three and is drawn with a dashed outline.
+  - **Live candles:** Bitstamp's days after the committed file are fetched when candles are switched on and again with each live check.
+  - **Presets:** the candle and uncertainty toggles are display settings. A preset keeps them, and they never make the view "custom".
 
 ### L6 Finish
 - Screenshots of the power-law page at 1280 and 375 px, in light and dark, zoomed and not, with candles on and off.

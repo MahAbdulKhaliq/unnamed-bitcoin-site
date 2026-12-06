@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { checkLive, closesUrl, parseCloses, parseRate, RATE_URL, statusText, tAtMs, utcTime, type LiveState } from '../ui/live.ts';
+import { candlesUrl, checkLive, closesUrl, parseCandles, parseCloses, parseRate, RATE_URL, statusText, tAtMs, utcTime, type LiveState } from '../ui/live.ts';
 import { parseUtcDate, tOf } from '../../../lib/time.ts';
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
@@ -77,5 +77,20 @@ describe('status line', () => {
   test('times are UTC and the live point sits at a fractional day', () => {
     expect(utcTime(Date.parse('2026-01-02T03:04:00Z'))).toBe('Jan 2, 03:04 UTC');
     expect(tAtMs(Date.parse('2026-12-06T12:00:00Z'))).toBeCloseTo(tOf(parseUtcDate('2026-12-06')) + 0.5, 9);
+  });
+});
+
+describe('Bitstamp candles', () => {
+  const k = (day: string, o: string, h: string, l: string, c: string) => ({ timestamp: String(Date.parse(`${day}T00:00:00Z`) / 1000), open: o, high: h, low: l, close: c, volume: '1' });
+  test('asks for the days after the committed file, today included', () => {
+    expect(candlesUrl('2026-12-05', at)).toContain('limit=1');
+    expect(candlesUrl('2026-12-01', at)).toContain('limit=5');
+    expect(candlesUrl('2020-01-01', at)).toContain('limit=1000');
+  });
+  test('keeps days after the file, marks the one still trading, and drops impossible candles', () => {
+    const body = { data: { ohlc: [k('2026-12-06', '43025', '46500', '42900', '46200'), k('2026-12-05', '1', '1', '1', '1'), k('2026-12-07', '46200', '46000', '45000', '45500'), k('2026-12-04', 'x', '1', '1', '1')] } };
+    expect(parseCandles(body, '2026-12-05', at)).toEqual([['2026-12-06', 43025, 46500, 42900, 46200, true]]);
+    expect(parseCandles(body, '2026-12-05', Date.parse('2026-12-07T00:00:01Z'))[0]![5]).toBe(false);
+    expect(parseCandles({}, '2026-12-05', at)).toEqual([]);
   });
 });

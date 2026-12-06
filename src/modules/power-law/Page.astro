@@ -28,7 +28,7 @@ const past = halvings.past.map((h) => parseUtcDate(h.date));
 const { extremes, params: latestParams } = latestFit(prices, past, asOf);
 const fixed = (days: number) => ({ min: days, mean: days, max: days });
 
-const latest: ViewState = { params: latestParams, anchor: 'latest', projection: 'measured', uncertainty: false };
+const latest: ViewState = { params: latestParams, anchor: 'latest', projection: 'measured', uncertainty: false, candles: false };
 const data: PowerLawChartData & { presets: { latest: ViewState; prototype: ViewState } } = {
   prices: prices.map(([d, close]) => [tOf(parseUtcDate(d)), close]),
   halvings: past.map(tOf),
@@ -45,7 +45,7 @@ const data: PowerLawChartData & { presets: { latest: ViewState; prototype: ViewS
     },
   },
   bootstrap: bootstrap.points,
-  presets: { latest, prototype: { params: prototype.params as Params, anchor: 'latest', projection: 'prototype', uncertainty: false } },
+  presets: { latest, prototype: { params: prototype.params as Params, anchor: 'latest', projection: 'prototype', uncertainty: false, candles: false } },
 };
 const low = extremes.find((e) => e.status === 'provisional' && e.kind === 'bottom');
 const money = (p: number) => `$${Math.round(p).toLocaleString('en-US')}`;
@@ -66,6 +66,7 @@ const legend = [
     { kind: 'line', color: COLORS.price, text: 'Between the lines (and before 2013)' },
     { kind: 'line', color: COLORS.bottom, text: 'Close below the bottom line' },
     { kind: 'live', color: COLORS.price, text: 'Live price since the last close (dotted, hollow point)' },
+    { kind: 'candle', color: COLORS.price, text: 'Bitstamp daily candle: wick high to low, body open to close; hollow up, filled down', id: 'key-candle' },
   ] },
   { group: 'Lines', items: [
     { kind: 'line', color: COLORS.top, text: 'Top' },
@@ -93,6 +94,8 @@ const legend = [
     .chip.dash::after { border-top-style:dashed; }
     .chip.dot::after, .chip.ring::after { content:""; position:absolute; left:3px; top:0; width:10px; height:10px; border-radius:50%; border:2px solid currentColor; box-sizing:border-box; }
     .chip.dot::after { background:currentColor; }
+    .chip.candle::before { content:""; position:absolute; left:7px; top:-2px; height:14px; border-left:1px solid currentColor; }
+    .chip.candle::after { content:""; position:absolute; left:4px; top:2px; width:7px; height:6px; border:1px solid currentColor; background:var(--bg); }
     .chip.live { width:22px; }
     .chip.live::before { content:""; position:absolute; left:0; right:9px; top:4px; border-top:2px dotted currentColor; }
     .chip.live::after { content:""; position:absolute; right:0; top:0; width:10px; height:10px; border-radius:50%; border:2px solid currentColor; box-sizing:border-box; }
@@ -119,6 +122,7 @@ const legend = [
     .controls button:hover { border-color:var(--muted); }
     .zoom-bar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:var(--sp-1) var(--sp-3); margin:var(--sp-2) 0 0; min-height:28px; color:var(--muted); font-size:var(--fs-xs); }
     .zoom-bar p { margin:0; }
+    .candle-hint { color:var(--text); }
     .live-status { color:var(--text2); font-size:var(--fs-s); max-width:var(--measure); }
     .zoom-bar .touch { display:none; }
     @media (hover:none) { .zoom-bar .mouse { display:none; } .zoom-bar .touch { display:inline; } }
@@ -134,6 +138,7 @@ const legend = [
   <div class="zoom-bar">
     <div>
     <p class="live-status" id="live-status" aria-live="polite" data-last-date={asOf} data-fetched-at={fetchedAt}>{statusText(null, { lastDate: asOf, fetchedAt })}</p>
+    <p class="candle-hint" id="candle-hint" aria-live="polite" hidden></p>
     <p id="zoom-hint"><span class="mouse">Drag a box to zoom, Ctrl + scroll to zoom at the cursor, middle-drag to pan, double-click to reset.</span><span class="touch">Pinch with two fingers to zoom and pan.</span></p>
     </div>
     <button type="button" id="zoom-reset" hidden>Reset zoom</button>
@@ -142,7 +147,7 @@ const legend = [
     {legend.map((g) => (
       <div>
         <h2>{g.group}</h2>
-        <ul>{g.items.map((i) => <li><span class={`chip ${i.kind}`} style={`color:${i.color}`} aria-hidden="true"></span>{i.text}</li>)}</ul>
+        <ul>{g.items.map((i) => <li id={'id' in i ? i.id : undefined} hidden={'id' in i}><span class={`chip ${i.kind}`} style={`color:${i.color}`} aria-hidden="true"></span>{i.text}</li>)}</ul>
       </div>
     ))}
   </div>
@@ -169,6 +174,7 @@ const legend = [
         </select>
       </label>
       <label class="check"><input type="checkbox" name="uncertainty" /> Show uncertainty (p5–p95)</label>
+      <label class="check"><input type="checkbox" name="candles" /> Candles (Bitstamp OHLC)</label>
       <button type="button" name="reset">Reset</button>
     </div>
     <div class="params">
@@ -181,12 +187,57 @@ const legend = [
     import { mountControls } from './ui/Controls.ts';
     import { createPowerLawChart, type PowerLawChart, type PowerLawChartData } from './ui/PowerLawChart.ts';
     import type { ViewState } from './ui/urlState.ts';
-    import { startLive, statusText, tAtMs } from './ui/live.ts';
+    import { candlesUrl, parseCandles, startLive, statusText, tAtMs } from './ui/live.ts';
+    import type { ChartCandle } from './ui/PowerLawChart.ts';
     import { parseUtcDate, tOf } from '../../lib/time.ts';
     const data = JSON.parse(document.getElementById('pl-data')!.textContent!) as PowerLawChartData & { presets: { latest: ViewState; prototype: ViewState } };
     let chart: PowerLawChart | undefined;
     const zoomReset = document.getElementById('zoom-reset') as HTMLButtonElement;
     zoomReset.addEventListener('click', () => chart?.resetZoom());
+
+    // Candles: the committed Bitstamp file, fetched the first time they are switched on, plus Bitstamp's newer days
+    // (today's still forming), fetched again with each live check.
+    const candleHint = document.getElementById('candle-hint')!;
+    const candleKey = document.getElementById('key-candle')!;
+    let candlesWanted = false;
+    let candleState: 'idle' | 'loading' | 'ready' | 'error' = 'idle';
+    let candlesShown = false;
+    let candleFile: Promise<{ lastDate: string; rows: ChartCandle[] }> | undefined;
+    const candleAt = (d: string, o: number, h: number, l: number, c: number, partial = false): ChartCandle => ({ t: tOf(parseUtcDate(d)), o, h, l, c, partial });
+    const showCandleHint = () => {
+      candleKey.hidden = !candlesWanted;
+      const text = !candlesWanted || candlesShown ? '' : candleState === 'error' ? 'Candles are unavailable right now; showing daily closes.' : candleState === 'ready' ? 'Zoom in to see candles: each day needs at least 3 px.' : 'Loading candles…';
+      candleHint.textContent = text;
+      candleHint.hidden = text === '';
+    };
+    async function loadCandles() {
+      if (candleState === 'idle' || candleState === 'error') candleState = 'loading';
+      showCandleHint();
+      candleFile ??= fetch('/data/btc-ohlc.json')
+        .then((r) => (r.ok ? (r.json() as Promise<{ rows: [string, number, number, number, number][] }>) : Promise.reject(new Error(`HTTP ${r.status}`))))
+        .then(({ rows }) => ({ lastDate: rows.at(-1)![0], rows: rows.map((r) => candleAt(...r)) }));
+      try {
+        const file = await candleFile;
+        let newer: ChartCandle[] = [];
+        try {
+          const now = Date.now();
+          const res = await fetch(candlesUrl(file.lastDate, now));
+          if (res.ok) newer = parseCandles(await res.json(), file.lastDate, now).map((k) => candleAt(...k));
+        } catch {
+          // Bitstamp unreachable: the committed candles still show.
+        }
+        candleState = 'ready';
+        chart?.setCandles([...file.rows, ...newer]);
+      } catch {
+        candleFile = undefined;
+        candleState = 'error';
+      }
+      showCandleHint();
+    }
+    const onCandles = (shown: boolean) => {
+      candlesShown = shown;
+      showCandleHint();
+    };
     mountControls({
       form: document.getElementById('controls') as HTMLFormElement,
       warnings: document.getElementById('warnings')!,
@@ -195,7 +246,10 @@ const legend = [
       extremes: data.extremes,
       onChange: (v) => {
         if (chart) chart.update(v);
-        else chart = createPowerLawChart(document.getElementById('chart')!, document.getElementById('tt')!, data, v, { onZoom: (zoomed) => (zoomReset.hidden = !zoomed) });
+        else chart = createPowerLawChart(document.getElementById('chart')!, document.getElementById('tt')!, data, v, { onZoom: (zoomed) => (zoomReset.hidden = !zoomed), onCandles });
+        candlesWanted = v.candles;
+        if (candlesWanted && candleState !== 'ready' && candleState !== 'loading') void loadCandles();
+        showCandleHint();
       },
     });
     // Newer closes and the live price, straight from Coin Metrics: no redeploy needed.
@@ -206,6 +260,7 @@ const legend = [
       onUpdate: (st) => {
         status.textContent = statusText(st, site);
         chart?.setLive(st.closes.map(([d, v]): [number, number] => [tOf(parseUtcDate(d)), v]), st.rate && { t: tAtMs(st.rate.at), price: st.rate.price });
+        if (candlesWanted && candleState === 'ready') void loadCandles();
       },
     });
     // A handle for the browser checks in tests/e2e and the verify skill.
