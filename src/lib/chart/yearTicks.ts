@@ -21,12 +21,18 @@ export const yearTicks = (chartWidth: number): number[] => (chartWidth < TINY_BR
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-/** A tick's label: the year on 1 January, the month on the 1st, otherwise the day of the month. */
-export function tickLabel(t: number): string {
+/**
+ * A tick's label, given the tick before it (none for the first): the year on 1 January; the month on the 1st, with
+ * the year on the first tick; otherwise the day, with the month when it changes and the year on the first tick.
+ * So every zoomed axis says which year and month it shows: "Mar 2024 May Aug Nov 2025", "Nov 23, 2026 25 27 Dec 3".
+ */
+export function tickLabel(t: number, prev?: number): string {
   const d = dateOf(Math.round(t));
-  if (d.endsWith('-01-01')) return d.slice(0, 4);
-  if (d.endsWith('-01')) return MONTHS[Number(d.slice(5, 7)) - 1]!;
-  return String(Number(d.slice(8)));
+  const [year, month, day] = [d.slice(0, 4), MONTHS[Number(d.slice(5, 7)) - 1]!, String(Number(d.slice(8)))];
+  if (d.endsWith('-01-01')) return year;
+  if (d.endsWith('-01')) return prev === undefined ? `${month} ${year}` : month;
+  if (prev === undefined) return `${month} ${day}, ${year}`;
+  return dateOf(Math.round(prev)).slice(0, 7) === d.slice(0, 7) ? day : `${month} ${day}`;
 }
 
 /** Room the y-axis labels take from the chart's width, and the estimated width of one label character plus the gap. */
@@ -40,7 +46,7 @@ function thin(candidates: number[], min: number, max: number, plotWidth: number)
   const kept: number[] = [];
   let edge = -Infinity;
   for (const t of candidates) {
-    const half = (tickLabel(t).length * CHAR_PX) / 2;
+    const half = (tickLabel(t, kept.at(-1)).length * CHAR_PX) / 2;
     const x = px(t);
     if (x - half < 0 || x + half > plotWidth || x - half < edge + GAP_PX) continue;
     kept.push(t);

@@ -49,11 +49,13 @@ test('nearestIndex snaps to the closest sorted value in log distance', () => {
 describe('ticksFor', () => {
   const t = (d: string) => tOf(parseUtcDate(d));
   /** Label boxes on a log axis, using the same estimate the thinning uses, must never come within the gap. */
+  /** Labels as the chart draws them, each knowing the tick before it. */
+  const labels = (ts: number[]) => ts.map((v, i) => tickLabel(v, ts[i - 1]));
   const clear = (ts: number[], min: number, max: number, plot: number) => {
     const px = (v: number) => ((Math.log(v) - Math.log(min)) / (Math.log(max) - Math.log(min))) * plot;
     for (let i = 1; i < ts.length; i++) {
-      const a = px(ts[i - 1]!) + (tickLabel(ts[i - 1]!).length * 7) / 2;
-      const b = px(ts[i]!) - (tickLabel(ts[i]!).length * 7) / 2;
+      const a = px(ts[i - 1]!) + (tickLabel(ts[i - 1]!, ts[i - 2]).length * 7) / 2;
+      const b = px(ts[i]!) - (tickLabel(ts[i]!, ts[i - 1]).length * 7) / 2;
       expect(b - a).toBeGreaterThanOrEqual(12);
     }
   };
@@ -66,7 +68,7 @@ describe('ticksFor', () => {
   test('a multi-year zoom gives 1 January ticks inside the range, clear of each other', () => {
     const [min, max] = [t('2019-06-01'), t('2024-06-01')];
     const ts = ticksFor(min, max, 1200);
-    expect(ts.map(tickLabel)).toEqual(['2020', '2021', '2022', '2023', '2024']);
+    expect(labels(ts)).toEqual(['2020', '2021', '2022', '2023', '2024']);
     const narrow = ticksFor(min, max, 375);
     expect(narrow.length).toBeGreaterThanOrEqual(3);
     clear(narrow, min, max, 375 - 72);
@@ -76,8 +78,12 @@ describe('ticksFor', () => {
     const [min, max] = [t('2023-10-15'), t('2024-05-20')];
     const ts = ticksFor(min, max, 1200);
     expect(ts.map((v) => dateOf(v).slice(8))).toEqual(Array(ts.length).fill('01'));
-    expect(ts.map(tickLabel)).toContain('2024');
-    expect(ts.map(tickLabel)).toContain('Nov');
+    expect(labels(ts)).toContain('2024');
+    expect(labels(ts)).toContain('Dec');
+    expect(labels(ts)[0]).toMatch(/^[A-Z][a-z]{2} 2023$/);
+    // Two years on a phone: no 1 January in view still names the year on the first tick.
+    const phone = ticksFor(t('2025-01-10'), t('2026-12-20'), 375);
+    expect(labels(phone)[0]).toMatch(/ 2025$/);
     clear(ticksFor(min, max, 320), min, max, 320 - 72);
   });
 
@@ -85,7 +91,11 @@ describe('ticksFor', () => {
     const [min, max] = [t('2024-02-20'), t('2024-03-25')];
     const ts = ticksFor(min, max, 1200);
     expect(ts.length).toBeGreaterThanOrEqual(10);
-    expect(ts.map(tickLabel)).toContain('Mar');
+    expect(labels(ts)).toContain('Mar');
+    expect(labels(ts)[0]).toMatch(/^Feb \d+, 2024$/);
+    // A month change with the 1st thinned out still names the new month.
+    expect(tickLabel(t('2026-12-03'), t('2026-11-29'))).toBe('Dec 3');
+    expect(tickLabel(t('2026-11-25'), t('2026-11-23'))).toBe('25');
     for (const v of ts) expect(v).toBeGreaterThanOrEqual(min);
     clear(ticksFor(min, max, 320), min, max, 320 - 72);
   });

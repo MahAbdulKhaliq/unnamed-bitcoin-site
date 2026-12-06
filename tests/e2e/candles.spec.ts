@@ -86,3 +86,28 @@ test("the tooltip gives a day's Bitstamp open, high, low and close; today's cand
   expect(await rowsAt(day[0], day[4])).toMatchObject({ 'Bitstamp open': formatPrice(day[1]), 'Bitstamp high': formatPrice(day[2]), 'Bitstamp low': formatPrice(day[3]), 'Bitstamp close': formatPrice(day[4]) });
   expect(await rowsAt(nextDay, today[4])).toMatchObject({ 'Bitstamp open': formatPrice(today[1]), 'Bitstamp high (so far)': formatPrice(today[2]), 'Bitstamp low (so far)': formatPrice(today[3]), 'Bitstamp close (so far)': formatPrice(today[4]) });
 });
+
+test('with candles drawn, a live close that Bitstamp has no candle for is still drawn as a line', async ({ page }) => {
+  await page.route('https://community-api.coinmetrics.io/**', (route) =>
+    route.fulfill(corsJson(route.request().url().includes('PriceUSD') ? { data: [{ time: `${nextDay}T00:00:00.000000000Z`, PriceUSD: '30000' }] } : { data: [] })),
+  );
+  await open(page, 1280, '/power-law/?c=1');
+  await expect(page.locator('#candle-hint')).toHaveText(HINT);
+  await zoomTo(page, tAt(last[0]) - 42, tAt(last[0]) + 3);
+  expect(await shown(page)).toBe(true);
+  // Painted pixels in a short column halfway along the segment from the last candle day to the live close.
+  const painted = await hook(
+    page,
+    (h, [t0, p0, t1, p1]) => {
+      const k = h.chart.canvas.width / h.chart.canvas.getBoundingClientRect().width;
+      const x = (h.chart.scales.x!.getPixelForValue(t0!) + h.chart.scales.x!.getPixelForValue(t1!)) / 2;
+      const y = (h.chart.scales.y!.getPixelForValue(p0!) + h.chart.scales.y!.getPixelForValue(p1!)) / 2;
+      const px = h.chart.canvas.getContext('2d')!.getImageData(Math.round(x * k), Math.round((y - 4) * k), 1, Math.round(8 * k)).data;
+      let n = 0;
+      for (let i = 3; i < px.length; i += 4) if (px[i]! > 128) n++;
+      return n;
+    },
+    [tAt(last[0]), JSON.parse(readFileSync(new URL('../../data/prices/btc-usd.json', import.meta.url), 'utf8')).rows.at(-1)[1], tAt(nextDay), 30000],
+  );
+  expect(painted).toBeGreaterThan(0);
+});

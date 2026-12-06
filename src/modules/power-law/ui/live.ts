@@ -19,6 +19,8 @@ export interface LiveState {
   checkedAt: number;
   /** False when either request failed; what did arrive is still used. */
   ok: boolean;
+  /** Whether the closes request answered; when it did not, `closes` is empty and says nothing new. */
+  closesOk: boolean;
 }
 
 type Rows = { data?: { time?: string; [metric: string]: string | undefined }[] };
@@ -57,6 +59,7 @@ export async function checkLive(lastDate: string, fetchFn: typeof fetch = fetch,
     rate: rate.status === 'fulfilled' ? parseRate(rate.value) : null,
     checkedAt: now(),
     ok: closes.status === 'fulfilled' && rate.status === 'fulfilled',
+    closesOk: closes.status === 'fulfilled',
   };
 }
 
@@ -81,8 +84,8 @@ export function statusText(state: LiveState | null, site: { lastDate: string; fe
   const newest = state.closes.at(-1)?.[0];
   const closes = newest
     ? `Daily closes to ${day(newest)}: to ${day(site.lastDate)} from ${siteData}, ${state.closes.length === 1 ? day(newest) : `${day(state.closes[0]![0])} to ${day(newest)}`} fetched live.`
-    : `Daily closes to ${day(site.lastDate)} from ${siteData}${state.ok ? '; no newer close yet' : ''}.`;
-  return `${live} ${closes}`;
+    : `Daily closes to ${day(site.lastDate)} from ${siteData}${state.closesOk ? '; no newer close yet' : ''}.`;
+  return `${live} ${closes}${state.closesOk ? '' : ' Newer closes could not be checked.'}`;
 }
 
 /**
@@ -94,17 +97,21 @@ export function startLive(opts: { lastDate: string; onUpdate: (s: LiveState) => 
   const doc = opts.doc ?? document;
   let wait = every;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  /** A check in flight: hiding and showing the tab meanwhile must not start a second chain of checks. */
+  let running = false;
   let stopped = false;
   const run = async () => {
     timer = undefined;
+    running = true;
     const s = await checkLive(opts.lastDate, opts.fetchFn);
+    running = false;
     if (stopped) return;
     opts.onUpdate(s);
     wait = s.ok ? every : Math.min(wait * 2, 600_000);
-    if (doc.visibilityState === 'visible') timer = setTimeout(run, wait);
+    if (doc.visibilityState === 'visible' && timer === undefined) timer = setTimeout(run, wait);
   };
   const onVisibility = () => {
-    if (doc.visibilityState === 'visible' && timer === undefined) void run();
+    if (doc.visibilityState === 'visible' && timer === undefined && !running) void run();
     else if (doc.visibilityState !== 'visible' && timer !== undefined) {
       clearTimeout(timer);
       timer = undefined;

@@ -19,7 +19,8 @@ export function mergeOhlc(existing: readonly OhlcRow[], fresh: readonly DailyQuo
 
 /**
  * Fetches and writes data/prices/btc-ohlc.json: the whole history on a first run, then the last 30 days laid over
- * the stored candles. Re-running with the same upstream data writes nothing.
+ * the stored candles, reaching further back when the file stopped earlier, so a long pause catches up instead of
+ * leaving a gap. Re-running with the same upstream data writes nothing.
  */
 export async function updateOhlc(opts: { path: string; today: UtcDate; now: Date; bitstamp: (from: UtcDate, today: UtcDate) => Promise<DailyQuote[]> }) {
   const current = readJson(opts.path) as BtcOhlcDaily | undefined;
@@ -27,7 +28,9 @@ export async function updateOhlc(opts: { path: string; today: UtcDate; now: Date
     const v = validateDataset('ohlc', current);
     if (!v.ok) throw new Error(`Stored ${opts.path} is invalid: ${v.errors.join('; ')}`);
   }
-  const from = current ? addDays(opts.today, -RECENT_DAYS) : BITSTAMP_START;
+  const recent = addDays(opts.today, -RECENT_DAYS);
+  const resume = current?.rows.length ? addDays(parseUtcDate(current.rows.at(-1)![0]), 1) : BITSTAMP_START;
+  const from = resume < recent ? resume : recent;
   const rows = mergeOhlc(current?.rows ?? [], await opts.bitstamp(from, opts.today));
   const dataHash = sha256(rows);
   if (current?.dataHash === dataHash) return { changed: false, rows: rows.length };

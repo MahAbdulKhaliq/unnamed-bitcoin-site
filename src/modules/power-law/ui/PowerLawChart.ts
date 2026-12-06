@@ -144,12 +144,12 @@ export function createPowerLawChart(
   /** Bitstamp candles by t, once loaded, and whether they are drawn now (switched on and wide enough). */
   let candles = new Map<number, ChartCandle>();
   let candlesOn = false;
-  /** The first and last candle days. */
-  let candleSpan: Span = [Infinity, -Infinity];
+  /** The last candle day. */
+  let candleEnd = -Infinity;
   /** The pixel width of the narrowest visible candle day: the last one, since days narrow to the right on a log axis. */
   const dayPx = () => {
     const [a, b] = xSpan();
-    const last = Math.min(b, candleSpan[1] + 0.5);
+    const last = Math.min(b, candleEnd + 0.5);
     const { left, right } = chart.chartArea;
     return ((right - left) * Math.log(last / (last - 1))) / Math.log(b / a);
   };
@@ -179,8 +179,8 @@ export function createPowerLawChart(
       borderWidth: 1.3,
       pointRadius: 0,
       borderColor: COLORS.price,
-      // Where candles are drawn they stand in for the line.
-      segment: { borderColor: (c) => (candlesOn && (c.p0.parsed.x ?? 0) >= candleSpan[0] ? 'rgba(0,0,0,0)' : ZONE_COLOR[s.zones[c.p1DataIndex]!]) },
+      // Where candles are drawn they stand in for the line; a close with no candle (a live close Bitstamp lacks) keeps it.
+      segment: { borderColor: (c) => (candlesOn && candles.has(c.p1.parsed.x ?? NaN) ? 'rgba(0,0,0,0)' : ZONE_COLOR[s.zones[c.p1DataIndex]!]) },
     },
     // The live price: a hollow point, linked to the last close by a dotted line (it is not a close yet).
     ...(live
@@ -401,7 +401,7 @@ export function createPowerLawChart(
           afterBuildTicks: (ax) => {
             ax.ticks = ticksFor(ax.min, ax.max, ax.chart.width).map((value) => ({ value }));
           },
-          ticks: { color: theme.muted, autoSkip: false, maxRotation: 0, callback: (v) => tickLabel(Number(v)) },
+          ticks: { color: theme.muted, autoSkip: false, maxRotation: 0, callback: (v, i, ts) => tickLabel(Number(v), i > 0 ? ts[i - 1]!.value : undefined) },
         },
         y: {
           ...axis,
@@ -488,7 +488,7 @@ export function createPowerLawChart(
     /** Bitstamp's daily candles: the committed file plus any fetched live. Drawn while switched on and wide enough. */
     setCandles(rows: ChartCandle[]) {
       candles = new Map(rows.map((k) => [k.t, k]));
-      candleSpan = rows.length ? [Math.min(...rows.map((k) => k.t)), Math.max(...rows.map((k) => k.t))] : [Infinity, -Infinity];
+      candleEnd = Math.max(-Infinity, ...rows.map((k) => k.t));
       refresh();
     },
     /** Whether candles are drawn now. */

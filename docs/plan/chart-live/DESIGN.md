@@ -62,6 +62,9 @@ Written in our own code, with no plugin. Our range drives the scales and ticks d
 - *(Changed while building, 2026-12-06:)*
   - **The wheel zooms only with Ctrl/⌘ held** (a trackpad pinch sends Ctrl+wheel, so it works too). A bare wheel scrolls the page, because the chart sits in a scrolling page and would otherwise trap the scroll. A hint line under the chart says how to zoom; on touch screens it says "Pinch with two fingers".
   - **A time-only zoom fits the price axis** to what is visible. The default view keeps Chart.js's own price range, so it is identical to before.
+  - *(After QA, 2026-12-06:)* **Tick labels carry their context.** The first tick names the year: "Mar 2024", or "Nov 23, 2026" at day level. 1 January is the year, a 1st is the month, and a day tick after a month change gets the month ("Dec 3"). So every zoomed axis says which year and month it shows.
+  - **The box-to-range conversion is written inline** in `zoomInput.ts` (two `getValueForPixel` calls and `clampSpan`), not as a separate `fromBox`. It is covered by the e2e box-zoom test.
+  - **Ticks use the coarsest level that gives at least 3**, so a 2–3 month zoom on a wide screen shows three month ticks. Accepted as readable.
   - **The zoomed price axis gets round labels about every 60 px** via `logTicks`, which moved from the percentile module to `src/lib/chart/logTicks.ts` and gained an evenly stepped fallback for narrow ranges. The default view keeps the powers of ten.
   - **Ctrl+wheel and pinch keep the day under the cursor:** after a zoom they pan back by however far the plot edge moved when the price labels changed width.
 
@@ -84,6 +87,7 @@ Written in our own code, with no plugin. Our range drives the scales and ticks d
   - **The status line spells out dates and "UTC" in full**, for example "Daily closes to Dec 6, 2026: to Dec 5, 2026 from the site's data (updated Dec 6, 03:05 UTC), Dec 6, 2026 fetched live." With no new close, it ends "; no newer close yet."
   - **The fit's dashes still start at the last committed close.** Closes fetched live lie outside the fitted data, so the lines are dashed over them.
   - **The default route is set per browser context**, not per page, so a second page opened in a test sees it too.
+  - *(After QA, 2026-12-06:)* **A check whose closes request fails** keeps the closes an earlier check fetched, and the status line adds "Newer closes could not be checked." A quick hide and show during a check no longer starts a second chain of checks.
 
 ### L5 Candles (optional toggle)
 - **Data:** a new committed file `data/prices/btc-ohlc.json` with Bitstamp daily OHLC (2011-08-18 on), plus a schema and a pipeline step.
@@ -105,6 +109,7 @@ Written in our own code, with no plugin. Our range drives the scales and ticks d
   - **Tooltip rows:** "Bitstamp open", "Bitstamp high", "Bitstamp low" and "Bitstamp close". The day still trading adds " (so far)" to the last three and is drawn with a dashed outline.
   - **Live candles:** Bitstamp's days after the committed file are fetched when candles are switched on and again with each live check.
   - **Presets:** the candle and uncertainty toggles are display settings. A preset keeps them, and they never make the view "custom".
+  - *(After QA, 2026-12-06:)* **The close line is hidden only on days that have a candle**, so a live close Bitstamp has no candle for is still drawn. **The OHLC step catches up after a pause:** it fetches from the day after the stored file when that is more than 30 days back, instead of failing on a gap every run. **The daily job commits whenever anything under `data/` changes**, the OHLC file included. A new Bitstamp candle normally arrives with the new close anyway, so this adds a deploy only when Bitstamp revises a recent day. The site keeps working without that deploy.
 
 ### L6 Finish
 - Screenshots of the power-law page at 1280 and 375 px, in light and dark, zoomed and not, with candles on and off.

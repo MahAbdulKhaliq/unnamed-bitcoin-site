@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'vitest';
-import { candlesUrl, checkLive, closesUrl, parseCandles, parseCloses, parseRate, RATE_URL, statusText, tAtMs, utcTime, type LiveState } from '../ui/live.ts';
+import { afterEach, describe, expect, test, vi } from 'vitest';
+import { candlesUrl, checkLive, startLive, closesUrl, parseCandles, parseCloses, parseRate, RATE_URL, statusText, tAtMs, utcTime, type LiveState } from '../ui/live.ts';
 import { parseUtcDate, tOf } from '../../../lib/time.ts';
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
@@ -37,12 +37,12 @@ describe('checkLive', () => {
   test('both requests answered', async () => {
     const fetchFn = (async (url: string) =>
       url === RATE_URL ? json({ data: [{ time: '2026-12-06T22:25:00Z', ReferenceRateUSD: '46250.7' }] }) : json({ data: [{ time: '2026-12-06T00:00:00Z', PriceUSD: '46100' }] })) as unknown as typeof fetch;
-    expect(await checkLive('2026-12-05', fetchFn, () => at)).toEqual({ closes: [['2026-12-06', 46100]], rate: { at: Date.parse('2026-12-06T22:25:00Z'), price: 46250.7 }, checkedAt: at, ok: true });
+    expect(await checkLive('2026-12-05', fetchFn, () => at)).toEqual({ closes: [['2026-12-06', 46100]], rate: { at: Date.parse('2026-12-06T22:25:00Z'), price: 46250.7 }, checkedAt: at, ok: true, closesOk: true });
   });
 
   test('a failed request is reported and the other one still used', async () => {
     const fetchFn = (async (url: string) => (url === RATE_URL ? json({}, 429) : json({ data: [] }))) as unknown as typeof fetch;
-    expect(await checkLive('2026-12-05', fetchFn, () => at)).toEqual({ closes: [], rate: null, checkedAt: at, ok: false });
+    expect(await checkLive('2026-12-05', fetchFn, () => at)).toEqual({ closes: [], rate: null, checkedAt: at, ok: false, closesOk: true });
     const offline = (async () => {
       throw new TypeError('Failed to fetch');
     }) as unknown as typeof fetch;
@@ -51,7 +51,7 @@ describe('checkLive', () => {
 });
 
 describe('status line', () => {
-  const ok = (over: Partial<LiveState>): LiveState => ({ closes: [], rate: { at: Date.parse('2026-12-06T22:25:00Z'), price: 46250.7 }, checkedAt: at, ok: true, ...over });
+  const ok = (over: Partial<LiveState>): LiveState => ({ closes: [], rate: { at: Date.parse('2026-12-06T22:25:00Z'), price: 46250.7 }, checkedAt: at, ok: true, closesOk: true, ...over });
 
   test('before the first check', () => {
     expect(statusText(null, site)).toBe("Daily closes to Dec 5, 2026 from the site's data (updated Dec 6, 03:05 UTC). Checking for newer prices…");
@@ -69,9 +69,15 @@ describe('status line', () => {
   });
 
   test('failure keeps the committed data and says so', () => {
-    expect(statusText({ closes: [], rate: null, checkedAt: at, ok: false }, site)).toBe(
-      "Live price unavailable (checked Dec 6, 22:26 UTC). Daily closes to Dec 5, 2026 from the site's data (updated Dec 6, 03:05 UTC).",
+    expect(statusText({ closes: [], rate: null, checkedAt: at, ok: false, closesOk: false }, site)).toBe(
+      "Live price unavailable (checked Dec 6, 22:26 UTC). Daily closes to Dec 5, 2026 from the site's data (updated Dec 6, 03:05 UTC). Newer closes could not be checked.",
     );
+    // Only the rate failed: the closes were still checked.
+    expect(statusText({ closes: [], rate: null, checkedAt: at, ok: false, closesOk: true }, site)).toContain('; no newer close yet.');
+    // Only the closes failed: the live price shows, and the line says the closes were not checked.
+    const closesDown = statusText(ok({ ok: false, closesOk: false }), site);
+    expect(closesDown.startsWith('Live price $46,251 ')).toBe(true);
+    expect(closesDown.endsWith('(updated Dec 6, 03:05 UTC). Newer closes could not be checked.')).toBe(true);
   });
 
   test('times are UTC and the live point sits at a fractional day', () => {
@@ -92,5 +98,65 @@ describe('Bitstamp candles', () => {
     expect(parseCandles(body, '2026-12-05', at)).toEqual([['2026-12-06', 43025, 46500, 42900, 46200, true]]);
     expect(parseCandles(body, '2026-12-05', Date.parse('2026-12-07T00:00:01Z'))[0]![5]).toBe(false);
     expect(parseCandles({}, '2026-12-05', at)).toEqual([]);
+  });
+});
+
+describe('startLive', () => {
+  afterEach(() => vi.useRealTimers());
+  /** A document whose visibility the test sets, and a fetch whose answers the test releases one check at a time. */
+  function harness() {
+    let state: DocumentVisibilityState = 'visible';
+    const listeners: (() => void)[] = [];
+    const doc = { get visibilityState() { return state; }, addEventListener: (_: string, fn: () => void) => listeners.push(fn), removeEventListener: () => {} } as unknown as Document;
+    const setVisible = (v: boolean) => {
+      state = v ? 'visible' : 'hidden';
+      for (const fn of listeners) fn();
+    };
+    let rateCalls = 0;
+    const pending: (() => void)[] = [];
+    const fetchFn = ((url: string) => {
+      if (url === RATE_URL) rateCalls++;
+      return new Promise<Response>((resolve) => pending.push(() => resolve(json({ data: [] }))));
+    }) as unknown as typeof fetch;
+    const release = async () => {
+      while (pending.length) pending.shift()!();
+      for (let i = 0; i < 5; i++) await Promise.resolve();
+    };
+    return { doc, setVisible, fetchFn, release, calls: () => rateCalls };
+  }
+
+  test('one check now, then one a minute; none while hidden; one on return', async () => {
+    vi.useFakeTimers();
+    const h = harness();
+    const stop = startLive({ lastDate: '2026-12-05', onUpdate: () => {}, fetchFn: h.fetchFn, doc: h.doc });
+    await h.release();
+    expect(h.calls()).toBe(1);
+    await vi.advanceTimersByTimeAsync(60_000);
+    await h.release();
+    expect(h.calls()).toBe(2);
+    h.setVisible(false);
+    await vi.advanceTimersByTimeAsync(600_000);
+    expect(h.calls()).toBe(2);
+    h.setVisible(true);
+    await h.release();
+    expect(h.calls()).toBe(3);
+    stop();
+  });
+
+  test('hiding and showing the tab while a check is in flight keeps a single chain of checks', async () => {
+    vi.useFakeTimers();
+    const h = harness();
+    const stop = startLive({ lastDate: '2026-12-05', onUpdate: () => {}, fetchFn: h.fetchFn, doc: h.doc });
+    expect(h.calls()).toBe(1);
+    h.setVisible(false);
+    h.setVisible(true);
+    expect(h.calls()).toBe(1);
+    await h.release();
+    for (const n of [2, 3, 4]) {
+      await vi.advanceTimersByTimeAsync(60_000);
+      await h.release();
+      expect(h.calls()).toBe(n);
+    }
+    stop();
   });
 });

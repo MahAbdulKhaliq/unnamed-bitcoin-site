@@ -36,7 +36,7 @@ test('a newer close joins the price line and the live price is a point after it,
   await serve(page, [CLOSE], RATE);
   await open(page);
   const status = page.locator('#live-status');
-  await expect(status).toHaveText(statusText({ closes: [CLOSE], rate: RATE, checkedAt: NOW, ok: true }, site));
+  await expect(status).toHaveText(statusText({ closes: [CLOSE], rate: RATE, checkedAt: NOW, ok: true, closesOk: true }, site));
   await expect(status).toContainText(`Live price ${formatPrice(RATE.price)}`);
   await expect(page.locator('.legend')).toContainText('Live price since the last close (dotted, hollow point)');
 
@@ -68,7 +68,7 @@ test('with no newer close the live point follows the committed data, and the sta
   await page.clock.setFixedTime(now);
   await serve(page, [], rate);
   await open(page);
-  await expect(page.locator('#live-status')).toHaveText(statusText({ closes: [], rate, checkedAt: now, ok: true }, site));
+  await expect(page.locator('#live-status')).toHaveText(statusText({ closes: [], rate, checkedAt: now, ok: true, closesOk: true }, site));
   await expect(page.locator('#live-status')).toContainText('no newer close yet');
   const sets = await datasets(page);
   expect(sets.find((d) => d.label === 'BTC price')!.data.at(-1)![0]).toBe(tAt(site.lastDate));
@@ -79,7 +79,7 @@ test('when Coin Metrics fails the chart keeps the committed data and the status 
   await page.clock.setFixedTime(NOW);
   await serve(page, null, null);
   await open(page);
-  await expect(page.locator('#live-status')).toHaveText(statusText({ closes: [], rate: null, checkedAt: NOW, ok: false }, site));
+  await expect(page.locator('#live-status')).toHaveText(statusText({ closes: [], rate: null, checkedAt: NOW, ok: false, closesOk: false }, site));
   await expect(page.locator('#live-status')).toContainText('Live price unavailable');
   const sets = await datasets(page);
   expect(sets.some((d) => d.label === 'Live price')).toBe(false);
@@ -113,4 +113,21 @@ test('no requests while the tab is hidden; one check on return, then one a minut
   await page.clock.runFor(60_000);
   await expect.poll(() => seen.rate).toBe(4);
   expect(seen.closes).toBe(4);
+});
+
+test('a later check whose closes request fails keeps the close fetched earlier and says newer closes were not checked', async ({ page }) => {
+  await page.clock.install({ time: NOW });
+  let closesCalls = 0;
+  await page.route(LIVE_API, (route) => {
+    if (route.request().url().includes('ReferenceRateUSD')) return route.fulfill(corsJson({ data: [{ time: new Date(RATE.at).toISOString(), ReferenceRateUSD: String(RATE.price) }] }));
+    return route.fulfill(closesCalls++ === 0 ? corsJson({ data: [{ time: `${CLOSE[0]}T00:00:00.000000000Z`, PriceUSD: String(CLOSE[1]) }] }) : corsJson({ error: 'down' }, 500));
+  });
+  await open(page);
+  await expect(page.locator('#live-status')).toContainText('fetched live');
+  await page.clock.runFor(60_000);
+  await expect.poll(() => closesCalls).toBe(2);
+  await expect(page.locator('#live-status')).toContainText('Newer closes could not be checked.');
+  await expect(page.locator('#live-status')).toContainText('fetched live');
+  const price = (await datasets(page)).find((d) => d.label === 'BTC price')!.data;
+  expect(price.at(-1)).toEqual([tAt(nextDay), CLOSE[1]]);
 });

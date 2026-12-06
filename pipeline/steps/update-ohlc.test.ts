@@ -53,6 +53,15 @@ describe('updateOhlc', () => {
     expect(read().rows.at(-1)).toEqual([last.date, last.open, last.high, last.low, last.close]);
   });
 
+  test('after a pause longer than 30 days the next run fetches from the day after the stored file, so there is no gap', async () => {
+    const asked: UtcDate[] = [];
+    const bitstamp = async (from: UtcDate, to: UtcDate) => (asked.push(from), days(BITSTAMP_START, to).filter((x) => x.date >= from));
+    await updateOhlc({ path, today, now: new Date(), bitstamp });
+    expect(await updateOhlc({ path, today: d('2011-12-15'), now: new Date(), bitstamp })).toMatchObject({ changed: true, rows: 119 });
+    expect(asked).toEqual([BITSTAMP_START, '2011-10-01']);
+    expect(checkOhlc(read())).toEqual([]);
+  });
+
   test('refuses a history with a gap; the keeping variant warns and leaves the stored file alone', async () => {
     await updateOhlc({ path, today, now: new Date(), bitstamp: async (_f, to) => days(BITSTAMP_START, to) });
     const bytes = readFileSync(path, 'utf8');
