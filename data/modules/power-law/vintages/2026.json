@@ -8,12 +8,12 @@
       "kind": "reconstructed",
       "anchor": "latest",
       "params": {
-        "nFair": 4.770528459195614,
-        "AFair": 8.425919450572846e-14,
-        "topP": 1.1236132593962105,
-        "topC": 4383.905586274866,
-        "botP": 0.9025633637232753,
-        "botC": 1294.9543835252753
+        "nFair": 4.776535569536641,
+        "AFair": 8.033079903066469e-14,
+        "topP": 1.137087592459498,
+        "topC": 4836.729807882545,
+        "botP": 0.9182629259876296,
+        "botC": 1449.389913429388
       },
       "extremes": [
         {
@@ -107,8 +107,8 @@
         {
           "kind": "bottom",
           "date": "2026-03-21",
-          "price": 68563,
-          "basis": "intraday",
+          "price": 69707.285009059,
+          "basis": "close",
           "status": "provisional",
           "source": "detected"
         }
@@ -119,12 +119,12 @@
       "kind": "reconstructed",
       "anchor": "latest",
       "params": {
-        "nFair": 4.763760020661861,
-        "AFair": 8.891579166206618e-14,
-        "topP": 1.1086632549987825,
-        "topC": 3930.585685990492,
-        "botP": 0.8854876126472029,
-        "botC": 1145.8153293390171
+        "nFair": 4.767321306664723,
+        "AFair": 8.643428611827427e-14,
+        "topP": 1.116494250614799,
+        "topC": 4161.926351168237,
+        "botP": 0.8944567542960355,
+        "botC": 1221.9112189527095
       },
       "extremes": [
         {
@@ -218,8 +218,8 @@
         {
           "kind": "bottom",
           "date": "2026-03-22",
-          "price": 67354,
-          "basis": "intraday",
+          "price": 68018.1534815897,
+          "basis": "close",
           "status": "provisional",
           "source": "detected"
         }
@@ -230,12 +230,12 @@
       "kind": "reconstructed",
       "anchor": "latest",
       "params": {
-        "nFair": 4.75209764447558,
-        "AFair": 9.755030200794228e-14,
-        "topP": 1.0834539764211415,
-        "topC": 3269.1251234318725,
-        "botP": 0.8575503374086466,
-        "botC": 938.3761473032938
+        "nFair": 4.7560064111840825,
+        "AFair": 9.456619252998529e-14,
+        "topP": 1.0918141788787452,
+        "topC": 3475.259630549445,
+        "botP": 0.8669072147609385,
+        "botC": 1003.389140925074
       },
       "extremes": [
         {
@@ -329,8 +329,8 @@
         {
           "kind": "bottom",
           "date": "2026-03-27",
-          "price": 65505,
-          "basis": "intraday",
+          "price": 66214.1715134424,
+          "basis": "close",
           "status": "provisional",
           "source": "detected"
         }
@@ -341,12 +341,12 @@
       "kind": "reconstructed",
       "anchor": "latest",
       "params": {
-        "nFair": 4.748413062434541,
-        "AFair": 1.0044886705226856e-13,
-        "topP": 1.0756320546431588,
-        "topC": 3087.2837631675748,
-        "botP": 0.8490499444838207,
-        "botC": 883.1224223368445
+        "nFair": 4.754023951682737,
+        "AFair": 9.606750379149411e-14,
+        "topP": 1.08755287567036,
+        "topC": 3368.6544158397696,
+        "botP": 0.862320316719379,
+        "botC": 971.1102320930752
       },
       "extremes": [
         {
@@ -440,8 +440,8 @@
         {
           "kind": "bottom",
           "date": "2026-03-29",
-          "price": 64955,
-          "basis": "intraday",
+          "price": 65966.7523939217,
+          "basis": "close",
           "status": "provisional",
           "source": "detected"
         }
@@ -452,12 +452,12 @@
       "kind": "reconstructed",
       "anchor": "latest",
       "params": {
-        "nFair": 4.722449390627772,
-        "AFair": 1.2346078998510884e-13,
-        "topP": 1.0222135743434666,
-        "topC": 2087.1145980486467,
-        "botP": 0.7966064118365315,
-        "botC": 609.3186024656311
+        "nFair": 4.723818133117762,
+        "AFair": 1.2212435279720798e-13,
+        "topP": 1.0249390426292235,
+        "topC": 2129.315090583478,
+        "botP": 0.7995206720946187,
+        "botC": 622.1471799246824
       },
       "extremes": [
         {
@@ -551,8 +551,8 @@
         {
           "kind": "bottom",
           "date": "2026-06-03",
-          "price": 63991.31,
-          "basis": "intraday",
+          "price": 64232.5802701052,
+          "basis": "close",
           "status": "provisional",
           "source": "detected"
         }
@@ -563,12 +563,12 @@
       "kind": "reconstructed",
       "anchor": "latest",
       "params": {
-        "nFair": 4.706571504526589,
-        "AFair": 1.4007512265339428e-13,
-        "topP": 0.9911462520674273,
-        "topC": 1660.9047472472635,
-        "botP": 0.7640108582480802,
-        "botC": 482.81306854010757
+        "nFair": 4.720132592116232,
+        "AFair": 1.257561557051331e-13,
+        "topP": 1.017615713618425,
+        "topC": 2017.797216708594,
+        "botP": 0.7917852841448794,
+        "botC": 588.7086699212374
       },
       "extremes": [
         {
@@ -662,8 +662,8 @@
         {
           "kind": "bottom",
           "date": "2026-06-04",
-          "price": 61310.19,
-          "basis": "intraday",
+          "price": 63639.2504696786,
+          "basis": "close",
           "status": "provisional",
           "source": "detected"
         }
@@ -674,12 +674,12 @@
       "kind": "reconstructed",
       "anchor": "latest",
       "params": {
-        "nFair": 4.692906530210372,
-        "AFair": 1.5615343359358678e-13,
-        "topP": 0.9651785803118735,
-        "topC": 1371.760451314268,
-        "botP": 0.7375321210984953,
-        "botC": 399.8114596307454
+        "nFair": 4.703864670793518,
+        "AFair": 1.4312270887347452e-13,
+        "topP": 0.9859470369473776,
+        "topC": 1598.5432246860069,
+        "botP": 0.7587102295691763,
+        "botC": 464.92220634197565
       },
       "extremes": [
         {
@@ -773,24 +773,24 @@
         {
           "kind": "bottom",
           "date": "2026-06-05",
-          "price": 59100,
-          "basis": "intraday",
+          "price": 60907.6055536879,
+          "basis": "close",
           "status": "provisional",
           "source": "detected"
         }
       ]
     },
     {
-      "asOf": "2026-06-24",
+      "asOf": "2026-06-06",
       "kind": "reconstructed",
       "anchor": "latest",
       "params": {
-        "nFair": 4.68650270234541,
-        "AFair": 1.6431199194406638e-13,
-        "topP": 0.9532484894123374,
-        "topC": 1256.2231809896325,
-        "botP": 0.7267291001717433,
-        "botC": 370.44558141134905
+        "nFair": 4.70274099837438,
+        "AFair": 1.444072020310551e-13,
+        "topP": 0.9837964722441024,
+        "topC": 1573.4327633070711,
+        "botP": 0.7565653606394644,
+        "botC": 457.8848978174284
       },
       "extremes": [
         {
@@ -883,9 +883,9 @@
         },
         {
           "kind": "bottom",
-          "date": "2026-06-24",
-          "price": 59018.45,
-          "basis": "intraday",
+          "date": "2026-06-06",
+          "price": 60771.611314325,
+          "basis": "close",
           "status": "provisional",
           "source": "detected"
         }
@@ -896,12 +896,12 @@
       "kind": "reconstructed",
       "anchor": "latest",
       "params": {
-        "nFair": 4.680079023394402,
-        "AFair": 1.7292416791901467e-13,
-        "topP": 0.9414222307547031,
-        "topC": 1151.2222810792862,
-        "botP": 0.7150128152176548,
-        "botC": 340.82935851353636
+        "nFair": 4.691365672159566,
+        "AFair": 1.5807876287143084e-13,
+        "topP": 0.9622954767890984,
+        "topC": 1342.908195362289,
+        "botP": 0.7358959088407131,
+        "botC": 395.4442658001882
       },
       "extremes": [
         {
@@ -995,24 +995,24 @@
         {
           "kind": "bottom",
           "date": "2026-06-25",
-          "price": 58035.28,
-          "basis": "intraday",
+          "price": 59863.4211537113,
+          "basis": "close",
           "status": "provisional",
           "source": "detected"
         }
       ]
     },
     {
-      "asOf": "2026-07-01",
+      "asOf": "2026-06-28",
       "kind": "reconstructed",
       "anchor": "latest",
       "params": {
-        "nFair": 4.6763267623999765,
-        "AFair": 1.78162975919038e-13,
-        "topP": 0.9345841168206543,
-        "topC": 1094.523210195029,
-        "botP": 0.7086090780148371,
-        "botC": 325.70963667325714
+        "nFair": 4.6883212395431055,
+        "AFair": 1.6195292069690897e-13,
+        "topP": 0.9566234854796182,
+        "topC": 1287.8910621724708,
+        "botP": 0.7303642108437064,
+        "botC": 380.2043343728635
       },
       "extremes": [
         {
@@ -1105,25 +1105,25 @@
         },
         {
           "kind": "bottom",
-          "date": "2026-07-01",
-          "price": 57734.63,
-          "basis": "intraday",
+          "date": "2026-06-28",
+          "price": 59516.6736531268,
+          "basis": "close",
           "status": "provisional",
           "source": "detected"
         }
       ]
     },
     {
-      "asOf": "2026-11-20",
+      "asOf": "2026-06-30",
       "kind": "reconstructed",
       "anchor": "latest",
       "params": {
-        "nFair": 4.632226894848646,
-        "AFair": 2.5310855436750605e-13,
-        "topP": 0.8578541657498479,
-        "topC": 619.8077473292944,
-        "botP": 0.6417836723495973,
-        "botC": 202.94254262213246
+        "nFair": 4.681586192725086,
+        "AFair": 1.7086432246426232e-13,
+        "topP": 0.9441887994595866,
+        "topC": 1174.973619780011,
+        "botP": 0.7180517080114207,
+        "botC": 348.3235763574945
       },
       "extremes": [
         {
@@ -1216,120 +1216,9 @@
         },
         {
           "kind": "bottom",
-          "date": "2026-11-20",
-          "price": 57668.4,
-          "basis": "intraday",
-          "status": "provisional",
-          "source": "detected"
-        }
-      ]
-    },
-    {
-      "asOf": "2026-11-21",
-      "kind": "reconstructed",
-      "anchor": "latest",
-      "params": {
-        "nFair": 4.615170311404803,
-        "AFair": 2.899136171380602e-13,
-        "topP": 0.8295306971013793,
-        "topC": 502.1123171208554,
-        "botP": 0.6156128360622574,
-        "botC": 168.53884356741983
-      },
-      "extremes": [
-        {
-          "kind": "top",
-          "date": "2011-06-08",
-          "price": 29.0299213267095,
+          "date": "2026-06-30",
+          "price": 58525.0753614845,
           "basis": "close",
-          "status": "excluded",
-          "source": "override"
-        },
-        {
-          "kind": "bottom",
-          "date": "2011-11-18",
-          "price": 2.10506600321449,
-          "basis": "close",
-          "status": "excluded",
-          "source": "override"
-        },
-        {
-          "kind": "top",
-          "date": "2013-12-04",
-          "price": 1134.93223088837,
-          "basis": "close",
-          "status": "confirmed",
-          "source": "detected"
-        },
-        {
-          "kind": "bottom",
-          "date": "2015-01-14",
-          "price": 175.637640561075,
-          "basis": "close",
-          "status": "confirmed",
-          "source": "detected"
-        },
-        {
-          "kind": "top",
-          "date": "2017-12-16",
-          "price": 19640.5138834015,
-          "basis": "close",
-          "status": "confirmed",
-          "source": "detected"
-        },
-        {
-          "kind": "bottom",
-          "date": "2018-12-15",
-          "price": 3185.07404383402,
-          "basis": "close",
-          "status": "confirmed",
-          "source": "detected"
-        },
-        {
-          "kind": "bottom",
-          "date": "2020-03-12",
-          "price": 4959.31341437756,
-          "basis": "close",
-          "status": "excluded",
-          "source": "override"
-        },
-        {
-          "kind": "top",
-          "date": "2021-04-13",
-          "price": 63445.638314436,
-          "basis": "close",
-          "status": "confirmed",
-          "source": "override"
-        },
-        {
-          "kind": "top",
-          "date": "2021-11-08",
-          "price": 67541.7555081824,
-          "basis": "close",
-          "status": "confirmed",
-          "source": "detected"
-        },
-        {
-          "kind": "bottom",
-          "date": "2022-11-09",
-          "price": 15758.2912819988,
-          "basis": "close",
-          "status": "confirmed",
-          "source": "detected"
-        },
-        {
-          "kind": "top",
-          "date": "2025-10-06",
-          "price": 124824.453666861,
-          "basis": "close",
-          "status": "confirmed",
-          "source": "detected"
-        },
-        {
-          "kind": "bottom",
-          "date": "2026-11-21",
-          "price": 55081.31,
-          "basis": "intraday",
           "status": "provisional",
           "source": "detected"
         }
@@ -1340,12 +1229,12 @@
       "kind": "reconstructed",
       "anchor": "latest",
       "params": {
-        "nFair": 4.581351378450273,
-        "AFair": 3.794879010159293e-13,
-        "topP": 0.7754525270687688,
-        "topC": 335.4912450968111,
-        "botP": 0.5680338523875158,
-        "botC": 120.37527038844657
+        "nFair": 4.597347366378154,
+        "AFair": 3.341180424501499e-13,
+        "topP": 0.8007351184252265,
+        "topC": 405.1546935041982,
+        "botP": 0.5901299827517822,
+        "botC": 140.7023927491632
       },
       "extremes": [
         {
@@ -1439,8 +1328,8 @@
         {
           "kind": "bottom",
           "date": "2026-12-03",
-          "price": 50713.05,
-          "basis": "intraday",
+          "price": 52984.7371098889,
+          "basis": "close",
           "status": "provisional",
           "source": "detected"
         }
@@ -1451,12 +1340,12 @@
       "kind": "reconstructed",
       "anchor": "latest",
       "params": {
-        "nFair": 4.509317218836655,
-        "AFair": 6.733221352093129e-13,
-        "topP": 0.6677792439059684,
-        "topC": 149.68041644423016,
-        "botP": 0.4806406210898503,
-        "botC": 65.25523234094452
+        "nFair": 4.538779233605742,
+        "AFair": 5.325647124234608e-13,
+        "topP": 0.7106886545333877,
+        "topC": 206.61036676845558,
+        "botP": 0.5141944697048514,
+        "botC": 82.4643088343361
       },
       "extremes": [
         {
@@ -1550,8 +1439,8 @@
         {
           "kind": "bottom",
           "date": "2026-12-04",
-          "price": 41666,
-          "basis": "intraday",
+          "price": 45168.2680973817,
+          "basis": "close",
           "status": "provisional",
           "source": "detected"
         }
@@ -1562,12 +1451,12 @@
       "kind": "reconstructed",
       "anchor": "latest",
       "params": {
-        "nFair": 4.501184577766089,
-        "AFair": 7.183582740447898e-13,
-        "topP": 0.6561911076802055,
-        "topC": 137.17867059723872,
-        "botP": 0.4718706626124224,
-        "botC": 61.39429963022255
+        "nFair": 4.519115922449697,
+        "AFair": 6.228047423705825e-13,
+        "topP": 0.6818965885429633,
+        "topC": 166.44155280895615,
+        "botP": 0.4915032561617556,
+        "botC": 70.37762953236502
       },
       "extremes": [
         {
@@ -1661,8 +1550,8 @@
         {
           "kind": "bottom",
           "date": "2026-12-05",
-          "price": 40782.16,
-          "basis": "intraday",
+          "price": 42835.4427263764,
+          "basis": "close",
           "status": "provisional",
           "source": "detected"
         }

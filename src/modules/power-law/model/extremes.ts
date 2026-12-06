@@ -22,11 +22,11 @@ const pick = (rows: PriceRow[], value: (r: PriceRow) => number, better: (a: numb
 /**
  * Find each cycle's top and bottom using only prices up to `asOf`.
  * - Top: the highest close in the top window. Bottom: the lowest close in the bottom window.
- * - While a window is still open its extreme is `provisional`; an open bottom window uses the
- *   lowest Bitstamp intraday low so far (`basis: 'intraday'`), as the prototype's $40,800 did.
+ * - While a window is still open its extreme is `provisional`. Every extreme is a daily close
+ *   (`basis: 'close'`); the prototype's intraday $40,800 low was replaced by the close on 2026-12-06.
  * - Overrides add a top or bottom at that day's close; exclusions mark one `excluded`. On a day a
- *   window already picked, either one changes that extreme's source or status and keeps its price
- *   and basis (a provisional intraday low stays intraday). Entries dated after `asOf` are not shown yet.
+ *   window already picked, either one changes that extreme's source or status. Entries dated after
+ *   `asOf` are not shown yet.
  */
 export function detectExtremes(prices: readonly PriceRow[], halvings: readonly UtcDate[], cfg: ExtremesConfig, asOf: UtcDate): Extreme[] {
   const rows = prices.filter((r) => r[0] <= asOf);
@@ -43,13 +43,8 @@ export function detectExtremes(prices: readonly PriceRow[], halvings: readonly U
   for (const { kind, from, to } of windows) {
     const days = rows.filter((r) => r[0] >= from && r[0] <= to);
     if (days.length === 0) continue;
-    if (kind === 'bottom' && asOf < to) {
-      const r = pick(days, (x) => x[2] ?? x[1], (a, b) => a < b);
-      found.push({ kind, date: parseUtcDate(r[0]), price: r[2] ?? r[1], basis: r[2] === null ? 'close' : 'intraday', status: 'provisional', source: 'detected' });
-    } else {
-      const r = pick(days, (x) => x[1], kind === 'top' ? (a, b) => a > b : (a, b) => a < b);
-      found.push({ kind, date: parseUtcDate(r[0]), price: r[1], basis: 'close', status: statusOn(kind, r[0]), source: 'detected' });
-    }
+    const r = pick(days, (x) => x[1], kind === 'top' ? (a, b) => a > b : (a, b) => a < b);
+    found.push({ kind, date: parseUtcDate(r[0]), price: r[1], basis: 'close', status: statusOn(kind, r[0]), source: 'detected' });
   }
 
   const due = (entries: ManualEntry[]) => entries.filter((e) => e.date <= asOf && closeOn.has(e.date));

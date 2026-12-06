@@ -23,10 +23,10 @@ describe('detectExtremes on the committed data as of 2026-12-05', () => {
     expect(of('top').find((e) => e.date === '2021-04-13')!.source).toBe('override');
   });
 
-  test("finds the spec's 3 confirmed bottoms at their closes and a provisional intraday low on 2026-12-05", () => {
+  test("finds the spec's 3 confirmed bottoms and a provisional low on 2026-12-05, all at their closes", () => {
     expect(of('bottom').map((e) => [e.date, e.price, e.status, e.basis])).toEqual([
       ...['2015-01-14', '2018-12-15', '2022-11-09'].map((date) => [date, close(date), 'confirmed', 'close']),
-      ['2026-12-05', 40782.16, 'provisional', 'intraday'],
+      ['2026-12-05', close('2026-12-05'), 'provisional', 'close'],
     ]);
   });
 
@@ -65,10 +65,10 @@ describe('detectExtremes window rules (synthetic prices)', () => {
     expect(detectExtremes(rows, [H], none, top(600))[0]).toMatchObject({ kind: 'top', date: top(400), status: 'confirmed' });
   });
 
-  test('an open bottom window uses the lowest intraday low so far; a closed one the lowest close', () => {
+  test('an open bottom window uses the lowest close so far, ignoring intraday lows; a closed one the lowest close', () => {
     const rows = series(top(1200), { [top(800)]: 40, [top(900)]: 45 }, { [top(900)]: 30 });
     const open = detectExtremes(rows, [H], none, top(950)).find((e) => e.kind === 'bottom');
-    expect(open).toMatchObject({ date: top(900), price: 30, status: 'provisional', basis: 'intraday' });
+    expect(open).toMatchObject({ date: top(800), price: 40, status: 'provisional', basis: 'close' });
     const closed = detectExtremes(rows, [H], none, top(1050)).find((e) => e.kind === 'bottom');
     expect(closed).toMatchObject({ date: top(800), price: 40, status: 'confirmed', basis: 'close' });
   });
@@ -111,11 +111,11 @@ describe('detectExtremes window rules (synthetic prices)', () => {
     ]);
   });
 
-  test('an override on the provisional low keeps its intraday price', () => {
-    const rows = series(top(1200), {}, { [top(800)]: 50 });
+  test('an override on the provisional low keeps its close', () => {
+    const rows = series(top(1200), { [top(800)]: 50 });
     const cfgOv: ExtremesConfig = { ...none, overrides: [{ kind: 'bottom', date: top(800), reason: 'test' }] };
     expect(detectExtremes(rows, [H], cfgOv, top(900)).filter((e) => e.kind === 'bottom')).toEqual([
-      { kind: 'bottom', date: top(800), price: 50, basis: 'intraday', status: 'provisional', source: 'override' },
+      { kind: 'bottom', date: top(800), price: 50, basis: 'close', status: 'provisional', source: 'override' },
     ]);
   });
 

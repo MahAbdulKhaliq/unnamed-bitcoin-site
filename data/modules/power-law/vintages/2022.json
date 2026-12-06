@@ -95,12 +95,12 @@
       "kind": "reconstructed",
       "anchor": "latest",
       "params": {
-        "nFair": 5.524447928184558,
-        "AFair": 2.3001166153131826e-16,
-        "topP": 1.2690702438436534,
-        "topC": 19498.28307774127,
-        "botP": 1.7338694743472094,
-        "botC": 723273.789296328
+        "nFair": 5.529109174311088,
+        "AFair": 2.21767040808252e-16,
+        "topP": 1.2762108862754007,
+        "topC": 20570.895188846782,
+        "botP": 1.7530768853663576,
+        "botC": 836224.7315920596
       },
       "extremes": [
         {
@@ -178,24 +178,24 @@
         {
           "kind": "bottom",
           "date": "2022-04-11",
-          "price": 39218.15,
-          "basis": "intraday",
+          "price": 39544.0251835184,
+          "basis": "close",
           "status": "provisional",
           "source": "detected"
         }
       ]
     },
     {
-      "asOf": "2022-04-18",
+      "asOf": "2022-04-24",
       "kind": "reconstructed",
       "anchor": "latest",
       "params": {
-        "nFair": 5.509756210930355,
-        "AFair": 2.5802039206960077e-16,
-        "topP": 1.2465828602333135,
-        "topC": 16473.141003205175,
-        "botP": 1.6779571547672283,
-        "botC": 474773.8096263748
+        "nFair": 5.5194106479904885,
+        "AFair": 2.3920154130556607e-16,
+        "topP": 1.2609879481538695,
+        "topC": 18355.73418242625,
+        "botP": 1.718124722890501,
+        "botC": 643850.4873129056
       },
       "extremes": [
         {
@@ -272,104 +272,9 @@
         },
         {
           "kind": "bottom",
-          "date": "2022-04-18",
-          "price": 38547.12,
-          "basis": "intraday",
-          "status": "provisional",
-          "source": "detected"
-        }
-      ]
-    },
-    {
-      "asOf": "2022-04-25",
-      "kind": "reconstructed",
-      "anchor": "latest",
-      "params": {
-        "nFair": 5.499749530686509,
-        "AFair": 2.7901500307532e-16,
-        "topP": 1.2314120682237837,
-        "topC": 14701.60568391958,
-        "botP": 1.6422531454754599,
-        "botC": 363040.70037507935
-      },
-      "extremes": [
-        {
-          "kind": "top",
-          "date": "2011-06-08",
-          "price": 29.0299213267095,
+          "date": "2022-04-24",
+          "price": 39511.6456928697,
           "basis": "close",
-          "status": "excluded",
-          "source": "override"
-        },
-        {
-          "kind": "bottom",
-          "date": "2011-11-18",
-          "price": 2.10506600321449,
-          "basis": "close",
-          "status": "excluded",
-          "source": "override"
-        },
-        {
-          "kind": "top",
-          "date": "2013-12-04",
-          "price": 1134.93223088837,
-          "basis": "close",
-          "status": "confirmed",
-          "source": "detected"
-        },
-        {
-          "kind": "bottom",
-          "date": "2015-01-14",
-          "price": 175.637640561075,
-          "basis": "close",
-          "status": "confirmed",
-          "source": "detected"
-        },
-        {
-          "kind": "top",
-          "date": "2017-12-16",
-          "price": 19640.5138834015,
-          "basis": "close",
-          "status": "confirmed",
-          "source": "detected"
-        },
-        {
-          "kind": "bottom",
-          "date": "2018-12-15",
-          "price": 3185.07404383402,
-          "basis": "close",
-          "status": "confirmed",
-          "source": "detected"
-        },
-        {
-          "kind": "bottom",
-          "date": "2020-03-12",
-          "price": 4959.31341437756,
-          "basis": "close",
-          "status": "excluded",
-          "source": "override"
-        },
-        {
-          "kind": "top",
-          "date": "2021-04-13",
-          "price": 63445.638314436,
-          "basis": "close",
-          "status": "confirmed",
-          "source": "override"
-        },
-        {
-          "kind": "top",
-          "date": "2021-11-08",
-          "price": 67541.7555081824,
-          "basis": "close",
-          "status": "confirmed",
-          "source": "detected"
-        },
-        {
-          "kind": "bottom",
-          "date": "2022-04-25",
-          "price": 38202.91,
-          "basis": "intraday",
           "status": "provisional",
           "source": "detected"
         }
@@ -380,12 +285,12 @@
       "kind": "reconstructed",
       "anchor": "latest",
       "params": {
-        "nFair": 5.491601818885025,
-        "AFair": 2.973935842021575e-16,
-        "topP": 1.219314890236493,
-        "topC": 13424.865973788252,
-        "botP": 1.612581589773015,
-        "botC": 290216.0550444365
+        "nFair": 5.497122899041237,
+        "AFair": 2.848084440020868e-16,
+        "topP": 1.2274819471271954,
+        "topC": 14274.260445899254,
+        "botP": 1.6328105985471166,
+        "botC": 338115.99305765925
       },
       "extremes": [
         {
@@ -463,8 +368,8 @@
         {
           "kind": "bottom",
           "date": "2022-04-26",
-          "price": 37701,
-          "basis": "intraday",
+          "price": 38072.800873758,
+          "basis": "close",
           "status": "provisional",
           "source": "detected"
         }
@@ -475,12 +380,12 @@
       "kind": "reconstructed",
       "anchor": "latest",
       "params": {
-        "nFair": 5.487229041337377,
-        "AFair": 3.0773100752317805e-16,
-        "topP": 1.2127704636653174,
-        "topC": 12781.584154247023,
-        "botP": 1.5980729543960648,
-        "botC": 260289.95463993342
+        "nFair": 5.4889725533743245,
+        "AFair": 3.035574912669764e-16,
+        "topP": 1.2153325290730324,
+        "topC": 13030.036489227628,
+        "botP": 1.6043287516020173,
+        "botC": 272880.89208623156
       },
       "extremes": [
         {
@@ -558,24 +463,24 @@
         {
           "kind": "bottom",
           "date": "2022-04-30",
-          "price": 37597.36,
-          "basis": "intraday",
+          "price": 37714.0949804208,
+          "basis": "close",
           "status": "provisional",
           "source": "detected"
         }
       ]
     },
     {
-      "asOf": "2022-05-01",
+      "asOf": "2022-05-03",
       "kind": "reconstructed",
       "anchor": "latest",
       "params": {
-        "nFair": 5.483563758247596,
-        "AFair": 3.166867806129505e-16,
-        "topP": 1.207372352050391,
-        "topC": 12273.652474210932,
-        "botP": 1.5853500847086721,
-        "botC": 236490.2134913743
+        "nFair": 5.486711832905105,
+        "AFair": 3.089623448794985e-16,
+        "topP": 1.2119305869712325,
+        "topC": 12701.821864696594,
+        "botP": 1.597147430879802,
+        "botC": 258616.83930753075
       },
       "extremes": [
         {
@@ -652,9 +557,9 @@
         },
         {
           "kind": "bottom",
-          "date": "2022-05-01",
-          "price": 37400,
-          "basis": "intraday",
+          "date": "2022-05-03",
+          "price": 37704.4053153127,
+          "basis": "close",
           "status": "provisional",
           "source": "detected"
         }
@@ -665,12 +570,12 @@
       "kind": "reconstructed",
       "anchor": "latest",
       "params": {
-        "nFair": 5.452690149010449,
-        "AFair": 4.0328497478613104e-16,
-        "topP": 1.1627955463359136,
-        "topC": 8777.990977444057,
-        "botP": 1.4828873907126805,
-        "botC": 109198.99189998562
+        "nFair": 5.467082388478343,
+        "AFair": 3.602944377397628e-16,
+        "topP": 1.1833605959640774,
+        "topC": 10246.97717948374,
+        "botP": 1.5298856761888937,
+        "botC": 155690.80157224293
       },
       "extremes": [
         {
@@ -748,8 +653,8 @@
         {
           "kind": "bottom",
           "date": "2022-05-05",
-          "price": 35579.4,
-          "basis": "intraday",
+          "price": 36502.0245601403,
+          "basis": "close",
           "status": "provisional",
           "source": "detected"
         }
@@ -760,12 +665,12 @@
       "kind": "reconstructed",
       "anchor": "latest",
       "params": {
-        "nFair": 5.4470577780039,
-        "AFair": 4.214661960804559e-16,
-        "topP": 1.1548012309268114,
-        "topC": 8265.455978644122,
-        "botP": 1.4653417557928172,
-        "botC": 95673.73248683322
+        "nFair": 5.459265581578453,
+        "AFair": 3.8303484329342165e-16,
+        "topP": 1.1721321217849843,
+        "topC": 9417.090728467665,
+        "botP": 1.50435892017121,
+        "botC": 128428.08773791147
       },
       "extremes": [
         {
@@ -843,8 +748,8 @@
         {
           "kind": "bottom",
           "date": "2022-05-06",
-          "price": 35268.69,
-          "basis": "intraday",
+          "price": 36042.9995584453,
+          "basis": "close",
           "status": "provisional",
           "source": "detected"
         }
@@ -855,12 +760,12 @@
       "kind": "reconstructed",
       "anchor": "latest",
       "params": {
-        "nFair": 5.438479063238809,
-        "AFair": 4.507498867116741e-16,
-        "topP": 1.142719220927,
-        "topC": 7546.7866340432,
-        "botP": 1.4390633328047333,
-        "botC": 78480.42589277418
+        "nFair": 5.450168894850159,
+        "AFair": 4.113133496718495e-16,
+        "topP": 1.1591760110589189,
+        "topC": 8542.332792247451,
+        "botP": 1.4754042007922403,
+        "botC": 103237.0061814308
       },
       "extremes": [
         {
@@ -938,8 +843,8 @@
         {
           "kind": "bottom",
           "date": "2022-05-07",
-          "price": 34777.85,
-          "basis": "intraday",
+          "price": 35508.7110227937,
+          "basis": "close",
           "status": "provisional",
           "source": "detected"
         }
@@ -950,12 +855,12 @@
       "kind": "reconstructed",
       "anchor": "latest",
       "params": {
-        "nFair": 5.420253710419447,
-        "AFair": 5.199025422481104e-16,
-        "topP": 1.1173938445173912,
-        "topC": 6235.8863988397325,
-        "botP": 1.3851754541782508,
-        "botC": 52278.05806399293
+        "nFair": 5.426038345961699,
+        "AFair": 4.968730755778506e-16,
+        "topP": 1.1253795188832532,
+        "topC": 6622.71917775049,
+        "botP": 1.4020389967620008,
+        "botC": 59367.309381779385
       },
       "extremes": [
         {
@@ -1033,8 +938,8 @@
         {
           "kind": "bottom",
           "date": "2022-05-08",
-          "price": 33710.16,
-          "basis": "intraday",
+          "price": 34058.9066861484,
+          "basis": "close",
           "status": "provisional",
           "source": "detected"
         }
@@ -1045,12 +950,12 @@
       "kind": "reconstructed",
       "anchor": "latest",
       "params": {
-        "nFair": 5.354307165579657,
-        "AFair": 8.714326145946847e-16,
-        "topP": 1.0291445283965968,
-        "topC": 3203.40833702995,
-        "botP": 1.2112674011522029,
-        "botC": 14102.939647362346
+        "nFair": 5.362539650084077,
+        "AFair": 8.170164535010178e-16,
+        "topP": 1.039890610731106,
+        "topC": 3474.4197278619295,
+        "botP": 1.2313690418386674,
+        "botC": 16407.370444123142
       },
       "extremes": [
         {
@@ -1128,103 +1033,8 @@
         {
           "kind": "bottom",
           "date": "2022-05-09",
-          "price": 30015,
-          "basis": "intraday",
-          "status": "provisional",
-          "source": "detected"
-        }
-      ]
-    },
-    {
-      "asOf": "2022-05-10",
-      "kind": "reconstructed",
-      "anchor": "latest",
-      "params": {
-        "nFair": 5.348272484211055,
-        "AFair": 9.135983385356302e-16,
-        "topP": 1.0212990816249414,
-        "topC": 3018.978590689668,
-        "botP": 1.1969741455049057,
-        "botC": 12665.749946195328
-      },
-      "extremes": [
-        {
-          "kind": "top",
-          "date": "2011-06-08",
-          "price": 29.0299213267095,
+          "price": 30457.9218194039,
           "basis": "close",
-          "status": "excluded",
-          "source": "override"
-        },
-        {
-          "kind": "bottom",
-          "date": "2011-11-18",
-          "price": 2.10506600321449,
-          "basis": "close",
-          "status": "excluded",
-          "source": "override"
-        },
-        {
-          "kind": "top",
-          "date": "2013-12-04",
-          "price": 1134.93223088837,
-          "basis": "close",
-          "status": "confirmed",
-          "source": "detected"
-        },
-        {
-          "kind": "bottom",
-          "date": "2015-01-14",
-          "price": 175.637640561075,
-          "basis": "close",
-          "status": "confirmed",
-          "source": "detected"
-        },
-        {
-          "kind": "top",
-          "date": "2017-12-16",
-          "price": 19640.5138834015,
-          "basis": "close",
-          "status": "confirmed",
-          "source": "detected"
-        },
-        {
-          "kind": "bottom",
-          "date": "2018-12-15",
-          "price": 3185.07404383402,
-          "basis": "close",
-          "status": "confirmed",
-          "source": "detected"
-        },
-        {
-          "kind": "bottom",
-          "date": "2020-03-12",
-          "price": 4959.31341437756,
-          "basis": "close",
-          "status": "excluded",
-          "source": "override"
-        },
-        {
-          "kind": "top",
-          "date": "2021-04-13",
-          "price": 63445.638314436,
-          "basis": "close",
-          "status": "confirmed",
-          "source": "override"
-        },
-        {
-          "kind": "top",
-          "date": "2021-11-08",
-          "price": 67541.7555081824,
-          "basis": "close",
-          "status": "confirmed",
-          "source": "detected"
-        },
-        {
-          "kind": "bottom",
-          "date": "2022-05-10",
-          "price": 29731.03,
-          "basis": "intraday",
           "status": "provisional",
           "source": "detected"
         }
@@ -1235,12 +1045,12 @@
       "kind": "reconstructed",
       "anchor": "latest",
       "params": {
-        "nFair": 5.308991982605303,
-        "AFair": 1.2426956792171051e-15,
-        "topP": 0.9712295480212166,
-        "topC": 2066.9604821667217,
-        "botP": 1.1079365313898728,
-        "botC": 6482.5225067872125
+        "nFair": 5.329635954723688,
+        "AFair": 1.0571655677244418e-15,
+        "topP": 0.9973423738411599,
+        "topC": 2518.681982510309,
+        "botP": 1.1537759672307912,
+        "botC": 9151.48068939418
       },
       "extremes": [
         {
@@ -1318,24 +1128,24 @@
         {
           "kind": "bottom",
           "date": "2022-05-11",
-          "price": 27757.77,
-          "basis": "intraday",
+          "price": 28796.5568217417,
+          "basis": "close",
           "status": "provisional",
           "source": "detected"
         }
       ]
     },
     {
-      "asOf": "2022-05-12",
+      "asOf": "2022-05-18",
       "kind": "reconstructed",
       "anchor": "latest",
       "params": {
-        "nFair": 5.258453320152164,
-        "AFair": 1.846168419958437e-15,
-        "topP": 0.9089949626859875,
-        "topC": 1289.6407503166563,
-        "botP": 1.004495126275817,
-        "botC": 2979.654616319483
+        "nFair": 5.324313138423686,
+        "AFair": 1.102079219259143e-15,
+        "topP": 0.9904819658626192,
+        "topC": 2391.4406507058334,
+        "botP": 1.1428913535401584,
+        "botC": 8438.112635326488
       },
       "extremes": [
         {
@@ -1412,9 +1222,294 @@
         },
         {
           "kind": "bottom",
-          "date": "2022-05-12",
-          "price": 25401.05,
-          "basis": "intraday",
+          "date": "2022-05-18",
+          "price": 28771.2204786675,
+          "basis": "close",
+          "status": "provisional",
+          "source": "detected"
+        }
+      ]
+    },
+    {
+      "asOf": "2022-05-27",
+      "kind": "reconstructed",
+      "anchor": "latest",
+      "params": {
+        "nFair": 5.315008750448737,
+        "AFair": 1.1852746791947473e-15,
+        "topP": 0.9786085325213858,
+        "topC": 2186.0811391902052,
+        "botP": 1.1236136931052252,
+        "botC": 7305.526962939184
+      },
+      "extremes": [
+        {
+          "kind": "top",
+          "date": "2011-06-08",
+          "price": 29.0299213267095,
+          "basis": "close",
+          "status": "excluded",
+          "source": "override"
+        },
+        {
+          "kind": "bottom",
+          "date": "2011-11-18",
+          "price": 2.10506600321449,
+          "basis": "close",
+          "status": "excluded",
+          "source": "override"
+        },
+        {
+          "kind": "top",
+          "date": "2013-12-04",
+          "price": 1134.93223088837,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "bottom",
+          "date": "2015-01-14",
+          "price": 175.637640561075,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "top",
+          "date": "2017-12-16",
+          "price": 19640.5138834015,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "bottom",
+          "date": "2018-12-15",
+          "price": 3185.07404383402,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "bottom",
+          "date": "2020-03-12",
+          "price": 4959.31341437756,
+          "basis": "close",
+          "status": "excluded",
+          "source": "override"
+        },
+        {
+          "kind": "top",
+          "date": "2021-04-13",
+          "price": 63445.638314436,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "override"
+        },
+        {
+          "kind": "top",
+          "date": "2021-11-08",
+          "price": 67541.7555081824,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "bottom",
+          "date": "2022-05-27",
+          "price": 28612.0413103448,
+          "basis": "close",
+          "status": "provisional",
+          "source": "detected"
+        }
+      ]
+    },
+    {
+      "asOf": "2022-06-11",
+      "kind": "reconstructed",
+      "anchor": "latest",
+      "params": {
+        "nFair": 5.299792503056311,
+        "AFair": 1.3350989919076604e-15,
+        "topP": 0.9593940828130315,
+        "topC": 1890.2918254290744,
+        "botP": 1.0928935292701747,
+        "botC": 5806.316511490735
+      },
+      "extremes": [
+        {
+          "kind": "top",
+          "date": "2011-06-08",
+          "price": 29.0299213267095,
+          "basis": "close",
+          "status": "excluded",
+          "source": "override"
+        },
+        {
+          "kind": "bottom",
+          "date": "2011-11-18",
+          "price": 2.10506600321449,
+          "basis": "close",
+          "status": "excluded",
+          "source": "override"
+        },
+        {
+          "kind": "top",
+          "date": "2013-12-04",
+          "price": 1134.93223088837,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "bottom",
+          "date": "2015-01-14",
+          "price": 175.637640561075,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "top",
+          "date": "2017-12-16",
+          "price": 19640.5138834015,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "bottom",
+          "date": "2018-12-15",
+          "price": 3185.07404383402,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "bottom",
+          "date": "2020-03-12",
+          "price": 4959.31341437756,
+          "basis": "close",
+          "status": "excluded",
+          "source": "override"
+        },
+        {
+          "kind": "top",
+          "date": "2021-04-13",
+          "price": 63445.638314436,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "override"
+        },
+        {
+          "kind": "top",
+          "date": "2021-11-08",
+          "price": 67541.7555081824,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "bottom",
+          "date": "2022-06-11",
+          "price": 28360.7899231444,
+          "basis": "close",
+          "status": "provisional",
+          "source": "detected"
+        }
+      ]
+    },
+    {
+      "asOf": "2022-06-12",
+      "kind": "reconstructed",
+      "anchor": "latest",
+      "params": {
+        "nFair": 5.268023496897629,
+        "AFair": 1.7123479802843156e-15,
+        "topP": 0.9203261514457436,
+        "topC": 1405.7537746952005,
+        "botP": 1.0274465268894544,
+        "botC": 3549.490892546095
+      },
+      "extremes": [
+        {
+          "kind": "top",
+          "date": "2011-06-08",
+          "price": 29.0299213267095,
+          "basis": "close",
+          "status": "excluded",
+          "source": "override"
+        },
+        {
+          "kind": "bottom",
+          "date": "2011-11-18",
+          "price": 2.10506600321449,
+          "basis": "close",
+          "status": "excluded",
+          "source": "override"
+        },
+        {
+          "kind": "top",
+          "date": "2013-12-04",
+          "price": 1134.93223088837,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "bottom",
+          "date": "2015-01-14",
+          "price": 175.637640561075,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "top",
+          "date": "2017-12-16",
+          "price": 19640.5138834015,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "bottom",
+          "date": "2018-12-15",
+          "price": 3185.07404383402,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "bottom",
+          "date": "2020-03-12",
+          "price": 4959.31341437756,
+          "basis": "close",
+          "status": "excluded",
+          "source": "override"
+        },
+        {
+          "kind": "top",
+          "date": "2021-04-13",
+          "price": 63445.638314436,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "override"
+        },
+        {
+          "kind": "top",
+          "date": "2021-11-08",
+          "price": 67541.7555081824,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "bottom",
+          "date": "2022-06-12",
+          "price": 26830.2839456458,
+          "basis": "close",
           "status": "provisional",
           "source": "detected"
         }
@@ -1425,12 +1520,12 @@
       "kind": "reconstructed",
       "anchor": "latest",
       "params": {
-        "nFair": 5.153839239070482,
-        "AFair": 4.188541622622912e-15,
-        "topP": 0.7868960588270398,
-        "topC": 509.8450805782064,
-        "botP": 0.8243030343506951,
-        "botC": 772.4523330373686
+        "nFair": 5.164126676692302,
+        "AFair": 3.8642318433254e-15,
+        "topP": 0.7985093764232232,
+        "topC": 556.9909475399648,
+        "botP": 0.840846116171995,
+        "botC": 874.4412987387723
       },
       "extremes": [
         {
@@ -1508,8 +1603,8 @@
         {
           "kind": "bottom",
           "date": "2022-06-13",
-          "price": 21910.26,
-          "basis": "intraday",
+          "price": 22316.2570400351,
+          "basis": "close",
           "status": "provisional",
           "source": "detected"
         }
@@ -1520,12 +1615,12 @@
       "kind": "reconstructed",
       "anchor": "latest",
       "params": {
-        "nFair": 5.124475413831074,
-        "AFair": 5.271841348405325e-15,
-        "topP": 0.7541496394555707,
-        "topC": 397.2459741081142,
-        "botP": 0.7788066635673199,
-        "botC": 549.3471195564762
+        "nFair": 5.157312254402855,
+        "AFair": 4.076102191740031e-15,
+        "topP": 0.7908047790708584,
+        "topC": 525.2537937003225,
+        "botP": 0.8299461831550473,
+        "botC": 805.8658162881422
       },
       "extremes": [
         {
@@ -1603,24 +1698,24 @@
         {
           "kind": "bottom",
           "date": "2022-06-14",
-          "price": 20816.35,
-          "basis": "intraday",
+          "price": 22072.8663085915,
+          "basis": "close",
           "status": "provisional",
           "source": "detected"
         }
       ]
     },
     {
-      "asOf": "2022-06-15",
+      "asOf": "2022-06-16",
       "kind": "reconstructed",
       "anchor": "latest",
       "params": {
-        "nFair": 5.103625215595908,
-        "AFair": 6.207228644070917e-15,
-        "topP": 0.7312483954380655,
-        "topC": 333.5793553209335,
-        "botP": 0.7478994102951604,
-        "botC": 435.8720984438818
+        "nFair": 5.109352794682655,
+        "AFair": 5.934856450408303e-15,
+        "topP": 0.737508814014841,
+        "topC": 349.89956517588485,
+        "botP": 0.7563806878497562,
+        "botC": 464.458514324598
       },
       "extremes": [
         {
@@ -1697,9 +1792,9 @@
         },
         {
           "kind": "bottom",
-          "date": "2022-06-15",
-          "price": 20079.72,
-          "basis": "intraday",
+          "date": "2022-06-16",
+          "price": 20310.1769848042,
+          "basis": "close",
           "status": "provisional",
           "source": "detected"
         }
@@ -1710,12 +1805,12 @@
       "kind": "reconstructed",
       "anchor": "latest",
       "params": {
-        "nFair": 5.027579272521541,
-        "AFair": 1.1262201495602484e-14,
-        "topP": 0.6500136516818682,
-        "topC": 179.3372157938849,
-        "botP": 0.6436800197183642,
-        "botC": 199.95613799536878
+        "nFair": 5.0710848007326685,
+        "AFair": 8.00950958630025e-15,
+        "topP": 0.6960607413325399,
+        "topC": 254.99671972675543,
+        "botP": 0.7018569015476555,
+        "botC": 308.8730353104486
       },
       "extremes": [
         {
@@ -1793,24 +1888,24 @@
         {
           "kind": "bottom",
           "date": "2022-06-18",
-          "price": 17592.78,
-          "basis": "intraday",
+          "price": 19013.8672536528,
+          "basis": "close",
           "status": "provisional",
           "source": "detected"
         }
       ]
     },
     {
-      "asOf": "2022-11-08",
+      "asOf": "2022-09-06",
       "kind": "reconstructed",
       "anchor": "latest",
       "params": {
-        "nFair": 4.92085706742345,
-        "AFair": 2.6003592679610186e-14,
-        "topP": 0.5417336507139187,
-        "topC": 78.17737204459145,
-        "botP": 0.521030071630821,
-        "botC": 79.9329293358399
+        "nFair": 5.01403441189548,
+        "AFair": 1.2524374588785701e-14,
+        "topP": 0.6359649323259954,
+        "topC": 161.0445989642755,
+        "botP": 0.6306467285237066,
+        "botC": 181.51784058249973
       },
       "extremes": [
         {
@@ -1887,9 +1982,104 @@
         },
         {
           "kind": "bottom",
-          "date": "2022-11-08",
-          "price": 17114,
-          "basis": "intraday",
+          "date": "2022-09-06",
+          "price": 18846.150537405,
+          "basis": "close",
+          "status": "provisional",
+          "source": "detected"
+        }
+      ]
+    },
+    {
+      "asOf": "2022-09-21",
+      "kind": "reconstructed",
+      "anchor": "latest",
+      "params": {
+        "nFair": 4.994356143601007,
+        "AFair": 1.4613294114688856e-14,
+        "topP": 0.6156856117566057,
+        "topC": 137.87645705695425,
+        "botP": 0.606490433135128,
+        "botC": 151.5125516494733
+      },
+      "extremes": [
+        {
+          "kind": "top",
+          "date": "2011-06-08",
+          "price": 29.0299213267095,
+          "basis": "close",
+          "status": "excluded",
+          "source": "override"
+        },
+        {
+          "kind": "bottom",
+          "date": "2011-11-18",
+          "price": 2.10506600321449,
+          "basis": "close",
+          "status": "excluded",
+          "source": "override"
+        },
+        {
+          "kind": "top",
+          "date": "2013-12-04",
+          "price": 1134.93223088837,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "bottom",
+          "date": "2015-01-14",
+          "price": 175.637640561075,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "top",
+          "date": "2017-12-16",
+          "price": 19640.5138834015,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "bottom",
+          "date": "2018-12-15",
+          "price": 3185.07404383402,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "bottom",
+          "date": "2020-03-12",
+          "price": 4959.31341437756,
+          "basis": "close",
+          "status": "excluded",
+          "source": "override"
+        },
+        {
+          "kind": "top",
+          "date": "2021-04-13",
+          "price": 63445.638314436,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "override"
+        },
+        {
+          "kind": "top",
+          "date": "2021-11-08",
+          "price": 67541.7555081824,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "bottom",
+          "date": "2022-09-21",
+          "price": 18506.7607481005,
+          "basis": "close",
           "status": "provisional",
           "source": "detected"
         }
@@ -1900,12 +2090,12 @@
       "kind": "reconstructed",
       "anchor": "latest",
       "params": {
-        "nFair": 4.870179699258026,
-        "AFair": 3.868809634366452e-14,
-        "topP": 0.4921577683084997,
-        "topC": 53.406945500594645,
-        "botP": 0.4655657350233572,
-        "botC": 52.81449640037569
+        "nFair": 4.8746266454208795,
+        "AFair": 3.7362573271466773e-14,
+        "topP": 0.49646397750762267,
+        "topC": 55.20542820195453,
+        "botP": 0.4702849017368956,
+        "botC": 54.70854607619453
       },
       "extremes": [
         {
@@ -1983,103 +2173,8 @@
         {
           "kind": "bottom",
           "date": "2022-11-09",
-          "price": 15632,
-          "basis": "intraday",
-          "status": "provisional",
-          "source": "detected"
-        }
-      ]
-    },
-    {
-      "asOf": "2022-11-21",
-      "kind": "reconstructed",
-      "anchor": "latest",
-      "params": {
-        "nFair": 4.857388677500705,
-        "AFair": 4.277240270166409e-14,
-        "topP": 0.4798535765706316,
-        "topC": 48.57981438237302,
-        "botP": 0.4524188138035202,
-        "botC": 47.861779454030064
-      },
-      "extremes": [
-        {
-          "kind": "top",
-          "date": "2011-06-08",
-          "price": 29.0299213267095,
+          "price": 15758.2912819988,
           "basis": "close",
-          "status": "excluded",
-          "source": "override"
-        },
-        {
-          "kind": "bottom",
-          "date": "2011-11-18",
-          "price": 2.10506600321449,
-          "basis": "close",
-          "status": "excluded",
-          "source": "override"
-        },
-        {
-          "kind": "top",
-          "date": "2013-12-04",
-          "price": 1134.93223088837,
-          "basis": "close",
-          "status": "confirmed",
-          "source": "detected"
-        },
-        {
-          "kind": "bottom",
-          "date": "2015-01-14",
-          "price": 175.637640561075,
-          "basis": "close",
-          "status": "confirmed",
-          "source": "detected"
-        },
-        {
-          "kind": "top",
-          "date": "2017-12-16",
-          "price": 19640.5138834015,
-          "basis": "close",
-          "status": "confirmed",
-          "source": "detected"
-        },
-        {
-          "kind": "bottom",
-          "date": "2018-12-15",
-          "price": 3185.07404383402,
-          "basis": "close",
-          "status": "confirmed",
-          "source": "detected"
-        },
-        {
-          "kind": "bottom",
-          "date": "2020-03-12",
-          "price": 4959.31341437756,
-          "basis": "close",
-          "status": "excluded",
-          "source": "override"
-        },
-        {
-          "kind": "top",
-          "date": "2021-04-13",
-          "price": 63445.638314436,
-          "basis": "close",
-          "status": "confirmed",
-          "source": "override"
-        },
-        {
-          "kind": "top",
-          "date": "2021-11-08",
-          "price": 67541.7555081824,
-          "basis": "close",
-          "status": "confirmed",
-          "source": "detected"
-        },
-        {
-          "kind": "bottom",
-          "date": "2022-11-21",
-          "price": 15479,
-          "basis": "intraday",
           "status": "provisional",
           "source": "detected"
         }

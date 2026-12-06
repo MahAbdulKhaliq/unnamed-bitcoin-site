@@ -1,0 +1,131 @@
+# Design: live chart data, closes everywhere, zoom, candles, a chart panel
+
+Approved by the owner 2026-12-06. Changes made while building are marked "(Changed while building: …)".
+
+## Context
+
+Your requests (2026-12-06), and what I found:
+
+1. **"Last checked" and no redeploys.** The daily job already fetches the Coin Metrics close at 01:17 UTC (retry 07:17), but it commits and redeploys only when a new close arrives. The page can't know about runs that found nothing new. You asked whether semi-live data is possible without deploys. It is:
+   - Coin Metrics' community API answers browsers directly (`access-control-allow-origin: *`), for both the daily close (`PriceUSD`) and a 1-minute reference rate (`ReferenceRateUSD`, e.g. $46,250.70 at 22:25 UTC today).
+   - Bitstamp's daily OHLC endpoint does too.
+   - No CSP is set on the site, so the page can call them as-is.
+2. **The Dec 5 provisional low is the $40,782.16 Bitstamp intraday low** (`extremes.ts:46-48`, `basis: 'intraday'`), by design from the prototype. Confirmed extremes already use closes. You chose closes everywhere: the provisional low becomes the $42,835.44 close.
+3. **Zoom:** you chose the full set.
+   - Desktop: drag a box to zoom (both axes), mouse wheel zooms at the cursor, middle-drag pans, double-click or a Reset zoom button restores.
+   - Phones: two-finger pinch and pan; one finger still scrolls the page and drives the tooltip.
+4. **Candles:** an optional toggle, if the data allows. Bitstamp has full daily OHLC from 2011-08-18, so it does.
+5. **The chart blends into the page:** it gets its own panel.
+
+## Approach
+
+Five phases, each ending green on the full gate and committed. Plan files go in `docs/plan/chart-live/{DESIGN,CHECKLIST,QA}.md`, per the global flow.
+
+### L1 Closes everywhere (model)
+- **Model:** `src/modules/power-law/model/extremes.ts`. The provisional low becomes the lowest **close** in the open bottom window, with `basis: 'close'`. The `'intraday'` value stays in the vintages schema and type, so that past vintages still validate, but the model no longer emits it.
+- **Page note:** `Page.astro:130` reads the basis ("…($42,835, daily close) is provisional") instead of hard-coding "intraday".
+- **Regenerate the committed module outputs** (vintages append one entry; validation.json; bootstrap.json) by running the module build hooks locally, offline, not the network fetch.
+- **Tests:** update the real-data pins to the new values:
+  - `extremes.test.ts:29,68-73,114-118`
+  - `run-modules.test.ts:123-149` (move its test day by editing the close, not `r[2]`; recompute 0.327)
+  - `validation.spec.ts:21`
+  - `projections.test.ts` (check it; the provisional low is excluded from offsets, so it should hold)
+- **Left as is:** the golden master, the oracle and `tests/fixtures/prototype-2026-12-05.json`. They are a record of the prototype ($40,800 intraday) and never call detection.
+- **Docs:** note the change in `docs/plan/DESIGN.md` §125 and ARCHITECTURE.md.
+
+### L2 Chart panel
+- **New token `--plot`:** light `#f4f3ef`, dark `#232322`. The chart `.wrap` gets that background, a 1 px `--grid` border, `--radius` and `--sp-3` padding.
+- **Pixel probes:** the background is CSS behind the canvas. The no-shading probes read canvas alpha, so they still pass.
+- **Contrast:** check the axis text and grid contrast on the new ground with axe and screenshots.
+- **Docs:** root `DESIGN.md` gains the panel (an exception to "no boxed panels", for the plot only).
+
+### L3 Zoom and pan
+Written in our own code, with no plugin. Our range drives the scales and ticks directly, and the maths can be unit-tested.
+- **`src/lib/chart/zoom.ts` (pure):** a range `{x:[min,max], y:[min,max] | null}` in log space.
+  - `zoomAt(range, focal, factor)`
+  - `panBy(range, dxFrac, dyFrac)`
+  - `fromBox(pixels → values)`
+  - `clamp` to x within 2010–2051, at least 30 days wide, and y within 1e-3…1e8
+- **`src/lib/chart/zoomInput.ts`:** wires the input to the canvas.
+  - **Mouse:** left-drag draws a box (drawn by the annotations plugin, an outline with no fill), wheel zooms at the cursor, middle-drag pans, double-click resets.
+  - **Touch:** two-finger pinch zooms and two-finger drag pans (via `touch-action: pan-y` plus our own handlers). One finger keeps today's tap and drag tooltip.
+- **`PowerLawChart.ts`:**
+  - x `min`/`max` come from the view range, and y is set only when zoomed (auto otherwise).
+  - `GRID` is resampled over the visible x range.
+  - Labels place only markers inside the visible area.
+  - The handle gains `range()`, `setRange()` and `resetZoom()` (on `window.__powerLaw`).
+  - A "Reset zoom" button under the chart appears when zoomed.
+- **`yearTicks(width)` becomes `ticksFor(min, max, width)`.**
+  - At the full range it returns exactly today's 16/7/5 lists, so the existing tests are unchanged.
+  - Zoomed in, it gives 1 January ticks within the range, thinned to fit the width. Below about 2 years it switches to the 1st of each month ("Mar 2024"), and below about 2 months to days. This extends the "ticks on 1 January" rule to zoom, recorded as a design change.
+- **Zoom is not stored in the URL**, to keep the scope small.
+
+### L4 Live data, without redeploys
+- **`src/modules/power-law/ui/live.ts`.** After load, the browser fetches:
+  - Coin Metrics `PriceUSD` daily from the day after the last committed close. Any new closes are appended to the price line, coloured by zone like the rest.
+  - The latest 1-minute `ReferenceRateUSD`, drawn as a hollow "Live price" point at the current time, linked to the last close by a dotted segment. The tooltip shows it.
+- **Polling:** every 60 s while the tab is visible, backing off on errors. If a fetch fails, the committed data stays and the status line says so.
+- **Fit unchanged:** the fit, extremes, projections and validation stay as built; the note says "fit as of …".
+- **The daily job and its redeploy stay as they are** (once a day, only when a close is new). They keep the fits, validation and percentile page current. No timestamp commits.
+- **Status line under the chart:** "Live price $46,251 at 22:25 UTC (Coin Metrics reference rate; checked 22:26). Daily closes to Dec 6: Dec 5 from the site's data (updated Dec 6, 03:05 UTC), Dec 6 fetched live." On failure: "Live price unavailable; data to Dec 5 (updated …)."
+- **Refactor `PowerLawChart.ts`:** `priceT`, `lastData` and `zones` are read from the current data, not captured at creation, so appended closes and the live point flow through the tooltip, zones and dashes.
+- **Scope:** the home and percentile pages stay build-time.
+- **Tests:**
+  - A shared Playwright fixture routes the Coin Metrics URLs. The default is a fixed "no new data" response, so the existing specs stay deterministic.
+  - New specs cover a new close, the live point and tooltip, a failure message, and polling paused when hidden.
+  - Unit tests cover response parsing.
+
+### L5 Candles (optional toggle)
+- **Data:** a new committed file `data/prices/btc-ohlc.json` with Bitstamp daily OHLC (2011-08-18 on), plus a schema and a pipeline step.
+  - `pipeline/sources/bitstamp.ts` already pages the full history; it will also keep open and high.
+  - The `low` column then moves out of `btc-usd.json` (prices schema v2: closes only), since the model no longer uses it.
+  - The file is published as a static endpoint (`/data/btc-ohlc.json`) and fetched only when candles are switched on.
+- **Toggle:** "Candles (Bitstamp OHLC)" in Model settings, with URL `c=1`.
+- **Drawing:** a plugin draws the visible days as candles.
+  - Wick from high to low, body from open to close.
+  - Coloured by zone like the line; up days are hollow, down days filled.
+  - Today's partial candle comes live from Bitstamp's OHLC endpoint.
+  - Candles draw only when each is at least 3 px wide. Wider ranges keep the line, with the hint "Zoom in to see candles". At the default full view nothing changes, so the probes and rules hold.
+- **Tooltip:** shows Bitstamp O/H/L/C beside the Coin Metrics close.
+- **Key:** gains a candle entry. Credit for Bitstamp is already in the source list.
+
+### L6 Finish
+- Screenshots of the power-law page at 1280 and 375 px, in light and dark, zoomed and not, with candles on and off.
+- Update the verify feature files (power-law-chart, controls) and the root `DESIGN.md`.
+- Run the `qa-reviewer` against `docs/plan/chart-live/QA.md`. Fix what it finds, re-check, then commit and push.
+
+## Critical files
+- **Model:** `src/modules/power-law/model/extremes.ts`
+- **Page and chart:** `src/modules/power-law/Page.astro`, `src/modules/power-law/ui/PowerLawChart.ts`, `src/modules/power-law/ui/Controls.ts`
+- **New:** `src/lib/chart/zoom.ts`, `src/lib/chart/zoomInput.ts`, `src/modules/power-law/ui/live.ts`, candle plugin, `data/prices/btc-ohlc.json` with its schema
+- **Changed library files:** `src/lib/chart/yearTicks.ts` (`ticksFor`), `src/styles/site.css` (`--plot`)
+- **Pipeline:** `pipeline/sources/bitstamp.ts`, `pipeline/steps/update-prices.ts`, `data/schema/prices.schema.json` (v2)
+- **Tests:** `tests/e2e/chart-page.ts` (route fixture, new handle methods), plus new specs `zoom.spec.ts`, `live.spec.ts`, `candles.spec.ts`
+
+## Kept (must stay green)
+- **Chart rules** at the default full view:
+  - tooltip by date
+  - 16/7/5 ticks with a 3 px gap
+  - no fills, and the four probe pixels empty
+  - zone colours
+  - dash patterns
+- **Page contract:** dataset labels, tooltip format, ids and data-* hooks, table indices, the dark background `#1a1a19`.
+- **Accessibility:** axe clean in light, dark and the stale state; no overflow at 375 px.
+- **Data rules:** never commit Coinbase or Yahoo data; ChartInspect stays local-only.
+
+## Verification
+1. Full gate per phase:
+   - `npx tsc --noEmit -p .`
+   - `npm run lint`
+   - `npm run depcruise`
+   - `npm test`
+   - `npm run check`
+   - `npm run build`
+   - `npx playwright test`
+2. **By hand** in the verify preview:
+   - drag-zoom, wheel, middle-drag and double-click reset with a real mouse;
+   - pinch and pan at 375 px with touch emulation;
+   - the status line updating against the live API (network on);
+   - the candle toggle, zoomed in and out.
+3. **The provisional low:** the tooltip and note show $42,835 (daily close) on 2026-12-05, and the bottom line passes through it.
+4. **Independent QA:** `Run QA: follow docs/plan/chart-live/QA.md against docs/plan/chart-live/DESIGN.md and report every gap.`

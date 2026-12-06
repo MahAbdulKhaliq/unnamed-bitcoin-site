@@ -123,7 +123,7 @@ describe('power-law hook on the committed data', () => {
   test('a new provisional low appends exactly one entry', () => {
     run(real);
     const before = vintages()[0]!.extremes.find((e) => e.status === 'provisional' && e.kind === 'bottom')!;
-    const rows = prices.rows.map((r): PriceRow => (r[0] === '2026-12-05' ? [r[0], r[1], before.price - 1000, r[3]] : r));
+    const rows = prices.rows.map((r): PriceRow => (r[0] === '2026-12-05' ? [r[0], before.price - 1000, r[2], r[3]] : r));
     const lower: LoadedData = { ...real, prices: rows };
     expect(run(lower)).toEqual([{ id: 'power-law', written: ['vintages/2026.json', 'validation.json', 'bootstrap.json'] }]);
     expect(run(lower)).toEqual([{ id: 'power-law', written: [] }]);
@@ -145,8 +145,8 @@ describe('power-law hook on the committed data', () => {
       bottom: { walkForward: { summary: { latest: { meanAbsLogError: number } } } };
     };
     expect(report.modelAsOf).toBe('2026-12-05');
-    // Detected extremes: the provisional low is Bitstamp's $40,782.16, not the prototype's $40,800.
-    expect(report.bottom.walkForward.summary.latest.meanAbsLogError).toBeCloseTo(0.327, 2);
+    // Detected extremes: the provisional low is the 2026-12-05 close ($42,835), not the prototype's intraday $40,800.
+    expect(report.bottom.walkForward.summary.latest.meanAbsLogError).toBeCloseTo(0.303, 2);
     const after = runModules({ root, asOf: d('2026-12-06'), mode: 'live', data: real, modules });
     expect(after).toEqual([{ id: 'power-law', written: [] }]);
   });

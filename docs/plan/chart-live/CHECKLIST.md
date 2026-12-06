@@ -1,0 +1,49 @@
+# Chart-live checklist
+
+Build in order; tick an item only when its *Done when* is verified, with the evidence in italics beneath it. Plan: [DESIGN.md](DESIGN.md). Each phase ends with the full gate green (`npx tsc --noEmit -p .`, `npm run lint`, `npm run depcruise`, `npm test`, `npm run check`, `npm run build`, `npx playwright test`) and a commit pushed to main.
+
+## L1 Closes everywhere
+
+- [x] **L1.1 Provisional low on closes**: `src/modules/power-law/model/extremes.ts` picks the lowest close in the open bottom window, `basis: 'close'`; real-data and synthetic tests updated (`extremes.test.ts`, `run-modules.test.ts`, `projections.test.ts` checked).
+  Done when: `extremes.test.ts` pins `['2026-12-05', 42835.44…, 'provisional', 'close']` and `npm test` is green.
+  *Verified 2026-12-06: extremes.ts picks every extreme on the close (the open-bottom-window intraday branch removed; statusOn still marks it provisional). extremes.test pins ['2026-12-05', close, 'provisional', 'close']; synthetic tests now say the open window ignores intraday lows. Module history rebuilt under the new rule (npm run reconstruct:vintages from an empty vintages dir, then build:modules): no 'intraday' left in any vintage; past provisional bottoms in 2018/2022 moved to closes too. Walk-forward bottom error 0.327 -> 0.303 (run-modules.test updated). npm test 235 passed. (Changed while building: the whole reconstructed history was regenerated, not one vintage appended, because reconstruct.test refits every vintage from data.)*
+- [x] **L1.2 Page note and outputs**: `Page.astro` note reads the basis ("daily close"); committed module outputs (vintages, validation.json, bootstrap.json) regenerated offline; `validation.spec.ts` regex updated; DESIGN/ARCHITECTURE notes.
+  Done when: `/power-law/` says "($42,835, daily close) is provisional"; the tooltip on the 2026-12-05 marker shows $42,835; the bottom line passes within $1 of it; the full gate is green.
+  *Verified 2026-12-06: Page.astro note reads '($42,835, daily close) is provisional' (seen on the dev server); the model gives the provisional low 2026-12-05 at 42835.44 (close) and the bottom line there at 42835.44 (scratchpad l1check.ts through power-law/public.ts). validation.spec regex updated. Module outputs regenerated (vintages, validation.json, bootstrap.json). docs/plan/DESIGN.md and ARCHITECTURE.md note the change. Full gate: tsc, lint, depcruise, vitest 235, astro check 0 errors, playwright 98.*
+
+## L2 Chart panel
+
+- [ ] **L2.1 `--plot` panel** behind the chart (`site.css` token, `.wrap` background, hairline border, radius, padding).
+  Done when: screenshots at 1280 and 375 in light and dark show a distinct panel; chart-rules probes, tick and label specs and axe all green.
+
+## L3 Zoom and pan
+
+- [ ] **L3.1 `src/lib/chart/zoom.ts`** (pure): `zoomAt`, `panBy`, `fromBox`, `clamp` in log space, with unit tests.
+  Done when: tests cover focal-point invariance, pan by a fraction, box to range, and every clamp limit.
+- [ ] **L3.2 `ticksFor(min, max, width)`** replaces `yearTicks(width)`: full range returns today's 16/7/5 lists; zoomed ranges give 1 January, month or day ticks that fit.
+  Done when: unit tests pass for full, multi-year, sub-2-year and sub-2-month ranges, and `chart.test.ts` year lists are unchanged.
+- [ ] **L3.3 Chart wiring**: range-driven scales, GRID resampled, labels for visible markers only, handle `range()/setRange()/resetZoom()`, Reset zoom button.
+  Done when: `setRange` to 2020–2024 shows ticks within it, lines stay smooth, labels inside the area; reset restores the full view; existing chart specs green.
+- [ ] **L3.4 Input**: drag box, wheel at cursor, middle-drag pan, double-click reset; two-finger pinch and pan; one-finger tooltip unchanged.
+  Done when: `tests/e2e/zoom.spec.ts` drives each gesture with the real mouse or CDP touch and checks the resulting range; chart-rules tap and drag tests stay green.
+
+## L4 Live data
+
+- [ ] **L4.1 `live.ts`**: fetch Coin Metrics daily closes after the last committed date and the latest 1-minute reference rate; parse, poll every 60 s while visible, back off on errors.
+  Done when: unit tests cover parsing, empty responses and error handling.
+- [ ] **L4.2 Chart and status line**: new closes extend the price line (zones, tooltip, dashes follow); a hollow "Live price" point with a dotted link; the status line under the chart.
+  Done when: `tests/e2e/live.spec.ts` (routed API) shows a new close in the tooltip, the live point and its tooltip, the status text, the failure text, and no requests while the tab is hidden; all other specs run with a default "no new data" route and stay green.
+
+## L5 Candles
+
+- [ ] **L5.1 OHLC data**: `data/prices/btc-ohlc.json` with schema and pipeline step from Bitstamp; prices schema v2 without `low`; pipeline tests updated.
+  Done when: `npm run data:update` (or its offline equivalent) writes a valid file; schema and pipeline tests green.
+- [ ] **L5.2 Candle toggle and drawing**: `/data/btc-ohlc.json` endpoint fetched on demand; "Candles (Bitstamp OHLC)" toggle with `c=1`; candles drawn when at least 3 px wide, else the line and a hint; live partial candle; tooltip O/H/L/C; key entry.
+  Done when: `tests/e2e/candles.spec.ts` checks the toggle and URL, candles appear only when zoomed in, the tooltip shows O/H/L/C for a known day, and the default view is unchanged (probes, rules green).
+
+## L6 Finish
+
+- [ ] **L6.1 Look, docs**: screenshots (1280/375, light/dark, zoomed, candles); root `DESIGN.md` and verify feature files updated.
+  Done when: screenshots saved under `.claude/verify-evidence/chart-live/`; docs describe the built behaviour.
+- [ ] **L6.2 Independent QA**: `qa-reviewer` against [QA.md](QA.md); findings fixed and re-checked.
+  Done when: the reviewer's findings are fixed or recorded, and the re-check is green.

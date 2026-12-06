@@ -18,7 +18,7 @@ test('the info panel gives the fit and data dates, the walk-forward summary, and
   await expect(info.locator('[data-walk-bottom]')).toHaveText(factorFromLog(report.bottom.walkForward.summary.latest.meanAbsLogError));
   await expect(info.locator('[data-walk-top]')).toHaveText(factorFromLog(report.top.walkForward.summary.meanAbsLogError));
   await expect(page.getByText('fitted envelope, not a forecast')).toBeVisible();
-  await expect(page.getByText(/low \(\$[\d,]+, intraday\) is provisional/)).toBeVisible();
+  await expect(page.getByText(/low \(\$[\d,]+, daily close\) is provisional/)).toBeVisible();
   await info.getByRole('link', { name: 'How well the lines hold out of sample' }).click();
   await expect(page).toHaveURL(/\/power-law\/validation\/$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('How well the lines hold out of sample');

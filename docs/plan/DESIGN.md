@@ -122,7 +122,7 @@ projectCycles(p, halvings: FutureHalving[], offsets): Projection[] // range = ha
 - **Extreme windows** are relative to the halving: tops H+300…600, bottoms H+700…1050. Halving dates are known in advance, so window bounds leak nothing about later prices into the as-of-D fits.
 - **The 2021 April top** is a configured override. The 2011 cycle and Mar 2020 are configured exclusions.
 - **Status:** an extreme is `provisional` until its window closes.
-- **Provisional low:** the minimum of Bitstamp daily **lows** in the bottom window so far, so it is intraday like the prototype's $40,800 (detected as of 2026-12-05: $40,782.16 on 2026-12-05), and marked `basis: 'intraday'`. *(Refined 2026-12-06: "in the bottom window" replaces "since the cycle top"; same day here, and the same window rule as confirmed bottoms.)* Confirmed extremes use Coin Metrics closes.
+- **Provisional low:** the minimum of Bitstamp daily **lows** in the bottom window so far, so it is intraday like the prototype's $40,800 (detected as of 2026-12-05: $40,782.16 on 2026-12-05), and marked `basis: 'intraday'`. *(Refined 2026-12-06: "in the bottom window" replaces "since the cycle top"; same day here, and the same window rule as confirmed bottoms.)* Confirmed extremes use Coin Metrics closes. *(Changed 2026-12-06, chart-live L1, owner's decision: every extreme, the provisional low included, is a daily close; the provisional low as of 2026-12-05 is the $42,835 close. `intraday` stays in the type only so old records validate. See docs/plan/chart-live/DESIGN.md.)*
 - **Anchor default:** `latest` (RESEARCH §4).
 - **Projections:** a date range from the min to max of measured offsets over confirmed cycles, a marker at the mean, and a "Prototype" preset that restores +500/+830.
 
