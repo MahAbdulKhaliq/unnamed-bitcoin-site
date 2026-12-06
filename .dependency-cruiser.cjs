@@ -22,6 +22,20 @@ module.exports = {
       from: { path: '^pipeline/' },
       to: { path: '^src/modules/', pathNot: ['^src/modules/(registry|types)\.ts$', '^src/modules/[^/]+/(module|build)\.ts$'] },
     },
+    {
+      name: 'hooks-read-through-load',
+      comment: 'A build hook and its model see data only through ctx.load(), which cuts it to asOf: no data/ imports.',
+      severity: 'error',
+      from: { path: '^src/modules/[^/]+/(build\.ts$|model/)' },
+      to: { path: '^data/' },
+    },
+    {
+      name: 'hooks-use-no-node-core',
+      comment: 'No file system or other Node core modules either, so a hook cannot read around ctx.load().',
+      severity: 'error',
+      from: { path: '^src/modules/[^/]+/(build\.ts$|model/)' },
+      to: { dependencyTypes: ['core'] },
+    },
     { name: 'no-circular', severity: 'error', from: {}, to: { circular: true } },
   ],
   options: {

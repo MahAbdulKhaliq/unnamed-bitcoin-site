@@ -70,7 +70,7 @@ describe('runModules', () => {
   });
 
   test('a path that leaves the module directory is refused', () => {
-    for (const bad of ['../other/x.json', '/etc/x.json', 'a/../../x.json', 'C:/x.json']) {
+    for (const bad of ['../other/x.json', '/etc/x.json', 'a/../../x.json', 'C:/x.json', '', '.', 'out/']) {
       const { mod } = probe({ build: (ctx) => ctx.writeJson(bad, {}) });
       expect(() => runModules({ root, asOf: d('2026-12-05'), mode: 'live', data, modules: [mod] }), bad).toThrow(/outside data\/modules\/probe/);
     }
@@ -153,6 +153,14 @@ describe('power-law hook on the committed data', () => {
 
   test('reconstruct mode writes vintages only', () => {
     expect(runModules({ root, asOf, mode: 'reconstruct', data: real, modules })).toEqual([{ id: 'power-law', written: ['vintages/2026.json'] }]);
+  });
+
+  test('an asOf before a vintage in a later year file is refused, and the reports are left alone', () => {
+    run(real);
+    const before = readFileSync(join(root, 'modules/power-law/validation.json'), 'utf8');
+    expect(() => run(real, d('2024-06-01'))).toThrow(/append-only: 2024-06-01 is before the stored 2026-12-05/);
+    expect(readFileSync(join(root, 'modules/power-law/validation.json'), 'utf8')).toBe(before);
+    expect(relFiles()).not.toContain('modules/power-law/vintages/2024.json');
   });
 
   test('an asOf before the latest stored vintage is refused', () => {

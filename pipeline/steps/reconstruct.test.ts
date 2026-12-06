@@ -55,13 +55,16 @@ describe('reconstruct', () => {
 });
 
 describe('committed vintages', () => {
-  const stored = readVintages(fileURLToPath(new URL('../../data/modules/power-law/vintages', import.meta.url)));
+  const all = readVintages(fileURLToPath(new URL('../../data/modules/power-law/vintages', import.meta.url)));
+  // Live vintages were fitted on the prices of their day, which later Coin Metrics revisions or Bitstamp
+  // replacements may change, so only reconstructed ones are refitted from today's file.
+  const stored = all.filter((v) => v.kind === 'reconstructed');
   const rng = seededRng(20261206);
 
   test('exist, are reconstructed from 2018-06-09, and are in asOf order', () => {
     expect(stored.length).toBeGreaterThanOrEqual(50);
-    expect(stored[0]).toMatchObject({ asOf: '2018-06-09', kind: 'reconstructed' });
-    expect(stored.map((v) => v.asOf)).toEqual(stored.map((v) => v.asOf).toSorted());
+    expect(all[0]).toMatchObject({ asOf: '2018-06-09', kind: 'reconstructed' });
+    expect(all.map((v) => v.asOf)).toEqual(all.map((v) => v.asOf).toSorted());
   });
 
   test('50 random vintages refit identically from data that ends on their asOf (no look-ahead)', () => {
@@ -78,7 +81,7 @@ describe('committed vintages', () => {
 
   test('on 30 random days, the model then is the latest vintage on or before that day', () => {
     const first = stored[0]!.asOf;
-    const last = stored.at(-1)!.asOf;
+    const last = stored.at(-1)!.asOf; // the reconstructed span, where the refit and the stored history must agree
     const span = tOf(last) - tOf(first);
     for (let k = 0; k < 30; k++) {
       const day = addDays(first, randomInt(rng, span + 1));

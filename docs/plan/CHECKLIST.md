@@ -22,7 +22,7 @@ Built from [DESIGN.md](DESIGN.md). Tick an item only once its **Done when** has 
 - [x] **1.1 Shared time helpers** (`src/lib/time.ts`): GENESIS (2009-01-03 UTC), `tOf`, `dateOf`, `addDays`, `utcToday`.
   Done when: unit tests pass, including `tOf('2026-12-05') === 6545`.
 - [x] **1.2 Schemas** (`data/schema/*.schema.json`) and types generated into `src/lib/data/types.ts`.
-  Done when: the schemas compile in Ajv, and `npm run gen:types` output is committed and stable (re-running it gives no diff). *Vintages, validation and bootstrap schemas are added in phase 3 with the files they describe.*
+  Done when: the schemas compile in Ajv, and `npm run gen:types` output is committed and stable (re-running it gives no diff). *Vintages, validation and bootstrap schemas were planned for phase 3; deferred to phase 4, pending operator acceptance (ARCHITECTURE, "Accepted deviations").*
 - [x] **1.3 Sources** (`pipeline/sources/{coinmetrics,bitstamp,mempool}.ts`), each mapping to a common `Row`, with retries and drop-today.
   Done when: unit tests with recorded fixtures pass, including that today's unfinished candle is dropped.
 - [x] **1.4 `update-prices`**: Coin Metrics as primary (full history each run), Bitstamp close fallback (`src` marked), Bitstamp `low` column (full backfill, then the last 30 days), a >3% cross-check, stable stringify, and `fetchedAt`/`dataHash` updated only on change.
@@ -72,7 +72,7 @@ Built from [DESIGN.md](DESIGN.md). Tick an item only once its **Done when** has 
   *Verified 2026-12-06: `tests/validation.test.ts` on the fixture extremes reproduces every RESEARCH §4 figure (WF latest/ls/blend 0.327/0.349/0.338; LOCO bottom errors per anchor, LOCO 0.422/0.388, blend RMSE 0.422; top LOCO −73.5/+117.5/+76.8/+57.2/−43.9%). On the detected extremes the committed file gives WF latest 0.3272. Deleting and rebuilding `validation.json` gave the same sha256 (ea637daa…), and a third run reported "unchanged". The file is dated by the vintage in force (`modelAsOf`), so a day with no model change writes nothing.*
 - [x] **3.5 Bootstrap** (`bootstrap.json`): cycle bootstrap with a seeded RNG, p5/p50/p95 bands at sampled t, and the share of invalid draws.
   Done when: it is deterministic across two runs, and its 2029 top p50 is within 1% of RESEARCH §5's.
-  *Verified 2026-12-06: `tests/bootstrap.test.ts` (fixture extremes, 20k draws, seed 20261205): 2029-09-02 top p5/p50/p95 $203,192 / $302,661 / $1,166,227 against RESEARCH's $203k / $303k / $1.17M; 2030-07-29 bottom p50 $101,887 (RESEARCH $102k); 291 invalid draws (1.5%; RESEARCH 339 with a different RNG). The same seed gives an equal report and another seed a different one. Deleting and rebuilding `bootstrap.json` gave the same sha256 (b7495009…), also after switching to the sort-once `quantiles`.*
+  *Verified 2026-12-06: `tests/bootstrap.test.ts` (fixture extremes, 20k draws, seed 20261205): 2029-09-02 top p5/p50/p95 $203,192 / $302,661 / $1,166,227 against RESEARCH's $203k / $303k / $1.17M; 2030-07-29 bottom p50 $101,887 (RESEARCH $102k); 291 invalid draws (1.5%; RESEARCH 339 with a different RNG). The same seed gives an equal report and another seed a different one. Deleting and rebuilding `bootstrap.json` gave the same sha256, also after switching to the sort-once `quantiles`. After phase 3 QA the committed file also samples 2029-09-02 and 2030-07-29, and a test reads the 2029 top p50 from it.*
 
 ## Phase 4: Module 1 UI
 

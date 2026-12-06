@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 
 const isPrimitive = (v: unknown) => v === null || typeof v !== 'object';
@@ -44,20 +44,25 @@ export function writeData(path: string, value: unknown): boolean {
   mkdirSync(dirname(path), { recursive: true });
   const tmp = `${path}.tmp`;
   writeFileSync(tmp, text);
-  renameRetrying(tmp, path);
+  try {
+    renameRetrying(tmp, path);
+  } catch (err) {
+    rmSync(tmp, { force: true });
+    throw err;
+  }
   return true;
 }
 
 /** On Windows a file rewritten moments ago can still be held by a scanner or sync client, so the rename is retried briefly. */
-function renameRetrying(from: string, to: string): void {
+export function renameRetrying(from: string, to: string, rename = renameSync, sleep = (ms: number) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)): void {
   for (let attempt = 1; ; attempt++) {
     try {
-      renameSync(from, to);
+      rename(from, to);
       return;
     } catch (err) {
       const code = (err as NodeJS.ErrnoException).code;
       if (attempt >= 20 || !(code === 'EPERM' || code === 'EACCES' || code === 'EBUSY')) throw err;
-      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 25 * attempt);
+      sleep(25 * attempt);
     }
   }
 }

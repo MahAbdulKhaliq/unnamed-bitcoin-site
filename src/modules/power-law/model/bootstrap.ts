@@ -23,8 +23,9 @@ export interface BootstrapReport {
    * invalid: draws the fit can't use (fewer than 2 distinct tops or bottoms, or a top not above fair); left out.
    * divergent: fitted draws with a gap exponent ≤ 0, whose band widens instead of converging; kept, but counted.
    */
-  draws: { total: number; invalid: number; invalidShare: number; divergent: number; divergentShare: number };
-  params: Record<keyof Params, Band>;
+  draws: { total: number; invalid: number; invalidShare: number | null; divergent: number; divergentShare: number | null };
+  /** Null, with no points, when no draw could be fitted. */
+  params: Record<keyof Params, Band> | null;
   points: { date: UtcDate; t: number; fair: Band; top: Band; bottom: Band }[];
 }
 
@@ -54,12 +55,13 @@ export function bootstrapBands(extremes: readonly Extreme[], halvings: readonly 
   const invalid = draws - fits.length;
   const divergent = fits.filter((p) => p.topP <= 0 || p.botP <= 0).length;
   const lines = fits.map(bands);
-  const keys = Object.keys(fits[0]!) as (keyof Params)[];
+  const keys = Object.keys(fits[0] ?? {}) as (keyof Params)[];
+  const share = (n: number) => (draws > 0 ? n / draws : null);
   return {
     method: { scheme: 'cycle', anchor: 'latest', draws, seed, quantiles: QUANTILES },
-    draws: { total: draws, invalid, invalidShare: invalid / draws, divergent, divergentShare: divergent / draws },
-    params: Object.fromEntries(keys.map((k) => [k, band(fits.map((p) => p[k]))])) as Record<keyof Params, Band>,
-    points: dates.map((date) => {
+    draws: { total: draws, invalid, invalidShare: share(invalid), divergent, divergentShare: share(divergent) },
+    params: fits.length === 0 ? null : Object.fromEntries(keys.map((k) => [k, band(fits.map((p) => p[k]))])) as Record<keyof Params, Band>,
+    points: fits.length === 0 ? [] : dates.map((date) => {
       const t = tOf(date);
       return { date, t, fair: band(lines.map((l) => l.fair(t))), top: band(lines.map((l) => l.top(t))), bottom: band(lines.map((l) => l.bottom(t))) };
     }),

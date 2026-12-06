@@ -19,6 +19,8 @@ export interface BuildContext {
   load: <D extends DatasetId>(id: D) => Datasets[D];
   /** Reads a file under the module's own data directory; undefined if it doesn't exist. */
   readJson: (relPath: string) => unknown;
+  /** File names in a directory under the module's own data directory, sorted; empty if it doesn't exist. */
+  list: (relDir: string) => string[];
   /** Writes a file under the module's own data directory if its bytes change; returns whether it wrote. */
   writeJson: (relPath: string, value: unknown) => boolean;
 }
