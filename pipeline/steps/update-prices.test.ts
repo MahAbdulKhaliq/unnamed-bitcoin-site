@@ -44,7 +44,21 @@ describe('mergePrices', () => {
 
   test('flags a new day where the sources differ by more than 3%', () => {
     const { flags } = mergePrices([], [cmq('2026-11-13', 68096)], [bsq('2026-11-13', 64113)]);
-    expect(flags).toEqual([{ date: '2026-11-13', coinmetrics: 68096, bitstamp: 64113 }]);
+    expect(flags).toEqual([{ kind: 'sources', date: '2026-11-13', coinmetrics: 68096, bitstamp: 64113 }]);
+  });
+
+  test('flags a Coin Metrics revision of more than 3% to a stored day, however old', () => {
+    const stored: PriceRow[] = [['2011-10-19', 2.5, null, 'cm']];
+    const { flags } = mergePrices(stored, [cmq('2011-10-19', 2.6)], [], { checkFrom: d('2026-11-05') });
+    expect(flags).toEqual([{ kind: 'revision', date: '2011-10-19', stored: 2.5, revised: 2.6 }]);
+  });
+
+  test('does not flag a small revision, an allow-listed one, or Coin Metrics replacing a Bitstamp close', () => {
+    const stored: PriceRow[] = [['2011-10-19', 2.5, null, 'cm']];
+    expect(mergePrices(stored, [cmq('2011-10-19', 2.52)], []).flags).toEqual([]);
+    expect(mergePrices(stored, [cmq('2011-10-19', 2.6)], [], { allow: new Set(['2011-10-19']) }).flags).toEqual([]);
+    const filled: PriceRow[] = [['2026-12-04', 45413.76, 41666, 'bitstamp']];
+    expect(mergePrices(filled, [cmq('2026-12-04', 45168.27)], []).flags).toEqual([]);
   });
 
   test('does not flag a 2% difference, confirmed history, or an allow-listed day', () => {
@@ -119,5 +133,13 @@ describe('updatePrices', () => {
     const s = sources({ bitstamp: async () => [bsq('2026-12-04', 45168.27 * 1.06)] });
     await expect(updatePrices({ path, today, now: new Date(), io: s.io })).rejects.toThrow(/Cross-check failed[\s\S]*2026-12-04/);
     expect(() => readFileSync(path)).toThrow();
+  });
+
+  test('a large Coin Metrics revision fails without changing the stored file', async () => {
+    await updatePrices({ path, today, now: new Date(), io: sources().io });
+    const bytes = readFileSync(path, 'utf8');
+    const revised = sources({ coinmetrics: async () => [cmq('2026-12-03', 52984.74 * 1.06), cmq('2026-12-04', 45168.27)] });
+    await expect(updatePrices({ path, today, now: new Date(), io: revised.io })).rejects.toThrow(/2026-12-03: revised from 52984.74 to/);
+    expect(readFileSync(path, 'utf8')).toBe(bytes);
   });
 });

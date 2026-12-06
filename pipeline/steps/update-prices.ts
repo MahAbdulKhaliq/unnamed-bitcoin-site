@@ -5,7 +5,7 @@ import type { DailyClose } from '../sources/coinmetrics.ts';
 import { readJson, sha256, writeData } from '../json-file.ts';
 import { validateDataset } from '../schema.ts';
 
-/** Days where Coin Metrics and Bitstamp closes differ by more than this fraction are flagged. */
+/** Coin Metrics vs Bitstamp, or a Coin Metrics revision vs the stored close: a larger change is flagged. */
 export const CROSS_CHECK_LIMIT = 0.03;
 /** Bitstamp's first daily candle; also the backfill start for lows. */
 export const BITSTAMP_START = parseUtcDate('2011-08-18');
@@ -16,11 +16,13 @@ export const PRICE_SOURCES: BtcUsdDaily['sources'] = [
   { id: 'bitstamp', name: 'Bitstamp OHLC (daily low; close when Coin Metrics lacks a day)', url: 'https://www.bitstamp.net/api/v2/ohlc/btcusd/', licence: 'Bitstamp API terms' },
 ];
 
-export interface CrossCheckFlag {
-  date: UtcDate;
-  coinmetrics: number;
-  bitstamp: number;
-}
+export type CrossCheckFlag =
+  | { kind: 'sources'; date: UtcDate; coinmetrics: number; bitstamp: number }
+  | { kind: 'revision'; date: UtcDate; stored: number; revised: number };
+
+const describeFlag = (f: CrossCheckFlag) =>
+  f.kind === 'sources' ? `${f.date}: Coin Metrics ${f.coinmetrics} vs Bitstamp ${f.bitstamp}` : `${f.date}: revised from ${f.stored} to ${f.revised}`;
+const differs = (a: number, b: number) => Math.abs(a / b - 1) > CROSS_CHECK_LIMIT;
 
 /**
  * Combine the stored rows with fresh fetches.
@@ -28,7 +30,8 @@ export interface CrossCheckFlag {
  *   must not overwrite it); else Bitstamp's close, marked `bitstamp`.
  * - low: Bitstamp's, when Bitstamp returned the day; else the stored one.
  * Days on or after `checkFrom` that are new or still Bitstamp-sourced are cross-checked;
- * confirmed history, and history arriving in a first backfill, is not re-judged.
+ * confirmed history, and history arriving in a first backfill, is not re-judged against Bitstamp.
+ * A stored Coin Metrics close that Coin Metrics revises by more than the limit is flagged, however old.
  */
 export function mergePrices(
   existing: readonly PriceRow[],
@@ -52,9 +55,11 @@ export function mergePrices(
     else if (old?.[3] === 'cm' || (old && !b)) rows.push([date, old[1], low, old[3]]);
     else rows.push([date, b!.close, low, 'bitstamp']);
 
-    const unconfirmed = !old || old[3] === 'bitstamp';
-    if (unconfirmed && date >= checkFrom && c !== undefined && b && Math.abs(c / b.close - 1) > CROSS_CHECK_LIMIT && !allow.has(date)) {
-      flags.push({ date: parseUtcDate(date), coinmetrics: c, bitstamp: b.close });
+    if (c === undefined || allow.has(date)) continue;
+    if (old?.[3] === 'cm') {
+      if (differs(c, old[1])) flags.push({ kind: 'revision', date: parseUtcDate(date), stored: old[1], revised: c });
+    } else if (date >= checkFrom && b && differs(c, b.close)) {
+      flags.push({ kind: 'sources', date: parseUtcDate(date), coinmetrics: c, bitstamp: b.close });
     }
   }
   return { rows, flags };
@@ -99,7 +104,7 @@ export async function updatePrices(opts: { path: string; today: UtcDate; now: Da
 
   const { rows, flags } = mergePrices(existing, cm ?? [], bs ?? [], { allow: opts.allow, checkFrom: recent });
   if (flags.length) {
-    throw new Error(`Cross-check failed (>${CROSS_CHECK_LIMIT * 100}% Coin Metrics vs Bitstamp):\n${flags.map((f) => `${f.date}: ${f.coinmetrics} vs ${f.bitstamp}`).join('\n')}`);
+    throw new Error(`Cross-check failed (change >${CROSS_CHECK_LIMIT * 100}%):\n${flags.map(describeFlag).join('\n')}`);
   }
 
   const dataHash = sha256(rows);
