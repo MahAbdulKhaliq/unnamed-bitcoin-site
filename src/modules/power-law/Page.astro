@@ -150,7 +150,7 @@ const legend = [
     <div class="params">
       {inputs.map(([k, text]) => <label>{text} <code>{k}</code><input type="number" step="any" name={k} value={String(latest.params[k])} /></label>)}
     </div>
-    <ul class="warnings" id="warnings" role="alert" hidden></ul>
+    <div role="alert"><ul class="warnings" id="warnings" hidden></ul></div>
   </form>
   <script type="application/json" id="pl-data" set:html={JSON.stringify(data)} />
   <script>

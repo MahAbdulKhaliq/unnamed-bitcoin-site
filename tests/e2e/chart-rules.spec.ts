@@ -39,21 +39,35 @@ function judge(data: PageData, text: string, lo: number, hi: number) {
 
 const HOVERS = ['2013-12-04', '2017-12-16', '2022-11-09', '2026-12-05', '2019-06-29', '2011-06-08', '2035-06-15'];
 
-test.describe('rule 1: the tooltip is keyed to the date under the cursor', () => {
-  for (const d of HOVERS) {
-    test(d, async ({ page }) => {
-      const data = await open(page);
-      const { x, y } = await pixelOf(page, tAt(d));
-      // A pixel spans 10 to 30 days here, so try the pixels around the target and check every one; stop on the target date.
-      for (const dx of [0, 1, -1, 2, -2]) {
-        const px = Math.round(x) + dx;
-        await page.mouse.move(px, y);
-        const T = judge(data, await page.locator('#tt').innerText(), await dayAt(page, px - 1), await dayAt(page, px + 1));
-        if (T === tAt(d)) break;
-      }
-    });
-  }
-});
+// Rule 1 runs with the mouse in light and dark, and with taps on a 375 px touch screen.
+const MODES = [
+  { name: 'light, mouse', width: 1280, colorScheme: 'light', touch: false },
+  { name: 'dark, mouse', width: 1280, colorScheme: 'dark', touch: false },
+  { name: '375 px, tap', width: 375, colorScheme: 'light', touch: true },
+] as const;
+
+for (const mode of MODES) {
+  test.describe(`rule 1 (${mode.name}): the tooltip is keyed to the date under the cursor`, () => {
+    test.use({ colorScheme: mode.colorScheme, hasTouch: mode.touch, isMobile: mode.touch });
+    for (const d of HOVERS) {
+      test(d, async ({ page }) => {
+        const data = await open(page, mode.width);
+        const { x, y } = await pixelOf(page, tAt(d));
+        // A pixel spans 10 to 80 days, so try the pixels around the target and check every one; stop on the target date.
+        for (const dx of [0, 1, -1, 2, -2]) {
+          const px = Math.round(x) + dx;
+          if (mode.touch) await page.touchscreen.tap(px, y);
+          else await page.mouse.move(px, y);
+          // Chart.js handles pointer events on the next animation frame; read the tooltip after it.
+          await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+          await expect(page.locator('#tt')).toBeVisible();
+          const T = judge(data, await page.locator('#tt').innerText(), await dayAt(page, px - 1), await dayAt(page, px + 1));
+          if (T === tAt(d)) break;
+        }
+      });
+    }
+  });
+}
 
 test('rule 2: x tick labels are years, each on 1 January (16 wide, 7 narrow)', async ({ page }) => {
   for (const [width, count] of [[1280, 16], [375, 7]] as const) {
