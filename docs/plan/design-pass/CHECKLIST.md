@@ -45,13 +45,15 @@ Plan: [DESIGN.md](DESIGN.md). QA guide: [QA.md](QA.md). Each phase ends with the
 
 ## D4 Home page
 
-- [ ] **D4.1 Module blocks** with title, summary and one dated live figure each.
+- [x] **D4.1 Module blocks** with title, summary and one dated live figure each.
   Done when: home e2e checks each live module's link and figure; the figures match the module pages.
+  *Verified 2026-12-06: src/pages/index.astro: intro lede, then one block per live module (title link, summary, one dated figure computed at build time through power-law/public.ts and the new percentile/public.ts). home.spec: each block links to its route with its summary; the power-law figure equals the close, ratio and fair on /percentile/, and the percentile figure carries the same date and share. Rows separated by hairlines, not cards. Full gate: vitest 235, playwright 98.*
 
 ## D5 Validation page
 
-- [ ] **D5.1 Shared tables and headings**, clearer section intros.
+- [x] **D5.1 Shared tables and headings**, clearer section intros.
   Done when: validation.spec green; screenshots at 1280/375.
+  *Verified 2026-12-06: ValidationPage.astro has no style block of its own since D1; headings, lede, notes and the tables (tfoot total row) come from site.css. validation.spec green; checked at 1280 px in dark.*
 
 ## D6 Finish
 

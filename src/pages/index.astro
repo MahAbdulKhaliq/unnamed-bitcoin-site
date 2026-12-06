@@ -1,10 +1,50 @@
 ---
+// The home page: what the site is, then each live module with its summary and one figure from the latest data.
 import Base from '../layouts/Base.astro';
+import { formatDate, formatPrice } from '../lib/chart/format.ts';
+import type { BtcHalvings, BtcUsdDaily } from '../lib/data/types.ts';
+import { parseUtcDate, tOf } from '../lib/time.ts';
+import halvingsJson from '../../data/chain/halvings.json';
+import pricesJson from '../../data/prices/btc-usd.json';
+import { percentileReport } from '../modules/percentile/public.ts';
+import { bands, latestFit } from '../modules/power-law/public.ts';
 import { navModules } from '../modules/registry.ts';
+
+const prices = (pricesJson as BtcUsdDaily).rows;
+const halvings = (halvingsJson as BtcHalvings).past.map((h) => parseUtcDate(h.date));
+const asOf = parseUtcDate(prices.at(-1)![0]);
+const { params } = latestFit(prices, halvings, asOf);
+const report = percentileReport(prices, halvings, bands(params).fair);
+const { latest } = report;
+const on = formatDate(tOf(asOf));
+const below = report.close.all.position;
+
+/** One line of current data per module, keyed by module id. A module without one shows only its summary. */
+const figures: Record<string, string> = {
+  'power-law': `On ${on} the close of ${formatPrice(latest.close)} is ${latest.ratio.toFixed(2)}× the fair price of ${formatPrice(latest.fair)}.`,
+  percentile: `On ${on}, ${((below.below / below.n) * 100).toFixed(1)}% of ${below.n.toLocaleString('en-US')} daily closes were below the latest close.`,
+};
 ---
 <Base title="Bitcoin research">
+  <style is:global>
+    .modules { list-style: none; margin: var(--sp-6) 0 0; padding: 0; max-width: var(--measure); }
+    .modules li { padding: var(--sp-4) 0; border-top: 1px solid var(--grid); }
+    .modules li:last-child { border-bottom: 1px solid var(--grid); }
+    .modules h2 { margin: 0 0 var(--sp-1); font-size: var(--fs-xl); }
+    .modules h2 a { text-decoration: none; }
+    .modules h2 a:hover { text-decoration: underline; }
+    .modules p { margin: 0 0 var(--sp-1); color: var(--text2); font-size: var(--fs-m); }
+    .modules .figure { color: var(--text); font-variant-numeric: tabular-nums; }
+  </style>
   <h1>Bitcoin research</h1>
-  <ul>
-    {navModules().map((m) => <li><a href={`/${m.id}/`}>{m.title}</a>: {m.summary}</li>)}
+  <p class="lede">A personal look at Bitcoin's price history: power-law bands fitted to past cycles, and where the latest close sits among every day since 2010. Rebuilt daily from committed data; the fits are tested out of sample and are not forecasts.</p>
+  <ul class="modules">
+    {navModules().map((m) => (
+      <li data-module={m.id}>
+        <h2><a href={`/${m.id}/`}>{m.title}</a></h2>
+        <p>{m.summary}</p>
+        {figures[m.id] && <p class="figure" data-figure>{figures[m.id]}</p>}
+      </li>
+    ))}
   </ul>
 </Base>
