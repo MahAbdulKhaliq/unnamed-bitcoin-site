@@ -102,12 +102,15 @@ Built from [DESIGN.md](DESIGN.md). Tick an item only once its **Done when** has 
 
 - [ ] **5.1 Real `data-update.yml`**: schedule `17 1 * * *` plus `17 7 * * *`; update, validate, build hooks, test; commit if changed; deploy hook; failure exits.
   Done when: one real run commits and deploys, and an immediate re-run is a no-op.
-- [ ] **5.2 Failure paths**: Coin Metrics down (env flag `FORCE_FAIL=coinmetrics`), both sources down, hook failing.
+- [x] **5.2 Failure paths**: Coin Metrics down (env flag `FORCE_FAIL=coinmetrics`), both sources down, hook failing.
   Done when: each produces the behaviour documented in DESIGN.md (checked by a test or a dry run).
-- [ ] **5.3 Staleness notice**: shown when the data is more than 3 days old.
+  *Verified 2026-12-06: `pipeline/force-fail.test.ts` (5 tests) drives `updatePrices` through `FORCE_FAIL`: Coin Metrics down writes the new days as `bitstamp` and a normal run replaces them; both down throws "All price sources failed" and leaves the file byte-identical; Bitstamp alone down keeps closes from Coin Metrics and the stored lows; an unknown name is rejected. Dry runs against the live sources: `FORCE_FAIL=coinmetrics` exits 0 with the warning; `coinmetrics,bitstamp` exits 1 with `data/` untouched; a typo exits 1. The hook step's `curl -fsS` against a bad hook URL exits 22, so the step fails after the commit step has pushed. The workflow exposes the same switch as the `force_fail` dispatch input.*
+- [x] **5.3 Staleness notice**: shown when the data is more than 3 days old.
   Done when: a Playwright test with a mocked date shows the notice, and without the mock it is absent.
-- [ ] **5.4 Remove** `data/_probe.json` and the stub logic.
+  *Verified 2026-12-06: `src/lib/staleness.ts` (unit-tested in UTC, including a non-UTC local clock) drives `#stale-notice` in the shared layout. `tests/e2e/staleness.spec.ts`: on /, /power-law/ and /power-law/validation/ the notice is hidden at 23:59 UTC on day 3 after the last close and shown at 00:01 UTC on day 4; with the real clock it matches the data age (hidden today). Mutation-checked: a notice that never shows fails the three mocked tests.*
+- [x] **5.4 Remove** `data/_probe.json` and the stub logic.
   Done when: neither appears in `git ls-files` or the workflow.
+  *Verified 2026-12-06: `git rm data/_probe.json`; `data-update.yml` was rewritten for 5.1 and has no probe step or input; `git ls-files | grep probe` and `grep probe .github/workflows/*` find nothing.*
 
 ## Phase 6: Module 2, percentile
 

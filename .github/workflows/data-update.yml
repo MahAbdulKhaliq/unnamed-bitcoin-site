@@ -1,13 +1,17 @@
-# Phase 0 stub: proves "commit only when data changed, then redeploy via the Vercel deploy hook".
-# Phase 5 replaces the probe step with the real pipeline (see docs/plan/CHECKLIST.md 5.1, 5.4).
+# Daily data update: fetch prices and halvings, validate, run the module build hooks and the tests, then commit and
+# redeploy only when the data changed. Failure paths are in docs/plan/DESIGN.md ("Failure paths").
 name: Data update
 on:
+  schedule:
+    - cron: '17 1 * * *' # after the 00:00 UTC close
+    - cron: '17 7 * * *' # retry; a no-op when the first run succeeded
   workflow_dispatch:
     inputs:
-      value:
-        description: Probe value written to data/_probe.json
-        required: true
-        default: hello
+      force_fail:
+        description: Price sources to fail on purpose, to rehearse the failure paths
+        type: choice
+        options: [none, coinmetrics, bitstamp, 'coinmetrics,bitstamp']
+        default: none
 concurrency:
   group: data-update
   cancel-in-progress: false
@@ -16,25 +20,31 @@ permissions:
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
-      - name: Write probe
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - name: Update data, validate, run module build hooks
         env:
-          VALUE: ${{ inputs.value }}
-        run: |
-          node -e 'require("fs").writeFileSync("data/_probe.json", JSON.stringify({ value: process.env.VALUE }, null, 2) + "\n")'
+          FORCE_FAIL: ${{ inputs.force_fail != 'none' && inputs.force_fail || '' }}
+        run: npm run data:update
+      - run: npm test
+      - run: npm run build
       - name: Commit if changed
         id: commit
         run: |
-          if git diff --quiet -- data; then
+          if [ -z "$(git status --porcelain -- data)" ]; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
             echo "No data change; nothing to commit."
           else
+            last=$(node -e 'console.log(require("./data/prices/btc-usd.json").rows.at(-1)[0])')
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add data
-            git commit -m "data: probe update"
+            git commit -m "data: update to $last"
+            git pull --rebase
             git push
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
@@ -44,4 +54,4 @@ jobs:
           HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
         run: |
           test -n "$HOOK" || { echo "VERCEL_DEPLOY_HOOK secret is not set"; exit 1; }
-          curl -fsS -X POST "$HOOK"
+          curl -fsS -X POST "$HOOK" > /dev/null

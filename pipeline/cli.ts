@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import type { BtcHalvings, BtcUsdDaily, PowerLawVintages } from '../src/lib/data/types.ts';
 import { parseUtcDate, utcToday, type UtcDate } from '../src/lib/time.ts';
 import { modules } from '../src/modules/registry.ts';
+import { parseForceFail, withForcedFailures } from './force-fail.ts';
 import { readJson } from './json-file.ts';
 import { fetchBitstamp } from './sources/bitstamp.ts';
 import { fetchCoinMetrics } from './sources/coinmetrics.ts';
@@ -80,12 +81,14 @@ async function update(): Promise<boolean> {
   const now = new Date();
   const today = utcToday(now);
   const http = makeHttp();
+  const failing = parseForceFail(process.env.FORCE_FAIL);
+  if (failing.size) console.warn(`FORCE_FAIL: ${[...failing].join(', ')} will fail on purpose`);
   // Sequential: a failed price update must leave halvings.json untouched too.
   const prices = await updatePrices({
     path: PRICES,
     today,
     now,
-    io: { coinmetrics: (t) => fetchCoinMetrics(http, t), bitstamp: (from, t) => fetchBitstamp(http, from, t) },
+    io: withForcedFailures({ coinmetrics: (t) => fetchCoinMetrics(http, t), bitstamp: (from, t) => fetchBitstamp(http, from, t) }, failing),
   });
   const halvings = await updateHalvings({ path: HALVINGS, today, now, http });
   for (const w of prices.warnings) console.warn(`warning: ${w}`);

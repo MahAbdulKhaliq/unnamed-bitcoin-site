@@ -133,7 +133,8 @@ projectCycles(p, halvings: FutureHalving[], offsets): Projection[] // range = ha
 4. **Halvings.** Past halvings are fixed. The next three estimates use the last block mined before 00:00 UTC today as the anchor (so a same-day re-run is identical) and the average block time over the 52,416 blocks before it; range ±3% of the remaining time, minimum 7 days (RESEARCH §2: ±2 weeks for 2028, ±1–2 months for 2032). *(Refined 2026-12-05 during phase 1.)*
 5. **Validate** every file against its schema and the contract (Ajv).
 6. **Run module build hooks.** Power-law: detect, fit, write a vintage only if params or extremes changed; recompute validation and bootstrap on every live run with a seeded RNG, dated by the vintage they describe, so an unchanged model leaves them byte-identical.
-7. **Commit only if `git diff` is non-empty**, then POST the Vercel deploy hook (stored in the `VERCEL_DEPLOY_HOOK` secret).
+7. **Test and build:** `npm test` and `npm run build` must pass before anything is committed.
+8. **Commit only if `git status --porcelain -- data` is non-empty** (so a new vintage year file counts), then POST the Vercel deploy hook (stored in the `VERCEL_DEPLOY_HOOK` secret). *(Refined 2026-12-06 in phase 5.)*
 
 **Idempotency:** files are written with a stable stringify, and `meta.fetchedAt` / `dataHash` update only when rows change. So a re-run on the same day produces byte-identical files and no commit.
 
@@ -142,6 +143,7 @@ projectCycles(p, halvings: FutureHalving[], offsets): Projection[] // range = ha
 - Coin Metrics down: Bitstamp-filled rows are committed with their source marked.
 - Both sources down: the job fails, nothing is committed, and GitHub emails you. The site keeps its last data and shows a "data as of" date. A staleness notice appears if the data is more than 3 days old (computed client-side).
 - Deploy hook fails: the workflow fails. The data is committed and goes out with the next deploy.
+- Rehearsal: `FORCE_FAIL=coinmetrics`, `bitstamp` or `coinmetrics,bitstamp` makes those sources fail on purpose, locally or through the workflow's `force_fail` dispatch input; an unknown name is an error. The staleness notice is in the shared layout, so every page shows it. *(Added 2026-12-06 in phase 5.)*
 
 **Data contract (JSON Schema plus a contract script):**
 

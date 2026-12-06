@@ -1,5 +1,8 @@
 ---
 // The shell every page shares: head, nav built from the module registry, and the footer.
+import pricesJson from '../../data/prices/btc-usd.json';
+import type { BtcUsdDaily } from '../lib/data/types.ts';
+import { MAX_DATA_AGE_DAYS } from '../lib/staleness.ts';
 import { navModules } from '../modules/registry.ts';
 
 interface Props {
@@ -7,6 +10,8 @@ interface Props {
 }
 const { title } = Astro.props;
 const here = Astro.url.pathname;
+/** The last priced day the site was built with; the page compares it with today when it loads. */
+const dataTo = (pricesJson as BtcUsdDaily).rows.at(-1)![0];
 ---
 <html lang="en">
   <head>
@@ -28,6 +33,7 @@ const here = Astro.url.pathname;
       .site-header nav a[aria-current="page"] { color:var(--text); font-weight:500; }
       .site-footer { margin-top:24px; border-top:1px solid var(--grid); padding-top:8px; color:var(--text2); font-size:13px; line-height:1.5; }
       .site-footer p { margin:0 0 4px; }
+      .stale { margin:0 0 16px; padding:8px 12px; border:1px solid #c98a1b; border-radius:6px; font-size:14px; line-height:1.4; }
       @media (max-width:600px) { body { padding:8px; } }
     </style>
   </head>
@@ -40,6 +46,9 @@ const here = Astro.url.pathname;
         ))}
       </nav>
     </header>
+    <p class="stale" id="stale-notice" data-data-to={dataTo} hidden>
+      Prices end on {dataTo}, more than {MAX_DATA_AGE_DAYS} days ago: the daily update has not run since. Figures on this site may be out of date.
+    </p>
     <main><slot /></main>
     <footer class="site-footer">
       <p>For research and education only. Not financial advice: fitted lines describe past prices and are not forecasts.</p>
@@ -49,5 +58,11 @@ const here = Astro.url.pathname;
         Halvings: <a href="https://mempool.space/">mempool.space</a>.
       </p>
     </footer>
+    <script>
+      import { isStale } from '../lib/staleness.ts';
+      import { parseUtcDate } from '../lib/time.ts';
+      const notice = document.getElementById('stale-notice')!;
+      notice.hidden = !isStale(parseUtcDate(notice.dataset.dataTo!), new Date());
+    </script>
   </body>
 </html>
