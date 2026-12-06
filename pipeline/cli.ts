@@ -43,11 +43,15 @@ function build(): boolean {
   return true;
 }
 
-/** Rebuilds module history day by day from 2015-01-01. Delete a module's history files first to redo it. */
+/**
+ * Rebuilds module history day by day from 2015-01-01 into data/, or into the directory given after the
+ * command (a scratch root, to regenerate history without touching the committed files).
+ */
 function reconstructAll(): boolean {
   const { data, lastDay } = loadData();
   const from = parseUtcDate('2015-01-01');
-  console.log(`reconstruct: ${reconstruct({ root: DATA, from, to: lastDay, data, modules })} days wrote files (${from} to ${lastDay})`);
+  const root = process.argv[3] ?? DATA;
+  console.log(`reconstruct: ${reconstruct({ root, from, to: lastDay, data, modules })} days wrote files (${from} to ${lastDay}) under ${root}`);
   return true;
 }
 

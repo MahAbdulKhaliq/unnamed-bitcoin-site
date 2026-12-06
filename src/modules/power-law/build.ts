@@ -46,8 +46,8 @@ function appendVintage(ctx: BuildContext, v: Vintage): Vintage {
   const read = (year: number) => ctx.readJson(vintagePath(year)) as VintageFile | undefined;
   const year = Number(v.asOf.slice(0, 4));
   const years = ctx.list('vintages').flatMap((f) => (/^\d{4}\.json$/.test(f) ? [Number(f.slice(0, 4))] : []));
-  const latestYear = years.at(-1);
-  const prior = latestYear === undefined ? undefined : read(latestYear)?.vintages.at(-1);
+  let prior: Vintage | undefined;
+  for (const y of years.toReversed()) if ((prior = read(y)?.vintages.at(-1))) break;
   if (prior && prior.asOf > v.asOf) throw new Error(`Vintages are append-only: ${v.asOf} is before the stored ${prior.asOf}`);
   if (prior && sameModel(prior, v)) return prior;
   const file: VintageFile = read(year) ?? { schemaVersion: 1, dataset: 'power-law-vintages', year, vintages: [] };

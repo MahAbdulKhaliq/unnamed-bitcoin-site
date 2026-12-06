@@ -1,4 +1,4 @@
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative, sep } from 'node:path';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
@@ -161,6 +161,12 @@ describe('power-law hook on the committed data', () => {
     expect(() => run(real, d('2024-06-01'))).toThrow(/append-only: 2024-06-01 is before the stored 2026-12-05/);
     expect(readFileSync(join(root, 'modules/power-law/validation.json'), 'utf8')).toBe(before);
     expect(relFiles()).not.toContain('modules/power-law/vintages/2024.json');
+  });
+
+  test('an empty newest year file does not hide the vintages before it', () => {
+    run(real);
+    writeFileSync(join(root, 'modules/power-law/vintages/2027.json'), JSON.stringify({ vintages: [] }));
+    expect(() => run(real, d('2026-11-01'))).toThrow(/before the stored 2026-12-05/);
   });
 
   test('an asOf before the latest stored vintage is refused', () => {
