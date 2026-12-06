@@ -11,6 +11,8 @@ export const WINDOW_BLOCKS = 52_416;
 const RANGE_FRACTION = 0.03;
 const RANGE_MIN_DAYS = 7;
 const DAY_S = 86_400;
+/** How old a kept halvings forecast may get before a halvings failure fails the run. */
+export const MAX_KEPT_DAYS = 7;
 
 const dateOfTs = (unixSeconds: number) => new Date(unixSeconds * 1000).toISOString().slice(0, 10);
 
@@ -74,7 +76,8 @@ export async function updateHalvings(opts: { path: string; today: UtcDate; now: 
 /**
  * updateHalvings, but a source failure keeps the stored file and returns a warning instead of failing the run:
  * past halvings are fixed and the forecast moves by hours a day, so stale halvings must not hold back new prices.
- * With no stored file there is nothing to keep, so the error stands.
+ * With no valid stored file, or one whose forecast is more than MAX_KEPT_DAYS old, the error stands, so a long
+ * outage (or a changed API) fails the run and is reported instead of hiding in warnings.
  */
 export async function updateHalvingsOrKeep(opts: Parameters<typeof updateHalvings>[0]): Promise<{ changed: boolean; file: BtcHalvings; warning?: string }> {
   try {
@@ -82,6 +85,8 @@ export async function updateHalvingsOrKeep(opts: Parameters<typeof updateHalving
   } catch (err) {
     const stored = readJson(opts.path) as BtcHalvings | undefined;
     if (!stored || !validateDataset('halvings', stored).ok) throw err;
+    const age = (opts.now.getTime() / 1000 - stored.estimate.anchor.timestamp) / DAY_S;
+    if (age > MAX_KEPT_DAYS) throw new Error(`halvings not updated for ${Math.floor(age)} days (limit ${MAX_KEPT_DAYS}): ${String(err)}`);
     return { changed: false, file: stored, warning: `halvings not updated, kept the stored file: ${String(err)}` };
   }
 }

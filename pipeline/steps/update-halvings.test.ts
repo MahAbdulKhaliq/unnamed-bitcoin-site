@@ -77,15 +77,16 @@ describe('updateHalvings', () => {
     expect(file.estimate.next[0]!.height).toBe(1_050_000);
   });
 
-  test('when mempool fails, the stored file is kept with a warning; with no stored file the error stands', async () => {
+  test('when mempool fails, a recent stored file is kept with a warning; with none, or a week old, the error stands', async () => {
     const down = makeHttp({ fetch: (async () => new Response('down', { status: 503 })) as typeof fetch, retries: 0 });
     await expect(updateHalvingsOrKeep({ path, today, now: new Date(), http: down })).rejects.toThrow(/HTTP 503/);
     await updateHalvings({ path, today, now: new Date('2026-12-05T01:17:00Z'), http: chain().http });
     const bytes = readFileSync(path, 'utf8');
-    const r = await updateHalvingsOrKeep({ path, today: parseUtcDate('2026-12-06'), now: new Date(), http: down });
+    const r = await updateHalvingsOrKeep({ path, today: parseUtcDate('2026-12-06'), now: new Date('2026-12-06T01:17:00Z'), http: down });
     expect(r.changed).toBe(false);
     expect(r.warning).toMatch(/kept the stored file: .*HTTP 503/);
     expect(readFileSync(path, 'utf8')).toBe(bytes);
+    await expect(updateHalvingsOrKeep({ path, today: parseUtcDate('2026-12-13'), now: new Date('2026-12-13T01:17:00Z'), http: down })).rejects.toThrow(/not updated for 8 days \(limit 7\)/);
   });
 
   test('a same-day re-run fetches no past blocks again and writes nothing', async () => {

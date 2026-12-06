@@ -21,6 +21,7 @@ A standalone guide for checking the build against [DESIGN.md](DESIGN.md) and [PR
 3. **Idempotency:** run `npm run data:update` twice. After the second run, `git status --porcelain data/` must be empty.
 4. **Contract failures:** copy the price file, then inject in turn: a removed day, two swapped rows, a duplicate date, a single-day ×2 spike, and `schemaVersion: 999`. Validation must fail for each with a clear message. (The project's tests may already do this; confirm they exist and actually assert the failure.)
 5. **Fallback:** run the update with Coin Metrics forced to fail (`FORCE_FAIL=coinmetrics`, added in CHECKLIST 5.2; until then, check the outage unit test in `pipeline/steps/update-prices.test.ts`). The new rows must be marked `bitstamp`, and a normal run afterwards must replace them.
+5a. **Halvings outage:** `FORCE_FAIL=mempool npm run data:update` exits 0 with a "kept the stored file" warning, prices still update, and halvings.json is unchanged. The unit test in `pipeline/steps/update-halvings.test.ts` shows the run failing once the kept forecast is over 7 days old. Restore with `git checkout -- data`.
 6. **Cross-check:** inject a 6% difference between sources on a recent day. The update must flag it.
 7. `data/chain/halvings.json`: block 210,000 is 2012-11-28, 420,000 is 2016-07-09, 630,000 is 2020-05-11, 840,000 is 2024-04-20. The 1,050,000 estimate is in April 2028 and carries a stated ± range.
 8. No restricted data is committed: `git ls-files` shows nothing from Coinbase, Yahoo or ChartInspect, and `data/private/` is gitignored.
@@ -72,7 +73,9 @@ A standalone guide for checking the build against [DESIGN.md](DESIGN.md) and [PR
 2. Trigger the workflow manually twice in a row. The second run must make no commit.
 3. The Vercel dashboard (or the deployment list) shows a production deploy that matches the last data commit.
 4. Confirm the repo is private. Note whether the production URL is publicly reachable (expected: yes, unlisted).
-5. Failure path: the workflow fails visibly when both sources fail (dry-run flag or test), with no partial commit.
+5. Failure path: the workflow fails visibly when both sources fail (the `force_fail` dispatch input, `coinmetrics,bitstamp`), with no partial commit: test, build, commit and deploy are skipped.
+6. Push race: read the commit step of `data-update.yml`. There is no rebase; a rejected `git push` fails the step under `bash -e` before `changed=true`, so the deploy is skipped and the next run starts from a fresh checkout.
+7. Staleness notice: `tests/e2e/staleness.spec.ts` (hidden on day 3, shown on day 4, on every page) and the stale-clock axe cases in `tests/e2e/a11y.spec.ts` pass.
 
 ## G. Module contract
 
