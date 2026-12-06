@@ -13,8 +13,9 @@ Build in order; tick an item only when its *Done when* is verified, with the evi
 
 ## L2 Chart panel
 
-- [ ] **L2.1 `--plot` panel** behind the chart (`site.css` token, `.wrap` background, hairline border, radius, padding).
+- [x] **L2.1 `--plot` panel** behind the chart (`site.css` token, `.wrap` background, hairline border, radius, padding).
   Done when: screenshots at 1280 and 375 in light and dark show a distinct panel; chart-rules probes, tick and label specs and axe all green.
+  *Verified 2026-12-06: --plot token (#f4f3ef light, #232322 dark) in site.css; .wrap is a panel with a hairline border and radius that reaches into the page margin by its padding, so the canvas keeps the column width (tick tiers unchanged: 992 px still gives 16 ticks); full-bleed with no side borders under 600 px. Tooltip moved inside #chart so its canvas coordinates still match. Screenshots .claude/verify-evidence/chart-live/pl-{1280,375}-{light,dark}.png show a distinct panel. Full gate: vitest 235, astro check 0 errors, playwright 98 (probes, ticks, labels, axe green).*
 
 ## L3 Zoom and pan
 

@@ -14,6 +14,7 @@
   --focus: #2a78d6;
   --select: rgba(42, 120, 214, 0.2);
   --range: #cfcdc4;
+  --plot: #f4f3ef;
 
   --fs-xs: 12px;
   --fs-s: 13px;
@@ -46,6 +47,7 @@
     --focus: #7fb0ec;
     --select: rgba(127, 176, 236, 0.3);
     --range: #55544f;
+    --plot: #232322;
   }
 }
 
