@@ -4,7 +4,7 @@ import { parseUtcDate, tOf } from '../../../lib/time.ts';
 import { byEra, percentileReport, position } from '../model/percentile.ts';
 
 const d = parseUtcDate;
-const row = (date: string, close: number): PriceRow => [date, close, null, 'cm'];
+const row = (date: string, close: number): PriceRow => [date, close, 'cm'];
 
 describe('position', () => {
   test('counts below, equal and above, the latest day itself counting as equal', () => {

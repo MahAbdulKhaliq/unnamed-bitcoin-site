@@ -7,23 +7,23 @@ import { forecastHalvings, WINDOW_BLOCKS } from './update-halvings.ts';
 import { checkBootstrap, checkHalvings, checkPrices, checkValidation, checkVintages } from './validate.ts';
 
 const CLEAN: PriceRow[] = [
-  ['2010-07-18', 0.08584, null, 'cm'],
-  ['2010-07-19', 0.0808, null, 'cm'],
-  ['2010-07-20', 0.07474, null, 'cm'],
-  ['2010-07-21', 0.07921, null, 'cm'],
-  ['2010-07-22', 0.0705, null, 'cm'],
-  ['2010-07-23', 0.06262, null, 'cm'],
+  ['2010-07-18', 0.08584, 'cm'],
+  ['2010-07-19', 0.0808, 'cm'],
+  ['2010-07-20', 0.07474, 'cm'],
+  ['2010-07-21', 0.07921, 'cm'],
+  ['2010-07-22', 0.0705, 'cm'],
+  ['2010-07-23', 0.06262, 'cm'],
 ];
 
 function file(rows: PriceRow[], over: Partial<BtcUsdDaily> = {}): BtcUsdDaily {
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     dataset: 'btc-usd-daily',
     cutoff: 'close = price at 00:00 UTC after the date',
     sources: PRICE_SOURCES,
     fetchedAt: '2026-12-05T01:17:00.000Z',
     dataHash: sha256(rows),
-    columns: ['date', 'close', 'low', 'src'],
+    columns: ['date', 'close', 'src'],
     rows,
     ...over,
   };
@@ -50,18 +50,18 @@ describe('checkPrices', () => {
   });
 
   test('a one-day spike that reverts fails unless allow-listed', () => {
-    const rows = withRow(3, ['2010-07-21', 0.2, null, 'cm']); // ln +0.98 then −1.04
+    const rows = withRow(3, ['2010-07-21', 0.2, 'cm']); // ln +0.98 then −1.04
     expect(checkPrices(file(rows))).toEqual(['spike: 2010-07-21 (0.07474 → 0.2 → 0.0705)']);
     expect(checkPrices(file(rows), new Set(['2010-07-21']))).toEqual([]);
   });
 
   test('a large move that does not revert is not a spike', () => {
-    const rows = withRow(4, ['2010-07-22', 0.1, null, 'cm']).map((r, j) => (j === 5 ? (['2010-07-23', 0.14, null, 'cm'] as PriceRow) : r)); // ln +0.23 then +0.34
+    const rows = withRow(4, ['2010-07-22', 0.1, 'cm']).map((r, j) => (j === 5 ? (['2010-07-23', 0.14, 'cm'] as PriceRow) : r)); // ln +0.23 then +0.34
     expect(checkPrices(file(rows))).toEqual([]);
   });
 
   test('a wrong schemaVersion fails', () => {
-    const bad = { ...file(CLEAN), schemaVersion: 2 } as unknown;
+    const bad = { ...file(CLEAN), schemaVersion: 1 } as unknown;
     expect(checkPrices(bad).join('\n')).toMatch(/schemaVersion/);
   });
 

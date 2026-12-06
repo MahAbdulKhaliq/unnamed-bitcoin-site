@@ -7,13 +7,12 @@ import { validateDataset } from '../schema.ts';
 
 /** Coin Metrics vs Bitstamp, or a Coin Metrics revision vs the stored close: a larger change is flagged. */
 export const CROSS_CHECK_LIMIT = 0.03;
-/** Bitstamp's first daily candle; also the backfill start for lows. */
-export const BITSTAMP_START = parseUtcDate('2011-08-18');
-const RECENT_DAYS = 30;
+/** Bitstamp is asked for this many recent days: the cross-check window, and fallback closes during an outage. */
+export const RECENT_DAYS = 30;
 
 export const PRICE_SOURCES: BtcUsdDaily['sources'] = [
   { id: 'cm', name: 'Coin Metrics Community API, PriceUSD', url: 'https://community-api.coinmetrics.io/v4', licence: 'CC BY-NC 4.0' },
-  { id: 'bitstamp', name: 'Bitstamp OHLC (daily low; close when Coin Metrics lacks a day)', url: 'https://www.bitstamp.net/api/v2/ohlc/btcusd/', licence: 'Bitstamp API terms' },
+  { id: 'bitstamp', name: 'Bitstamp OHLC (close when Coin Metrics lacks a day)', url: 'https://www.bitstamp.net/api/v2/ohlc/btcusd/', licence: 'Bitstamp API terms' },
 ];
 
 export type CrossCheckFlag =
@@ -28,7 +27,6 @@ const differs = (a: number, b: number) => Math.abs(a / b - 1) > CROSS_CHECK_LIMI
  * Combine the stored rows with fresh fetches.
  * - close: Coin Metrics when it has the day; else keep a stored Coin Metrics close (an outage
  *   must not overwrite it); else Bitstamp's close, marked `bitstamp`.
- * - low: Bitstamp's, when Bitstamp returned the day; else the stored one.
  * Days on or after `checkFrom` that are new or still Bitstamp-sourced are cross-checked;
  * confirmed history, and history arriving in a first backfill, is not re-judged against Bitstamp.
  * A stored Coin Metrics close that Coin Metrics revises by more than the limit is flagged, however old.
@@ -50,13 +48,12 @@ export function mergePrices(
     const old = stored.get(date);
     const c = cmBy.get(date);
     const b = bsBy.get(date);
-    const low = b ? b.low : (old?.[2] ?? null);
-    if (c !== undefined) rows.push([date, c, low, 'cm']);
-    else if (old?.[3] === 'cm' || (old && !b)) rows.push([date, old[1], low, old[3]]);
-    else rows.push([date, b!.close, low, 'bitstamp']);
+    if (c !== undefined) rows.push([date, c, 'cm']);
+    else if (old?.[2] === 'cm' || (old && !b)) rows.push([date, old[1], old[2]]);
+    else rows.push([date, b!.close, 'bitstamp']);
 
     if (c === undefined || allow.has(date)) continue;
-    if (old?.[3] === 'cm') {
+    if (old?.[2] === 'cm') {
       if (differs(c, old[1])) flags.push({ kind: 'revision', date: parseUtcDate(date), stored: old[1], revised: c });
     } else if (date >= checkFrom && b && differs(c, b.close)) {
       flags.push({ kind: 'sources', date: parseUtcDate(date), coinmetrics: c, bitstamp: b.close });
@@ -86,9 +83,7 @@ export async function updatePrices(opts: { path: string; today: UtcDate; now: Da
     if (!v.ok) throw new Error(`Stored ${path} is invalid: ${v.errors.join('; ')}`);
   }
   const existing = current?.rows ?? [];
-  const hasLows = existing.some((r) => r[2] !== null);
   const recent = addDays(today, -RECENT_DAYS);
-  const bsFrom = hasLows ? recent : BITSTAMP_START;
 
   const warnings: string[] = [];
   const orNull = async <T>(name: string, p: Promise<T>): Promise<T | null> => {
@@ -99,7 +94,7 @@ export async function updatePrices(opts: { path: string; today: UtcDate; now: Da
       return null;
     }
   };
-  const [cm, bs] = await Promise.all([orNull('Coin Metrics', io.coinmetrics(today)), orNull('Bitstamp', io.bitstamp(bsFrom, today))]);
+  const [cm, bs] = await Promise.all([orNull('Coin Metrics', io.coinmetrics(today)), orNull('Bitstamp', io.bitstamp(recent, today))]);
   if (!cm && !bs) throw new Error(`All price sources failed:\n${warnings.join('\n')}`);
 
   const { rows, flags } = mergePrices(existing, cm ?? [], bs ?? [], { allow: opts.allow, checkFrom: recent });
@@ -108,17 +103,17 @@ export async function updatePrices(opts: { path: string; today: UtcDate; now: Da
   }
 
   const dataHash = sha256(rows);
-  const bitstampRows = rows.filter((r) => r[3] === 'bitstamp').length;
+  const bitstampRows = rows.filter((r) => r[2] === 'bitstamp').length;
   if (current?.dataHash === dataHash) return { changed: false, rows: rows.length, bitstampRows, warnings };
 
   const file: BtcUsdDaily = {
-    schemaVersion: 1,
+    schemaVersion: 2,
     dataset: 'btc-usd-daily',
     cutoff: 'close = price at 00:00 UTC after the date',
     sources: PRICE_SOURCES,
     fetchedAt: now.toISOString(),
     dataHash,
-    columns: ['date', 'close', 'low', 'src'],
+    columns: ['date', 'close', 'src'],
     rows,
   };
   const v = validateDataset('prices', file);

@@ -21,9 +21,9 @@ const listFiles = (dir: string): string[] =>
 const relFiles = () => listFiles(root).map((f) => relative(root, f).split(sep).join('/'));
 
 const rows: PriceRow[] = [
-  ['2026-12-03', 100, 90, 'cm'],
-  ['2026-12-04', 110, 95, 'cm'],
-  ['2026-12-05', 120, 99, 'cm'],
+  ['2026-12-03', 100, 'cm'],
+  ['2026-12-04', 110, 'cm'],
+  ['2026-12-05', 120, 'cm'],
 ];
 const data: LoadedData = { prices: rows, halvings: [d('2024-04-20'), d('2028-04-14')] };
 
@@ -123,7 +123,7 @@ describe('power-law hook on the committed data', () => {
   test('a new provisional low appends exactly one entry', () => {
     run(real);
     const before = vintages()[0]!.extremes.find((e) => e.status === 'provisional' && e.kind === 'bottom')!;
-    const rows = prices.rows.map((r): PriceRow => (r[0] === '2026-12-05' ? [r[0], before.price - 1000, r[2], r[3]] : r));
+    const rows = prices.rows.map((r): PriceRow => (r[0] === '2026-12-05' ? [r[0], before.price - 1000, r[2]] : r));
     const lower: LoadedData = { ...real, prices: rows };
     expect(run(lower)).toEqual([{ id: 'power-law', written: ['vintages/2026.json', 'validation.json', 'bootstrap.json'] }]);
     expect(run(lower)).toEqual([{ id: 'power-law', written: [] }]);

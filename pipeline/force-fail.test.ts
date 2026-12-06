@@ -11,7 +11,10 @@ const d = parseUtcDate;
 const today = d('2026-12-05');
 const io: PriceSourcesIO = {
   coinmetrics: async () => [{ date: d('2026-12-03'), close: 52984.74 }, { date: d('2026-12-04'), close: 45168.27 }],
-  bitstamp: async () => [{ date: d('2026-12-03'), close: 52758.53, low: 50713.05 }, { date: d('2026-12-04'), close: 45413.76, low: 41666 }],
+  bitstamp: async () => [
+    { date: d('2026-12-03'), open: 58864.75, high: 59563.72, low: 50713.05, close: 52758.53 },
+    { date: d('2026-12-04'), open: 52760.5, high: 53530, low: 41666, close: 45413.76 },
+  ],
 };
 
 describe('parseForceFail', () => {
@@ -46,9 +49,9 @@ describe('the failure paths, driven by FORCE_FAIL', () => {
   test('coinmetrics: the update succeeds with the new days marked bitstamp, and a normal run replaces them', async () => {
     const r = await run('coinmetrics');
     expect(r.warnings).toEqual(['Coin Metrics failed: Error: coinmetrics forced to fail (FORCE_FAIL)']);
-    expect(read().rows.map((row) => row[3])).toEqual(['bitstamp', 'bitstamp']);
+    expect(read().rows.map((row) => row[2])).toEqual(['bitstamp', 'bitstamp']);
     await run('');
-    expect(read().rows.map((row) => [row[1], row[3]])).toEqual([[52984.74, 'cm'], [45168.27, 'cm']]);
+    expect(read().rows.map((row) => [row[1], row[2]])).toEqual([[52984.74, 'cm'], [45168.27, 'cm']]);
   });
 
   test('coinmetrics,bitstamp: the update fails and the stored file is untouched', async () => {
@@ -58,9 +61,10 @@ describe('the failure paths, driven by FORCE_FAIL', () => {
     expect(readFileSync(path, 'utf8')).toBe(before);
   });
 
-  test('bitstamp alone: closes still come from Coin Metrics, and stored lows are kept', async () => {
+  test('bitstamp alone: closes still come from Coin Metrics, with a warning', async () => {
     await run('');
-    await run('bitstamp');
-    expect(read().rows.map((row) => [row[2], row[3]])).toEqual([[50713.05, 'cm'], [41666, 'cm']]);
+    const r = await run('bitstamp');
+    expect(r.warnings).toEqual(['Bitstamp failed: Error: bitstamp forced to fail (FORCE_FAIL)']);
+    expect(read().rows.map((row) => [row[1], row[2]])).toEqual([[52984.74, 'cm'], [45168.27, 'cm']]);
   });
 });

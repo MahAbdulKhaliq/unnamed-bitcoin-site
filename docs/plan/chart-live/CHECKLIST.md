@@ -43,8 +43,9 @@ Build in order; tick an item only when its *Done when* is verified, with the evi
 
 ## L5 Candles
 
-- [ ] **L5.1 OHLC data**: `data/prices/btc-ohlc.json` with schema and pipeline step from Bitstamp; prices schema v2 without `low`; pipeline tests updated.
+- [x] **L5.1 OHLC data**: `data/prices/btc-ohlc.json` with schema and pipeline step from Bitstamp; prices schema v2 without `low`; pipeline tests updated.
   Done when: `npm run data:update` (or its offline equivalent) writes a valid file; schema and pipeline tests green.
+  *Verified 2026-12-06: data/schema/ohlc.schema.json and prices schema v2 ([date, close, src]); types regenerated. pipeline/sources/bitstamp.ts keeps open/high/low/close and refuses an inconsistent candle. pipeline/steps/update-ohlc.ts (first run from 2011-08-18, then the last 30 days laid over the stored candles; no write when unchanged; updateOhlcOrKeep only warns) wired into `data:update` after the prices; checkOhlc in validate.ts and `validate:data`. update-prices no longer keeps lows and asks Bitstamp only for 30 days. Real run of the step against Bitstamp wrote data/prices/btc-ohlc.json (5,589 candles, 2011-08-18 to 2026-12-05; a second run: unchanged); btc-usd.json migrated in place (same dates, closes, sources and fetchedAt); `validate:data` all ✓; `build:modules` unchanged. Tests: update-ohlc.test (5), sources, schema, validate, update-prices, force-fail updated; full gate: vitest 263, astro check 0 errors, build, playwright 109.*
 - [ ] **L5.2 Candle toggle and drawing**: `/data/btc-ohlc.json` endpoint fetched on demand; "Candles (Bitstamp OHLC)" toggle with `c=1`; candles drawn when at least 3 px wide, else the line and a hint; live partial candle; tooltip O/H/L/C; key entry.
   Done when: `tests/e2e/candles.spec.ts` checks the toggle and URL, candles appear only when zoomed in, the tooltip shows O/H/L/C for a known day, and the default view is unchanged (probes, rules green).
 

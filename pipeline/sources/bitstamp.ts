@@ -1,11 +1,13 @@
 import { parseUtcDate, type UtcDate } from '../../src/lib/time.ts';
 import type { Http } from './http.ts';
 
+/** One UTC day's candle. A zero-volume day repeats the previous close in all four prices. */
 export interface DailyQuote {
   date: UtcDate;
+  open: number;
+  high: number;
+  low: number;
   close: number;
-  /** Intraday low; null on zero-volume days, whose candle just repeats the previous close. */
-  low: number | null;
 }
 
 const DAY_S = 86_400;
@@ -13,9 +15,10 @@ const PAGE = 1000;
 
 interface Candle {
   timestamp: string;
+  open: string;
+  high: string;
   low: string;
   close: string;
-  volume: string;
 }
 
 /** Daily BTC/USD candles from `from` up to (not including) the unfinished `today`, ascending. */
@@ -31,10 +34,9 @@ export async function fetchBitstamp(http: Http, from: UtcDate, today: UtcDate): 
     for (const c of candles) {
       const ts = Number(c.timestamp);
       if (ts >= end) continue;
-      const close = Number(c.close);
-      const low = Number(c.volume) > 0 ? Number(c.low) : null;
-      if (!(close > 0) || (low !== null && !(low > 0))) throw new Error(`Bitstamp: bad candle at ${c.timestamp}`);
-      out.push({ date: parseUtcDate(new Date(ts * 1000).toISOString().slice(0, 10)), close, low });
+      const [open, high, low, close] = [c.open, c.high, c.low, c.close].map(Number) as [number, number, number, number];
+      if (![open, high, low, close].every((v) => v > 0) || high < Math.max(open, close, low) || low > Math.min(open, close)) throw new Error(`Bitstamp: bad candle at ${c.timestamp}`);
+      out.push({ date: parseUtcDate(new Date(ts * 1000).toISOString().slice(0, 10)), open, high, low, close });
     }
     start = Number(candles.at(-1)!.timestamp) + DAY_S;
   }

@@ -12,12 +12,14 @@ import { makeHttp } from './sources/http.ts';
 import { reconstruct } from './steps/reconstruct.ts';
 import { runModules, type LoadedData } from './steps/run-modules.ts';
 import { updateHalvingsOrKeep } from './steps/update-halvings.ts';
+import { updateOhlcOrKeep } from './steps/update-ohlc.ts';
 import { updatePrices } from './steps/update-prices.ts';
-import { checkBootstrap, checkHalvings, checkPrices, checkValidation, checkVintages } from './steps/validate.ts';
+import { checkBootstrap, checkHalvings, checkOhlc, checkPrices, checkValidation, checkVintages } from './steps/validate.ts';
 
 const DATA = fileURLToPath(new URL('../data/', import.meta.url));
 const dataPath = (rel: string) => DATA + rel;
 const PRICES = dataPath('prices/btc-usd.json');
+const OHLC = dataPath('prices/btc-ohlc.json');
 const HALVINGS = dataPath('chain/halvings.json');
 const VALIDATION = dataPath('modules/power-law/validation.json');
 const BOOTSTRAP = dataPath('modules/power-law/bootstrap.json');
@@ -40,6 +42,7 @@ function vintageResults() {
 function validate(): boolean {
   const results = [
     { path: PRICES, errors: checkPrices(readJson(PRICES)) },
+    { path: OHLC, errors: checkOhlc(readJson(OHLC)) },
     { path: HALVINGS, errors: checkHalvings(readJson(HALVINGS)) },
     ...vintageResults(),
     { path: VALIDATION, errors: checkValidation(readJson(VALIDATION)) },
@@ -84,16 +87,14 @@ async function update(): Promise<boolean> {
   const http = makeHttp();
   const failing = parseForceFail(process.env.FORCE_FAIL);
   if (failing.size) console.warn(`FORCE_FAIL: ${[...failing].join(', ')} will fail on purpose`);
-  // Sequential: a failed price update must leave halvings.json untouched too. A halvings failure only warns.
-  const prices = await updatePrices({
-    path: PRICES,
-    today,
-    now,
-    io: withForcedFailures({ coinmetrics: (t) => fetchCoinMetrics(http, t), bitstamp: (from, t) => fetchBitstamp(http, from, t) }, failing),
-  });
+  // Sequential: a failed price update must leave the other files untouched too. An OHLC or halvings failure only warns.
+  const io = withForcedFailures({ coinmetrics: (t) => fetchCoinMetrics(http, t), bitstamp: (from, t) => fetchBitstamp(http, from, t) }, failing);
+  const prices = await updatePrices({ path: PRICES, today, now, io });
+  const ohlc = await updateOhlcOrKeep({ path: OHLC, today, now, bitstamp: io.bitstamp });
   const halvings = await updateHalvingsOrKeep({ path: HALVINGS, today, now, http: httpWithForcedFailures(http, failing) });
-  for (const w of [...prices.warnings, ...(halvings.warning ? [halvings.warning] : [])]) console.warn(`warning: ${w}`);
+  for (const w of [...prices.warnings, ...[ohlc.warning, halvings.warning].filter((w) => w !== undefined)]) console.warn(`warning: ${w}`);
   console.log(`prices: ${prices.changed ? 'updated' : 'unchanged'}, ${prices.rows} rows (${prices.bitstampRows} from Bitstamp)`);
+  console.log(`ohlc: ${ohlc.changed ? 'updated' : 'unchanged'}, ${ohlc.rows} rows`);
   console.log(`halvings: ${halvings.changed ? 'updated' : 'unchanged'}, next ${halvings.file.estimate.next[0]!.height} ≈ ${halvings.file.estimate.next[0]!.date}`);
   return validate() && build();
 }

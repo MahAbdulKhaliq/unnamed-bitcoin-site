@@ -46,10 +46,10 @@ describe('detectExtremes on the committed data as of 2026-12-05', () => {
 
 describe('detectExtremes window rules (synthetic prices)', () => {
   const H = d('2020-01-01');
-  /** A flat $100 series with chosen closes and lows. */
-  function series(to: UtcDate, closes: Record<string, number> = {}, lows: Record<string, number> = {}): PriceRow[] {
+  /** A flat $100 series with chosen closes. */
+  function series(to: UtcDate, closes: Record<string, number> = {}): PriceRow[] {
     const rows: PriceRow[] = [];
-    for (let day = d('2019-06-01'); day <= to; day = addDays(day, 1)) rows.push([day, closes[day] ?? 100, lows[day] ?? 95, 'cm']);
+    for (let day = d('2019-06-01'); day <= to; day = addDays(day, 1)) rows.push([day, closes[day] ?? 100, 'cm']);
     return rows;
   }
   const none: ExtremesConfig = { windows: cfg.windows, overrides: [], exclusions: [] };
@@ -65,8 +65,8 @@ describe('detectExtremes window rules (synthetic prices)', () => {
     expect(detectExtremes(rows, [H], none, top(600))[0]).toMatchObject({ kind: 'top', date: top(400), status: 'confirmed' });
   });
 
-  test('an open bottom window uses the lowest close so far, ignoring intraday lows; a closed one the lowest close', () => {
-    const rows = series(top(1200), { [top(800)]: 40, [top(900)]: 45 }, { [top(900)]: 30 });
+  test('a bottom window uses the lowest close so far while open, and the lowest close once closed', () => {
+    const rows = series(top(1200), { [top(800)]: 40, [top(900)]: 45 });
     const open = detectExtremes(rows, [H], none, top(950)).find((e) => e.kind === 'bottom');
     expect(open).toMatchObject({ date: top(800), price: 40, status: 'provisional', basis: 'close' });
     const closed = detectExtremes(rows, [H], none, top(1050)).find((e) => e.kind === 'bottom');
@@ -89,7 +89,7 @@ describe('detectExtremes window rules (synthetic prices)', () => {
   });
 
   test("a window includes its first and last day", () => {
-    const rows = series(top(1200), { [top(300)]: 400, [top(1050)]: 10 }, { [top(1050)]: 9 });
+    const rows = series(top(1200), { [top(300)]: 400, [top(1050)]: 10 });
     expect(detectExtremes(rows, [H], none, top(1100))).toMatchObject([
       { kind: 'top', date: top(300), price: 400 },
       { kind: 'bottom', date: top(1050), price: 10, status: 'confirmed' },

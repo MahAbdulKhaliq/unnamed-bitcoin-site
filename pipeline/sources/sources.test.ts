@@ -53,15 +53,15 @@ describe('Bitstamp', () => {
     return () => (served ? json(JSON.stringify({ data: { ohlc: [] } })) : ((served = true), json(body)));
   };
 
-  test('returns closes and intraday lows, dropping the unfinished current day', async () => {
+  test("returns each day's candle, dropping the unfinished current day", async () => {
     const rows = await fetchBitstamp(
       http(onePage(fixture('bitstamp-recent.json'))),
       parseUtcDate('2026-12-03'),
       parseUtcDate('2026-12-05'),
     );
     expect(rows).toEqual([
-      { date: '2026-12-03', close: 52758.53, low: 50713.05 },
-      { date: '2026-12-04', close: 45413.76, low: 41666 },
+      { date: '2026-12-03', open: 58864.75, high: 59563.72, low: 50713.05, close: 52758.53 },
+      { date: '2026-12-04', open: 52760.5, high: 53530, low: 41666, close: 45413.76 },
     ]);
   });
 
@@ -76,10 +76,12 @@ describe('Bitstamp', () => {
     expect(calls[1]).toContain(`start=${Date.parse('2026-12-03T00:00:00Z') / 1000}`);
   });
 
-  test('a zero-volume day keeps its close but has no low (stale candle)', async () => {
+  test('a zero-volume day is a flat candle at the previous close; an inconsistent candle is refused', async () => {
     const stale = JSON.stringify({ data: { ohlc: [{ timestamp: String(Date.parse('2015-01-06T00:00:00Z') / 1000), open: '277', high: '277', low: '277', close: '277', volume: '0.00000000' }] } });
     const rows = await fetchBitstamp(http(onePage(stale)), parseUtcDate('2015-01-06'), parseUtcDate('2015-01-08'));
-    expect(rows).toEqual([{ date: '2015-01-06', close: 277, low: null }]);
+    expect(rows).toEqual([{ date: '2015-01-06', open: 277, high: 277, low: 277, close: 277 }]);
+    const bad = stale.replace('"high":"277"', '"high":"270"');
+    await expect(fetchBitstamp(http(onePage(bad)), parseUtcDate('2015-01-06'), parseUtcDate('2015-01-08'))).rejects.toThrow('bad candle');
   });
 });
 

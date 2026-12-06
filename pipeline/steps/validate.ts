@@ -1,4 +1,4 @@
-import type { BootstrapBand, BtcHalvings, BtcUsdDaily, PowerLawBootstrap, PowerLawValidation, PowerLawVintages } from '../../src/lib/data/types.ts';
+import type { BootstrapBand, BtcHalvings, BtcOhlcDaily, BtcUsdDaily, PowerLawBootstrap, PowerLawValidation, PowerLawVintages } from '../../src/lib/data/types.ts';
 import { addDays, parseUtcDate, tOf } from '../../src/lib/time.ts';
 import { sha256 } from '../json-file.ts';
 import { validateDataset } from '../schema.ts';
@@ -35,6 +35,29 @@ export function checkPrices(value: unknown, allow: ReadonlySet<string> = SPIKE_A
     if (Math.abs(r1) > SPIKE_LOG_RETURN && Math.abs(r2) > SPIKE_LOG_RETURN && Math.sign(r1) !== Math.sign(r2) && !allow.has(date)) {
       errors.push(`spike: ${date} (${a} → ${b} → ${c})`);
     }
+  }
+  return errors;
+}
+
+/** Bitstamp's first daily candle. */
+export const FIRST_OHLC_DATE = '2011-08-18';
+
+/** Contract checks for btc-ohlc.json beyond its schema: hash, one row a day from the first candle, and candle shape. */
+export function checkOhlc(value: unknown): string[] {
+  const schema = validateDataset('ohlc', value);
+  if (!schema.ok) return schema.errors;
+  const { rows, dataHash } = value as BtcOhlcDaily;
+  const errors: string[] = [];
+  if (dataHash !== sha256(rows)) errors.push('dataHash does not match rows');
+  if (rows[0]?.[0] !== FIRST_OHLC_DATE) errors.push(`first date is ${rows[0]?.[0]}, expected ${FIRST_OHLC_DATE}`);
+  for (let i = 0; i < rows.length; i++) {
+    const [date, o, h, l, c] = rows[i]!;
+    if (i > 0) {
+      const prev = rows[i - 1]![0];
+      if (date <= prev) errors.push(`unsorted or duplicate: ${date} after ${prev}`);
+      else if (date !== addDays(parseUtcDate(prev), 1)) errors.push(`gap: ${prev} → ${date}`);
+    }
+    if (h < Math.max(o, c, l) || l > Math.min(o, c)) errors.push(`bad candle: ${date}`);
   }
   return errors;
 }

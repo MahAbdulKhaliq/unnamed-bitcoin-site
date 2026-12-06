@@ -2,15 +2,15 @@
 export type SourceId = "cm" | "bitstamp";
 export type Sha256 = string;
 /**
- * @minItems 4
+ * @minItems 3
  */
-export type PriceRow = [string, number, number | null, SourceId];
+export type PriceRow = [string, number, SourceId];
 
 /**
- * Daily BTC/USD closes. Row = [date, close, low, src]. close is the price at 00:00 UTC after `date`; low is the Bitstamp intraday low that UTC day (null where unavailable).
+ * Daily BTC/USD closes. Row = [date, close, src]. close is the price at 00:00 UTC after `date`.
  */
 export interface BtcUsdDaily {
-  schemaVersion: 1;
+  schemaVersion: 2;
   dataset: "btc-usd-daily";
   cutoff: "close = price at 00:00 UTC after the date";
   /**
@@ -22,7 +22,7 @@ export interface BtcUsdDaily {
    */
   fetchedAt: string;
   dataHash: Sha256;
-  columns: ["date", "close", "low", "src"];
+  columns: ["date", "close", "src"];
   rows: PriceRow[];
 }
 export interface PriceSource {
@@ -30,6 +30,34 @@ export interface PriceSource {
   name: string;
   url: string;
   licence: string;
+}
+
+/**
+ * @minItems 5
+ */
+export type OhlcRow = [string, number, number, number, number];
+
+/**
+ * Daily BTC/USD candles from Bitstamp, for the candle view. Row = [date, open, high, low, close] for the UTC day `date`; close is the price at 00:00 UTC after it. Zero-volume days repeat the previous close.
+ */
+export interface BtcOhlcDaily {
+  schemaVersion: 1;
+  dataset: "btc-ohlc-daily";
+  source: {
+    name: string;
+    url: string;
+    licence: string;
+  };
+  /**
+   * When the run that last changed `rows` fetched its data.
+   */
+  fetchedAt: string;
+  dataHash: string;
+  columns: ["date", "open", "high", "low", "close"];
+  /**
+   * @minItems 1
+   */
+  rows: OhlcRow[];
 }
 
 export type HalvingHeight = number;

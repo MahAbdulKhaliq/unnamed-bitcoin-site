@@ -3,7 +3,7 @@ import type { BtcHalvings, BtcUsdDaily } from '../src/lib/data/types.ts';
 import { validateDataset } from './schema.ts';
 
 const prices = (): BtcUsdDaily => ({
-  schemaVersion: 1,
+  schemaVersion: 2,
   dataset: 'btc-usd-daily',
   cutoff: 'close = price at 00:00 UTC after the date',
   sources: [
@@ -12,11 +12,11 @@ const prices = (): BtcUsdDaily => ({
   ],
   fetchedAt: '2026-12-05T01:17:00.000Z',
   dataHash: 'sha256:' + 'a'.repeat(64),
-  columns: ['date', 'close', 'low', 'src'],
+  columns: ['date', 'close', 'src'],
   rows: [
-    ['2026-12-03', 52984.74, 41666, 'cm'],
-    ['2026-12-04', 45168.27, 40782.16, 'bitstamp'],
-    ['2010-07-18', 0.0858, null, 'cm'],
+    ['2026-12-03', 52984.74, 'cm'],
+    ['2026-12-04', 45168.27, 'bitstamp'],
+    ['2010-07-18', 0.0858, 'cm'],
   ],
 });
 
@@ -40,12 +40,12 @@ describe('prices schema', () => {
   test('accepts a well-formed file', () => expect(validateDataset('prices', prices())).toEqual({ ok: true }));
   const { cutoff: _cutoff, ...withoutCutoff } = prices();
   test.each<[string, unknown]>([
-    ['an unsupported schemaVersion', { ...prices(), schemaVersion: 2 }],
+    ['an unsupported schemaVersion', { ...prices(), schemaVersion: 1 }],
     ['a missing cutoff', withoutCutoff],
-    ['a zero close', { ...prices(), rows: [['2026-12-03', 0, null, 'cm']] }],
-    ['an impossible date', { ...prices(), rows: [['2026-02-30', 1, null, 'cm']] }],
-    ['an unknown source', { ...prices(), rows: [['2026-12-03', 1, null, 'yahoo']] }],
-    ['a row with an extra column', { ...prices(), rows: [['2026-12-03', 1, null, 'cm', 1]] }],
+    ['a zero close', { ...prices(), rows: [['2026-12-03', 0, 'cm']] }],
+    ['an impossible date', { ...prices(), rows: [['2026-02-30', 1, 'cm']] }],
+    ['an unknown source', { ...prices(), rows: [['2026-12-03', 1, 'yahoo']] }],
+    ['a row with an extra column', { ...prices(), rows: [['2026-12-03', 1, 'cm', 1]] }],
     ['a malformed hash', { ...prices(), dataHash: 'abc' }],
   ])('rejects %s', (_name, file) => {
     expect(validateDataset('prices', file).ok).toBe(false);

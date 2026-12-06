@@ -5,7 +5,7 @@ export interface Extreme {
   kind: 'top' | 'bottom';
   date: UtcDate;
   price: number;
-  /** `close`: a Coin Metrics daily close. `intraday`: a Bitstamp daily low (the provisional bottom). */
+  /** `close`: a Coin Metrics daily close. `intraday`: a Bitstamp daily low, found only in vintages from before every extreme used closes. */
   basis: 'close' | 'intraday';
   status: 'confirmed' | 'provisional' | 'excluded';
   source: 'detected' | 'override';

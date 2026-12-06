@@ -6,40 +6,40 @@ import type { BtcUsdDaily, PriceRow } from '../../src/lib/data/types.ts';
 import { parseUtcDate, type UtcDate } from '../../src/lib/time.ts';
 import type { DailyQuote } from '../sources/bitstamp.ts';
 import type { DailyClose } from '../sources/coinmetrics.ts';
-import { BITSTAMP_START, mergePrices, updatePrices, type PriceSourcesIO } from './update-prices.ts';
+import { mergePrices, updatePrices, type PriceSourcesIO } from './update-prices.ts';
 
 const d = parseUtcDate;
 const cmq = (date: string, close: number): DailyClose => ({ date: d(date), close });
-const bsq = (date: string, close: number, low: number | null = close * 0.95): DailyQuote => ({ date: d(date), close, low });
+const bsq = (date: string, close: number, low = close * 0.95): DailyQuote => ({ date: d(date), open: close, high: close, low, close });
 
 describe('mergePrices', () => {
-  test('uses Coin Metrics closes and Bitstamp lows', () => {
+  test('uses Coin Metrics closes', () => {
     const { rows, flags } = mergePrices([], [cmq('2026-12-03', 52984.74), cmq('2026-12-04', 45168.27)], [bsq('2026-12-03', 52758.53, 50713.05), bsq('2026-12-04', 45413.76, 41666)]);
     expect(rows).toEqual([
-      ['2026-12-03', 52984.74, 50713.05, 'cm'],
-      ['2026-12-04', 45168.27, 41666, 'cm'],
+      ['2026-12-03', 52984.74, 'cm'],
+      ['2026-12-04', 45168.27, 'cm'],
     ]);
     expect(flags).toEqual([]);
   });
 
   test('a Coin Metrics outage fills new days from Bitstamp and keeps stored Coin Metrics closes', () => {
-    const stored: PriceRow[] = [['2026-12-03', 52984.74, 50713.05, 'cm']];
+    const stored: PriceRow[] = [['2026-12-03', 52984.74, 'cm']];
     const { rows } = mergePrices(stored, [], [bsq('2026-12-03', 52758.53, 50713.05), bsq('2026-12-04', 45413.76, 41666)]);
     expect(rows).toEqual([
-      ['2026-12-03', 52984.74, 50713.05, 'cm'],
-      ['2026-12-04', 45413.76, 41666, 'bitstamp'],
+      ['2026-12-03', 52984.74, 'cm'],
+      ['2026-12-04', 45413.76, 'bitstamp'],
     ]);
   });
 
   test('a later Coin Metrics success replaces Bitstamp-filled closes', () => {
-    const stored: PriceRow[] = [['2026-12-04', 45413.76, 41666, 'bitstamp']];
+    const stored: PriceRow[] = [['2026-12-04', 45413.76, 'bitstamp']];
     const { rows } = mergePrices(stored, [cmq('2026-12-04', 45168.27)], []);
-    expect(rows).toEqual([['2026-12-04', 45168.27, 41666, 'cm']]);
+    expect(rows).toEqual([['2026-12-04', 45168.27, 'cm']]);
   });
 
   test('days neither source returned are kept as stored', () => {
-    const stored: PriceRow[] = [['2010-07-18', 0.08584, null, 'cm']];
-    expect(mergePrices(stored, [], [bsq('2026-12-04', 45413.76)]).rows[0]).toEqual(['2010-07-18', 0.08584, null, 'cm']);
+    const stored: PriceRow[] = [['2010-07-18', 0.08584, 'cm']];
+    expect(mergePrices(stored, [], [bsq('2026-12-04', 45413.76)]).rows[0]).toEqual(['2010-07-18', 0.08584, 'cm']);
   });
 
   test('flags a new day where the sources differ by more than 3%', () => {
@@ -48,22 +48,22 @@ describe('mergePrices', () => {
   });
 
   test('flags a Coin Metrics revision of more than 3% to a stored day, however old', () => {
-    const stored: PriceRow[] = [['2011-10-19', 2.5, null, 'cm']];
+    const stored: PriceRow[] = [['2011-10-19', 2.5, 'cm']];
     const { flags } = mergePrices(stored, [cmq('2011-10-19', 2.6)], [], { checkFrom: d('2026-11-05') });
     expect(flags).toEqual([{ kind: 'revision', date: '2011-10-19', stored: 2.5, revised: 2.6 }]);
   });
 
   test('does not flag a small revision, an allow-listed one, or Coin Metrics replacing a Bitstamp close', () => {
-    const stored: PriceRow[] = [['2011-10-19', 2.5, null, 'cm']];
+    const stored: PriceRow[] = [['2011-10-19', 2.5, 'cm']];
     expect(mergePrices(stored, [cmq('2011-10-19', 2.52)], []).flags).toEqual([]);
     expect(mergePrices(stored, [cmq('2011-10-19', 2.6)], [], { allow: new Set(['2011-10-19']) }).flags).toEqual([]);
-    const filled: PriceRow[] = [['2026-12-04', 45413.76, 41666, 'bitstamp']];
+    const filled: PriceRow[] = [['2026-12-04', 45413.76, 'bitstamp']];
     expect(mergePrices(filled, [cmq('2026-12-04', 45168.27)], []).flags).toEqual([]);
   });
 
   test('does not flag a 2% difference, confirmed history, or an allow-listed day', () => {
     expect(mergePrices([], [cmq('2026-11-13', 68096)], [bsq('2026-11-13', 68096 * 1.02)]).flags).toEqual([]);
-    const history: PriceRow[] = [['2011-10-19', 2.5, null, 'cm']];
+    const history: PriceRow[] = [['2011-10-19', 2.5, 'cm']];
     expect(mergePrices(history, [cmq('2011-10-19', 2.5)], [bsq('2011-10-19', 4.4)]).flags).toEqual([]);
     expect(mergePrices([], [cmq('2026-11-13', 68096)], [bsq('2026-11-13', 64113)], { allow: new Set(['2026-11-13']) }).flags).toEqual([]);
   });
@@ -109,18 +109,18 @@ describe('updatePrices', () => {
     expect(read().fetchedAt).toBe('2026-12-05T01:17:00.000Z');
   });
 
-  test('backfills lows from Bitstamp history first, then fetches only the last 30 days', async () => {
+  test('asks Bitstamp only for the last 30 days, on a first run too', async () => {
     const s = sources();
     await updatePrices({ path, today, now: new Date(), io: s.io });
     await updatePrices({ path, today, now: new Date(), io: s.io });
-    expect(s.bitstampFrom).toEqual([BITSTAMP_START, '2026-11-05']);
+    expect(s.bitstampFrom).toEqual(['2026-11-05', '2026-11-05']);
   });
 
   test('a Coin Metrics outage still updates, with rows marked bitstamp and a warning', async () => {
     const s = sources({ coinmetrics: async () => { throw new Error('503'); } });
     const r = await updatePrices({ path, today, now: new Date(), io: s.io });
     expect(r.warnings).toEqual(['Coin Metrics failed: Error: 503']);
-    expect(read().rows.map((row) => row[3])).toEqual(['bitstamp', 'bitstamp']);
+    expect(read().rows.map((row) => row[2])).toEqual(['bitstamp', 'bitstamp']);
   });
 
   test('fails without writing when every source fails', async () => {

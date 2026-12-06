@@ -13,7 +13,8 @@
 ```
 data/                                    ← committed data layer (the only state the pipeline owns)
   schema/{prices,halvings,vintages,validation,bootstrap}.schema.json
-  prices/btc-usd.json                    daily closes (+ Bitstamp daily low), cutoff 00:00 UTC next day
+  prices/btc-usd.json                    daily closes, cutoff 00:00 UTC next day (schema v2: [date, close, src])
+  prices/btc-ohlc.json                   Bitstamp daily candles [date, open, high, low, close] from 2011-08-18, for the candle view
   chain/halvings.json                    past halvings from block timestamps + future estimates with ranges
   modules/power-law/
     vintages/<year>.json                 fit snapshots, appended only when params/extremes change
@@ -103,7 +104,7 @@ projectCycles(p, halvings: FutureHalving[], offsets): Projection[] // range = ha
 
 ### Data pipeline (daily, `data-update.yml`, cron `17 1 * * *`, retry run `17 7 * * *`)
 
-1. **Fetch prices.** Coin Metrics `PriceUSD`: full history every run (one request, catches revisions). Bitstamp OHLC: full history when the file has no lows yet (backfill), otherwise the last 30 days, for daily lows and as a fallback. Drop the unfinished current UTC day. *(Refined 2026-12-05 during phase 1: replaces "30 days + Sunday full refetch"; simpler and derived from file state.)*
+1. **Fetch prices.** Coin Metrics `PriceUSD`: full history every run (one request, catches revisions). Bitstamp OHLC: full history when the file has no lows yet (backfill), otherwise the last 30 days, for daily lows and as a fallback. Drop the unfinished current UTC day. *(Refined 2026-12-05 during phase 1: replaces "30 days + Sunday full refetch"; simpler and derived from file state.)* *(Changed 2026-12-06, chart-live L5: the closes file keeps no lows. Bitstamp's last 30 days serve the cross-check and fallback closes; its full candles go to `btc-ohlc.json`, backfilled on a first run and then the last 30 days. An OHLC failure only warns.)*
 2. **Fallback.** For any day Coin Metrics lacks but Bitstamp has, use Bitstamp's close with `src:'bitstamp'`. The next Coin Metrics success replaces it.
 3. **Cross-check.** Flag any day where Coin Metrics and Bitstamp differ by more than 3% (that threshold would have caught Coinbase's 2026-11-13 error). The check applies only to days in the last 30 days that are new or still Bitstamp-sourced, so history (including the first backfill, where 153 days from 2011–2021 differ by more than 3%) isn't re-judged against Bitstamp. Separately, a Coin Metrics revision of more than 3% to any stored Coin Metrics close is flagged, however old (accepted by the operator 2026-12-05).
 4. **Halvings.** Past halvings are fixed. The next three estimates use the last block mined before 00:00 UTC today as the anchor (so a same-day re-run is identical) and the average block time over the 52,416 blocks before it; range ±3% of the remaining time, minimum 7 days (RESEARCH §2: ±2 weeks for 2028, ±1–2 months for 2032). *(Refined 2026-12-05 during phase 1.)*
