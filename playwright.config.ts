@@ -7,7 +7,7 @@ const baseURL = process.env.BASE_URL ?? 'http://localhost:4321';
 
 export default defineConfig({
   testDir: 'tests/e2e',
-  use: { baseURL },
+  use: { baseURL, screenshot: 'only-on-failure', trace: 'retain-on-failure' },
   projects: [{ name: 'desktop', use: { ...devices['Desktop Chrome'], ...(channel ? { channel } : {}) } }],
   webServer: { command: 'npm run build && npm run preview', url: baseURL, reuseExistingServer: !process.env.CI },
 });
