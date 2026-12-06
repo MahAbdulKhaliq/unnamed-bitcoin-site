@@ -76,8 +76,9 @@ Built from [DESIGN.md](DESIGN.md). Tick an item only once its **Done when** has 
 
 ## Phase 4: Module 1 UI
 
-- [ ] **4.1 Layout** (`Base.astro`): nav built from the registry, a footer with the disclaimer and the Coin Metrics CC BY-NC 4.0 credit, light and dark mode, `noindex`.
+- [x] **4.1 Layout** (`Base.astro`): nav built from the registry, a footer with the disclaimer and the Coin Metrics CC BY-NC 4.0 credit, light and dark mode, `noindex`.
   Done when: a Playwright check finds the footer text on every page, and a draft module is absent from the nav.
+  *Verified 2026-12-06: `tests/e2e/layout.spec.ts` checks the noindex meta, the footer disclaimer, the Coin Metrics credit and the CC BY-NC 4.0 link on `/` and `/power-law/`, that the nav lists exactly the live modules with `aria-current` on the current one, and that dark mode changes the background. `src/modules/nav.test.ts` shows a draft module is left out of the nav. `npm run build` succeeds.*
 - [ ] **4.2 Chart library code** (`src/lib/chart/`): tree-shaken setup, theme, `dateTooltip`, `yearTicks` (16 on desktop, 7 below 600 px), and `format`.
   Done when: unit tests for the tick lists and formatting pass.
 - [ ] **4.3 Power-law chart** (`ui/PowerLawChart.ts`): price colouring by each close's own date, dashed lines outside the fit range, markers (confirmed, provisional, excluded, breach, projected with a range whisker), and no shaded boxes.

@@ -1,14 +1,10 @@
 ---
+import Base from '../layouts/Base.astro';
+import { navModules } from '../modules/registry.ts';
 ---
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="robots" content="noindex, nofollow" />
-    <title>Bitcoin research</title>
-  </head>
-  <body>
-    <h1>Bitcoin research</h1>
-    <p>Work in progress. Preview: <a href="/power-law/">power-law bands</a>.</p>
-  </body>
-</html>
+<Base title="Bitcoin research">
+  <h1>Bitcoin research</h1>
+  <ul>
+    {navModules().map((m) => <li><a href={`/${m.id}/`}>{m.title}</a>: {m.summary}</li>)}
+  </ul>
+</Base>
