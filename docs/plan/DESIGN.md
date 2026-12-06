@@ -110,7 +110,8 @@ detectExtremes(prices: PriceRow[], halvingDates: UtcDate[], cfg: ExtremesConfig,
 fit(extremes: Extreme[], opts: { anchor: Anchor }): Params        // spec algorithm, RESEARCH §3
 bands(p: Params): { fair(t), top(t), bottom(t) }
 checkInvariants(p: Params, extremes: Extreme[]): Violation[]          // shown in UI, never clamped; exact for all t > 0
-projectCycles(p, halvings, offsets): Projection[]                  // date range + price at the mean date
+measureOffsets(extremes, pastHalvings): Record<Kind, OffsetRange>  // last confirmed top / confirmed bottom per cycle
+projectCycles(p, halvings: FutureHalving[], offsets): Projection[] // range = halving range + offset min…max; price at the mean date
 ```
 
 - **Extreme windows** are relative to the halving: tops H+300…600, bottoms H+700…1050. Halving dates are known in advance, so window bounds leak nothing about later prices into the as-of-D fits.
