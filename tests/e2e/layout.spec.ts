@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-const pages = ['/', '/power-law/'];
+const pages = ['/', '/power-law/', '/power-law/validation/'];
 
 for (const path of pages) {
   test(`${path} has the shared header, nav and footer, and is not indexable`, async ({ page }) => {
@@ -14,6 +14,12 @@ for (const path of pages) {
     await expect(page.getByRole('navigation', { name: 'Modules' }).getByRole('link')).toHaveText(['Power-law bands']);
   });
 }
+
+test('the site icon is served', async ({ page, request }) => {
+  await page.goto('/');
+  const href = await page.locator('link[rel="icon"]').getAttribute('href');
+  expect((await request.get(href!)).status()).toBe(200);
+});
 
 test('the current module is marked in the nav', async ({ page }) => {
   await page.goto('/power-law/');

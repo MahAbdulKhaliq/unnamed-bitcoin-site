@@ -15,6 +15,9 @@ export interface ControlsOptions {
   onChange: (v: ViewState) => void;
 }
 
+/** About 1% of the value, as a power of ten, so the arrow keys nudge a param by a useful amount at any scale. */
+const stepFor = (x: number) => (Number.isFinite(x) && x !== 0 ? String(10 ** (Math.floor(Math.log10(Math.abs(x))) - 2)) : 'any');
+
 export function mountControls({ form, warnings, uncertaintyNote, presets, extremes, onChange }: ControlsOptions) {
   const field = <T extends HTMLElement>(name: string) => form.elements.namedItem(name) as T;
   const preset = field<HTMLSelectElement>('preset');
@@ -31,6 +34,7 @@ export function mountControls({ form, warnings, uncertaintyNote, presets, extrem
     for (const k of PARAM_KEYS) {
       const input = field<HTMLInputElement>(k);
       if (input !== typing) input.value = String(v.params[k]);
+      input.step = stepFor(v.params[k]);
     }
     anchor.value = anchorText(v.anchor);
     preset.value = presetOf(v);

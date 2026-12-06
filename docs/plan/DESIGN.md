@@ -165,7 +165,7 @@ projectCycles(p, halvings: FutureHalving[], offsets): Projection[] // range = ha
 - **Year ticks:** 16 on a chart 960 px or wider, 7 below that, 5 below 350 px (QA fix 2026-12-06: at the old 600 px plot switch, labels touched; tiers now go by chart width, since the plot width depends on the labels). Price formatting uses 2 decimals below $100 and 1 below $1,000.
 - **Controls:**
   - Six number inputs plus the anchor select. Changing the anchor recomputes `botC` from the fitted extremes.
-  - Presets: "Latest fit" (the default) and "Prototype (5 Dec 2026)".
+  - Presets: "Latest fit" (the default) and "Prototype (5 Dec 2026)". A preset change keeps the uncertainty setting; Reset returns to the latest fit with uncertainty off. Arrow keys nudge a param by about 1% of its value. A link can name only an offered anchor.
   - Reset, and an uncertainty toggle (off by default) that draws the bootstrap p5 and p95 of the top and bottom lines as dotted lines, with no fill; the tooltip adds the p5–p95 range, and a short note under the chart gives the share of invalid draws (operator decision, 2026-12-06).
   - Settings are kept in the URL query, so a link reproduces the view.
   - Invariant violations show as warnings, not clamps.

@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test';
 import { parseUtcDate, tOf } from '../../src/lib/time.ts';
 import type { Extreme, Params } from '../../src/modules/power-law/model/types.ts';
 
-export interface PageData { params: Params; prototype: Params; prices: [number, number][]; extremes: Extreme[] }
+export interface PageData { params: Params; prototype: Params; prices: [number, number][]; halvings: number[]; extremes: Extreme[] }
 export const tAt = (d: string) => tOf(parseUtcDate(d));
 
 type Scale = {
@@ -18,7 +18,17 @@ export type Handle = {
     canvas: HTMLCanvasElement;
     scales: Record<string, Scale>;
     chartArea: { top: number; bottom: number };
-    data: { datasets: { label?: string; fill?: unknown; borderDash?: unknown; data: { x: number; y: number }[] }[] };
+    data: {
+      datasets: {
+        label?: string;
+        fill?: unknown;
+        borderDash?: unknown;
+        borderColor?: unknown;
+        backgroundColor?: unknown;
+        segment?: { borderDash?: (ctx: { p1: { parsed: { x: number } } }) => number[] | undefined };
+        data: { x: number; y: number }[];
+      }[];
+    };
   };
   colourOn(t: number): string;
 };

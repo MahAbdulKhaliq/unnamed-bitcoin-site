@@ -124,7 +124,7 @@ const legend = [
       </div>
     ))}
   </div>
-  <div class="wrap"><div id="chart"></div><div class="tt" id="tt" role="status"></div></div>
+  <div class="wrap"><div id="chart"></div><div class="tt" id="tt"></div></div>
   <p class="note" id="uncertainty-note" hidden>Dotted lines: the 5th and 95th percentiles of the top and bottom lines over {draws.total.toLocaleString('en-US')} cycle-bootstrap refits of the latest fit. {draws.invalid} draws ({((draws.invalidShare ?? 0) * 100).toFixed(1)}%) were left out because they had too few distinct cycles to fit. The range describes the latest fit, not edited settings.</p>
   <p class="note">{low && <>The {low.date} low ({money(low.price)}, intraday) is provisional: the bottom window stays open until 1,050 days after the halving, and the fit moves if a lower low prints. </>}Projected markers sit at each forecast halving plus the average measured offset; the whisker spans the earliest to the latest date seen so far. This is a fitted envelope, not a forecast.</p>
   <p class="note" id="fit-info">Fit as of <span data-fit-as-of>{validation.modelAsOf}</span>, the last day the fitted extremes changed; data to <span data-data-to>{asOf}</span>. Out of sample (walk-forward, anchored through the latest low), the bottom line missed {walk.bottom.n} held-out bottoms by a typical <span data-walk-bottom>{factorFromLog(walk.bottom.meanAbsLogError)}</span> and the top line missed {walk.top.n} tops by a typical <span data-walk-top>{factorFromLog(walk.top.meanAbsLogError)}</span>. <a href="/power-law/validation/">How well the lines hold out of sample</a>.</p>

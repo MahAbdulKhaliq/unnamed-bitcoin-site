@@ -123,3 +123,14 @@ test('uncertainty draws dotted p5 and p95 lines with no fill, adds ranges to the
   await form(page).getByLabel('Show uncertainty (p5–p95)').uncheck();
   expect((await datasets(page)).filter((s) => / p(5|95)$/.test(s.label))).toEqual([]);
 });
+
+test('the arrow keys nudge each param by about 1%, at any scale', async ({ page }) => {
+  const data = await open(page);
+  for (const k of KEYS) {
+    const input = form(page).locator(`input[name=${k}]`);
+    await input.press('ArrowUp');
+    const ratio = Number(await input.inputValue()) / data.params[k];
+    expect(ratio, k).toBeGreaterThan(1.0005);
+    expect(ratio, k).toBeLessThan(1.11);
+  }
+});
