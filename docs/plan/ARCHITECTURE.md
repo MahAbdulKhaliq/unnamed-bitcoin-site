@@ -81,7 +81,7 @@ type Extreme = { kind: 'top'|'bottom'; date: string; price: number; basis: 'clos
                  status: 'confirmed'|'provisional'|'excluded'; source: 'detected'|'override' };
 type Params = { nFair: number; AFair: number; topP: number; topC: number; botP: number; botC: number };
 type Anchor = 'latest' | 'ls' | { blend: number };
-detectExtremes(prices: PriceRow[], halvings: Halving[], cfg: ExtremesConfig, asOf: string): Extreme[]
+detectExtremes(prices: PriceRow[], halvingDates: UtcDate[], cfg: ExtremesConfig, asOf: UtcDate): Extreme[]
 fit(extremes: Extreme[], opts: { anchor: Anchor }): Params        // spec algorithm, RESEARCH §3
 bands(p: Params): { fair(t), top(t), bottom(t) }
 checkInvariants(p: Params, extremes: Extreme[]): Violation[]          // shown in UI, never clamped; exact for all t > 0
@@ -91,7 +91,7 @@ projectCycles(p, halvings, offsets): Projection[]                  // date range
 - **Extreme windows** are relative to the halving: tops H+300…600, bottoms H+700…1050. Halving dates are known in advance, so window bounds leak nothing about later prices into the as-of-D fits.
 - **The 2021 April top** is a configured override. The 2011 cycle and Mar 2020 are configured exclusions.
 - **Status:** an extreme is `provisional` until its window closes.
-- **Provisional low:** the minimum of Bitstamp daily **lows** since the cycle top, so it is intraday, matching the prototype's $40,800, and marked `basis: 'intraday'`. Confirmed extremes use Coin Metrics closes.
+- **Provisional low:** the minimum of Bitstamp daily **lows** in the bottom window so far, so it is intraday like the prototype's $40,800 (detected as of 2026-12-05: $40,782.16 on 2026-12-05), and marked `basis: 'intraday'`. *(Refined 2026-12-06: "in the bottom window" replaces "since the cycle top"; same day here, and the same window rule as confirmed bottoms.)* Confirmed extremes use Coin Metrics closes.
 - **Anchor default:** `latest` (RESEARCH §4).
 - **Projections:** a date range from the min to max of measured offsets over confirmed cycles, a marker at the mean, and a "Prototype" preset that restores +500/+830.
 

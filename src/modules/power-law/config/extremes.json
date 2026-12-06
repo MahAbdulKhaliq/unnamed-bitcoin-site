@@ -1,0 +1,15 @@
+{
+  "description": "Cycle extreme detection (DESIGN.md, Model). Windows are days after each halving's UTC date, so they are known in advance and leak no later prices into an as-of fit.",
+  "windows": {
+    "top": [300, 600],
+    "bottom": [700, 1050]
+  },
+  "overrides": [
+    { "kind": "top", "date": "2021-04-13", "reason": "The spring 2021 top: a second top in cycle 3, kept as its own point in the fit." }
+  ],
+  "exclusions": [
+    { "kind": "top", "date": "2011-06-08", "reason": "2011 cycle: before the first halving, too early for the model." },
+    { "kind": "bottom", "date": "2011-11-18", "reason": "2011 cycle: before the first halving, too early for the model." },
+    { "kind": "bottom", "date": "2020-03-12", "reason": "COVID crash: a shock inside cycle 3, not a cycle bottom." }
+  ]
+}
