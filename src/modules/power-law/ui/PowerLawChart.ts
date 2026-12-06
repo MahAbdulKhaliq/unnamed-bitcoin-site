@@ -94,7 +94,7 @@ const RANGES = [
 ] as const;
 
 export function createPowerLawChart(container: HTMLElement, tip: HTMLElement, data: PowerLawChartData, initial: ChartView) {
-  const theme = readTheme();
+  let theme = readTheme();
   const firstFit = Math.min(...data.extremes.filter((e) => e.status !== 'excluded').map((e) => tOf(e.date)));
   const priceT = data.prices.map((x) => x[0]);
   const lastData = priceT.at(-1)!;
@@ -246,7 +246,19 @@ export function createPowerLawChart(container: HTMLElement, tip: HTMLElement, da
         y: { ...axis, ticks: { color: theme.muted, callback: (v) => formatPriceTick(Number(v)) } },
       },
     },
-    plugins: [dateTooltip({ container, tip, crosshairColor: theme.muted, html: tooltipHtml }), annotations],
+    plugins: [dateTooltip({ container, tip, crosshairColor: () => theme.muted, html: tooltipHtml }), annotations],
+  });
+
+  // A light/dark switch changes the CSS variables; re-read them and repaint, so the axes never keep the old scheme.
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+    theme = readTheme();
+    const { x: sx, y: sy } = chart.options.scales as Record<'x' | 'y', { grid: { color: string }; border: { color: string }; ticks: { color: string } }>;
+    for (const sc of [sx, sy]) {
+      sc.grid.color = theme.grid;
+      sc.border.color = theme.grid;
+      sc.ticks.color = theme.muted;
+    }
+    chart.update('none');
   });
 
   return {

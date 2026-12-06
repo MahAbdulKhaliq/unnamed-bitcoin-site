@@ -12,12 +12,15 @@ Plan: [DESIGN.md](DESIGN.md). QA guide: [QA.md](QA.md). Each phase ends with the
 
 ## D1 One style system
 
-- [ ] **D1.1 `src/styles/site.css`** imported once in `Base.astro`: colour variables (existing plus `--accent-warn`, `--danger`, series colours), type scale, spacing scale, shared headings, `.lede`, `.note`, `.facts`, one table component.
+- [x] **D1.1 `src/styles/site.css`** imported once in `Base.astro`: colour variables (existing plus `--accent-warn`, `--danger`, series colours), type scale, spacing scale, shared headings, `.lede`, `.note`, `.facts`, one table component.
   Done when: `grep -n "h1 {\|table {\|.table-wrap" src/modules -r` finds nothing; pages look the same or better at 1280/375 light/dark; full gate green.
-- [ ] **D1.2 Header, nav, footer, stale notice** on the scale; no hard-coded hex in any page or layout `<style>`.
+  *Verified 2026-12-06: src/styles/site.css (tokens, shell, text, tables) imported once in Base.astro; the h1/h2/h3/.lede/.note/table rules left all three pages (only the page-specific .legend h2 remains). Deviation: series colours stay only in COLORS in src/lib/chart/theme.ts, which the canvas and the tests read; a CSS copy would drift. Full gate green (vitest 223, playwright 88).*
+- [x] **D1.2 Header, nav, footer, stale notice** on the scale; no hard-coded hex in any page or layout `<style>`.
   Done when: `grep -nE "#[0-9a-fA-F]{3,6}" src/**/*.astro` finds only the variable definitions in `site.css` (none in .astro); axe green.
-- [ ] **D1.3 Chart theme follows a scheme switch** without reload.
+  *Verified 2026-12-06: a grep for hex colours in src/**/*.astro finds nothing; the stale notice uses --warn, warnings use --danger; the nav underlines the current section; focus ring, selection, link underline offset and scrollbar are themed. axe green in light, dark and stale.*
+- [x] **D1.3 Chart theme follows a scheme switch** without reload.
   Done when: a new e2e test switches `emulateMedia({ colorScheme })` and the chart's tick colour changes.
+  *Verified 2026-12-06: chart-drawing.spec 'a light/dark switch recolours the axes without a reload' passes; with the matchMedia listener disabled it fails.*
 
 ## D2 Power-law page
 

@@ -18,6 +18,7 @@ export type Handle = {
     canvas: HTMLCanvasElement;
     scales: Record<string, Scale>;
     chartArea: { top: number; bottom: number };
+    options: { scales: Record<string, { ticks: { color: string } }> };
     data: {
       datasets: {
         label?: string;

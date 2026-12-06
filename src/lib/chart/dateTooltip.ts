@@ -17,7 +17,8 @@ export interface DateTooltipOptions {
   /** The element the tooltip is positioned in (the chart's wrapper). */
   container: HTMLElement;
   tip: HTMLElement;
-  crosshairColor: string;
+  /** Read at every draw, so the crosshair follows a light/dark switch. */
+  crosshairColor: () => string;
   /** The tooltip's HTML for the x value under the cursor; `distance` gives a data point's distance from the cursor in pixels. */
   html: (x: number, distance: (x: number, y: number) => number) => string;
 }
@@ -54,7 +55,7 @@ export function dateTooltip({ container, tip, crosshairColor, html }: DateToolti
       if (cursorX === null) return;
       const { ctx, chartArea: a } = chart;
       ctx.save();
-      ctx.strokeStyle = crosshairColor;
+      ctx.strokeStyle = crosshairColor();
       ctx.beginPath();
       ctx.moveTo(cursorX, a.top);
       ctx.lineTo(cursorX, a.bottom);

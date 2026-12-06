@@ -27,20 +27,6 @@ const tables = [
 const rows = (d: { all: Stretch; eras: Stretch[] }) => [...d.eras, d.all];
 ---
 <Base title="Percentile">
-  <style is:global>
-    h1 { font-size:22px; font-weight:600; margin:0 0 4px; }
-    h2 { font-size:17px; margin:28px 0 4px; }
-    .lede { color:var(--text2); font-size:14px; margin:0 0 12px; max-width:760px; }
-    .facts { font-size:16px; line-height:1.5; max-width:760px; }
-    .facts strong { font-weight:600; }
-    .note { color:var(--text2); font-size:13px; max-width:760px; line-height:1.45; }
-    .table-wrap { overflow-x:auto; }
-    table { border-collapse:collapse; font-size:13px; margin:6px 0; }
-    th, td { padding:3px 14px 3px 0; text-align:left; white-space:nowrap; }
-    th { color:var(--muted); font-weight:600; border-bottom:1px solid var(--grid); }
-    td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
-    tr.total td { border-top:1px solid var(--grid); font-weight:600; }
-  </style>
   <h1>Percentile</h1>
   <p class="lede">How many days were better or worse than now: where the latest daily close sits among every close since {day(report.close.all.from)}, within each halving era, and relative to the power-law fair price.</p>
 

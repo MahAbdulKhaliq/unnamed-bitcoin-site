@@ -70,3 +70,19 @@ test('each of the six params moves exactly the lines it belongs to', async ({ pa
     await page.getByRole('button', { name: 'Reset' }).click();
   }
 });
+
+test('a light/dark switch recolours the axes without a reload', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await open(page);
+  const tickColour = () =>
+    page.evaluate(() => {
+      const { chart } = (window as unknown as { __powerLaw: Handle }).__powerLaw;
+      return chart.options.scales.x!.ticks.color;
+    });
+  const muted = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--muted').trim());
+  const light = await tickColour();
+  expect(light).toBe(await muted());
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expect.poll(tickColour).not.toBe(light);
+  expect(await tickColour()).toBe(await muted());
+});

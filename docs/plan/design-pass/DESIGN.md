@@ -34,7 +34,7 @@ DESIGN.md (2026-12-05) chose "prototype look now, design pass after module 1". M
 
 ### D1 One style system (shared layout)
 - **New `src/styles/site.css`, imported once in `src/layouts/Base.astro`.** It holds:
-  - The existing colour variables, plus `--accent-warn` (today's `#c98a1b`), `--danger` (`#b3261e` / `#f2b8b5`) and the series colours (from `src/lib/chart/theme.ts` `COLORS`) as CSS variables.
+  - The existing colour variables, plus `--warn`, `--danger`, `--focus` and `--select`. (Changed while building: the series colours stay only in `COLORS` in `src/lib/chart/theme.ts`, which the canvas and the tests read.)
   - A small type scale: 12 / 13 / 14 / 16 / 20–22.
   - A 4px spacing scale.
   - Shared `h1`/`h2`/`h3`, `.lede`, `.note`, `.facts`.

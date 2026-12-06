@@ -4,6 +4,7 @@ import pricesJson from '../../data/prices/btc-usd.json';
 import type { BtcUsdDaily } from '../lib/data/types.ts';
 import { MAX_DATA_AGE_DAYS } from '../lib/staleness.ts';
 import { navModules } from '../modules/registry.ts';
+import '../styles/site.css';
 
 interface Props {
   title: string;
@@ -21,21 +22,6 @@ const dataTo = (pricesJson as BtcUsdDaily).rows.at(-1)![0];
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <title>{title === 'Bitcoin research' ? title : `${title} · Bitcoin research`}</title>
-    <style is:global>
-      :root { --bg:#fcfcfb; --text:#0b0b0b; --text2:#52514e; --muted:#6c6b66; --grid:#e1e0d9; --tt-bg:#ffffff; }
-      @media (prefers-color-scheme: dark) { :root { --bg:#1a1a19; --text:#ffffff; --text2:#c3c2b7; --muted:#898781; --grid:#2c2c2a; --tt-bg:#262624; } }
-      * { box-sizing: border-box; }
-      body { margin:0 auto; padding:16px; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,"Segoe UI",sans-serif; max-width:1200px; }
-      a { color:inherit; }
-      .site-header { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 20px; border-bottom:1px solid var(--grid); padding-bottom:8px; margin-bottom:16px; }
-      .site-name { font-weight:600; text-decoration:none; }
-      .site-header nav { display:flex; flex-wrap:wrap; gap:4px 16px; font-size:14px; color:var(--text2); }
-      .site-header nav a[aria-current="page"] { color:var(--text); font-weight:500; }
-      .site-footer { margin-top:24px; border-top:1px solid var(--grid); padding-top:8px; color:var(--text2); font-size:13px; line-height:1.5; }
-      .site-footer p { margin:0 0 4px; }
-      .stale { margin:0 0 16px; padding:8px 12px; border:1px solid #c98a1b; border-radius:6px; font-size:14px; line-height:1.4; }
-      @media (max-width:600px) { body { padding:8px; } }
-    </style>
   </head>
   <body>
     <header class="site-header">
