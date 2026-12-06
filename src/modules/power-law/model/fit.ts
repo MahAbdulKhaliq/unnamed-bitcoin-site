@@ -9,7 +9,12 @@ import type { Anchor, Extreme, Params } from './types.ts';
  * 3. topC is lowered until every top is on or above the top line; botC follows the anchor.
  */
 export function fit(extremes: readonly Extreme[], { anchor }: { anchor: Anchor }): Params {
-  const points = (kind: Extreme['kind']) => extremes.filter((e) => e.kind === kind && e.status !== 'excluded').map((e) => ({ date: e.date, t: tOf(e.date), price: e.price }));
+  // Sorted so float summation, and therefore the fit, never depends on the input order.
+  const points = (kind: Extreme['kind']) =>
+    extremes
+      .filter((e) => e.kind === kind && e.status !== 'excluded')
+      .map((e) => ({ date: e.date, t: tOf(e.date), price: e.price }))
+      .sort((a, b) => a.t - b.t || a.price - b.price);
   const tops = points('top');
   const bottoms = points('bottom');
   if (tops.length < 2 || bottoms.length < 2) throw new RangeError(`The fit needs at least 2 tops and 2 bottoms (got ${tops.length} and ${bottoms.length})`);
