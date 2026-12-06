@@ -1,0 +1,54 @@
+# Design pass checklist
+
+Plan: [DESIGN.md](DESIGN.md). QA guide: [QA.md](QA.md). Each phase ends with the full gate green, then a commit and push:
+`npx tsc --noEmit -p .`, `npm run lint`, `npm run depcruise`, `npm test`, `npm run check`, `npm run build`, `npx playwright test`.
+
+## D0 Records
+
+- [x] **D0.1 `PRODUCT.md`** at the repo root from PROMPT/DESIGN and the owner's answers.
+  Done when: the file exists with the product-schema comment and no visual decisions in it.
+- [x] **D0.2 Plan files** `docs/plan/design-pass/{DESIGN,CHECKLIST,QA}.md`.
+  Done when: all three exist and are committed.
+
+## D1 One style system
+
+- [ ] **D1.1 `src/styles/site.css`** imported once in `Base.astro`: colour variables (existing plus `--accent-warn`, `--danger`, series colours), type scale, spacing scale, shared headings, `.lede`, `.note`, `.facts`, one table component.
+  Done when: `grep -n "h1 {\|table {\|.table-wrap" src/modules -r` finds nothing; pages look the same or better at 1280/375 light/dark; full gate green.
+- [ ] **D1.2 Header, nav, footer, stale notice** on the scale; no hard-coded hex in any page or layout `<style>`.
+  Done when: `grep -nE "#[0-9a-fA-F]{3,6}" src/**/*.astro` finds only the variable definitions in `site.css` (none in .astro); axe green.
+- [ ] **D1.3 Chart theme follows a scheme switch** without reload.
+  Done when: a new e2e test switches `emulateMedia({ colorScheme })` and the chart's tick colour changes.
+
+## D2 Power-law page
+
+- [ ] **D2.1 `src/lib/chart/labels.ts`**: greedy, priority-ordered label placement that avoids placed labels and markers, stays inside the chart area, and drops what doesn't fit.
+  Done when: `labels.test.ts` passes (no overlaps, inside area, priority order, drop).
+- [ ] **D2.2 Wire labels into `PowerLawChart.ts`**; expose placed boxes on `window.__powerLaw`; short projection labels and smaller markers/labels below 960 px.
+  Done when: e2e at 1280, 375 and 320 px finds no overlapping or out-of-area label boxes, and every confirmed extreme is labelled at 1280; all existing chart tests pass.
+- [ ] **D2.3 Legend, controls, notes** restyled: legend wraps at 375 px; controls grouped; warnings use `--danger`; notes one block.
+  Done when: screenshots at 1280/375 light/dark show it; controls.spec, a11y green.
+
+## D3 Percentile charts
+
+- [ ] **D3.1 `src/modules/percentile/ui/rangeChart.ts`**: pure layout for a log-axis range chart (rows, p5–p95 rule, p25–p75 bar, median, latest marker, reference line).
+  Done when: `rangeChart.test.ts` passes.
+- [ ] **D3.2 Two static SVG charts** on `/percentile/` (close, close ÷ fair with a 1× line), with `<title>`/`<desc>`.
+  Done when: percentile e2e checks SVG rows = table rows and a latest marker per row; axe green; no overflow at 375 px.
+
+## D4 Home page
+
+- [ ] **D4.1 Module blocks** with title, summary and one dated live figure each.
+  Done when: home e2e checks each live module's link and figure; the figures match the module pages.
+
+## D5 Validation page
+
+- [ ] **D5.1 Shared tables and headings**, clearer section intros.
+  Done when: validation.spec green; screenshots at 1280/375.
+
+## D6 Finish
+
+- [ ] **D6.1 Look and polish**: every page at 1280 and 375, light and dark; `impeccable critique` findings fixed.
+  Done when: screenshots saved under `.claude/verify-evidence/design-pass/`; critique findings addressed or noted.
+- [ ] **D6.2 Root `DESIGN.md`** via `impeccable document`, and a verify feature file for the design system.
+  Done when: both exist.
+- [ ] **D6.3 Independent QA**: `qa-reviewer` against [QA.md](QA.md); findings fixed and re-checked.
