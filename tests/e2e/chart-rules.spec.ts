@@ -56,11 +56,21 @@ for (const mode of MODES) {
         // A pixel spans 10 to 80 days, so try the pixels around the target and check every one; stop on the target date.
         for (const dx of [0, 1, -1, 2, -2]) {
           const px = Math.round(x) + dx;
-          if (mode.touch) await page.touchscreen.tap(px, y);
-          else await page.mouse.move(px, y);
+          if (mode.touch) {
+            // Record what the tap delivers, so a missing tooltip says which events arrived where.
+            await page.evaluate(() => {
+              const log: string[] = [];
+              (window as unknown as { __taps: string[] }).__taps = log;
+              for (const type of ['pointerdown', 'touchstart', 'touchend', 'mousemove', 'mousedown', 'mouseup', 'mouseout', 'click']) {
+                window.addEventListener(type, (e) => log.push(`${type}@${(e.target as Element).tagName}:${Math.round((e as MouseEvent).clientX ?? -1)},${Math.round((e as MouseEvent).clientY ?? -1)}`), { capture: true, once: true });
+              }
+            });
+            await page.touchscreen.tap(px, y);
+          } else await page.mouse.move(px, y);
           // Chart.js handles pointer events on the next animation frame; read the tooltip after it.
           await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-          await expect(page.locator('#tt')).toBeVisible();
+          const taps = mode.touch ? await page.evaluate(() => (window as unknown as { __taps: string[] }).__taps.join(' ')) : '';
+          await expect(page.locator('#tt'), `tooltip after ${mode.touch ? `tap at ${px},${Math.round(y)}: ${taps}` : 'mouse move'}`).toBeVisible();
           const T = judge(data, await page.locator('#tt').innerText(), await dayAt(page, px - 1), await dayAt(page, px + 1));
           if (T === tAt(d)) break;
         }
