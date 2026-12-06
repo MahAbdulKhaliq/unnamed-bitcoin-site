@@ -80,12 +80,14 @@ export interface SiteModule {
   title: string; summary: string;
   status: 'live' | 'draft';            // draft modules build but aren't linked in nav
   reads: DatasetId[];                  // shared datasets: 'prices' | 'halvings' | ...
-  build?: (ctx: BuildContext) => Promise<void>;  // optional pipeline hook; may write only data/modules/<id>/
+  build?: (ctx: BuildContext) => void;  // optional pipeline hook; may write only data/modules/<id>/
 }
 export interface BuildContext {
-  asOf: string;                        // UTC date; hooks must not read data after it (enforced by load())
-  load: <D extends DatasetId>(id: D) => Promise<Dataset<D>>;   // truncated to asOf
-  writeJson: (relPath: string, value: unknown) => Promise<boolean>;  // stable-stringified, returns changed?
+  asOf: UtcDate;                       // hooks must not read data after it (enforced by load())
+  mode: 'live' | 'reconstruct';        // daily run, or rebuilding a past day
+  load: <D extends DatasetId>(id: D) => Datasets[D];   // truncated to asOf; only ids listed in reads
+  readJson: (relPath: string) => unknown;              // the module's own files; undefined if missing
+  writeJson: (relPath: string, value: unknown) => boolean;  // stable-stringified, returns changed?
 }
 ```
 
@@ -148,7 +150,7 @@ projectCycles(p, halvings: FutureHalving[], offsets): Projection[] // range = ha
 - A cross-check trip fails the whole price update (nothing is written) until the day is fixed upstream or added to the allow-list.
 - Stale Bitstamp days with zero volume are not used for lows before 2015.
 
-**Vintages:** `vintages/<year>.json` is an append-only array of `{asOf, params, extremes, anchor, inputsHash, kind:'live'|'reconstructed'}`. "What the model said on date D" is the latest entry with `asOf` ≤ D.
+**Vintages:** `vintages/<year>.json` is `{schemaVersion, dataset, year, vintages}`, where `vintages` is an append-only array of `{asOf, kind:'live'|'reconstructed', anchor, params, extremes}`. An entry is appended only when anchor, params or extremes differ from the latest stored one; no vintage exists before the fit has 2 tops and 2 bottoms (2018-06-09 on the real data). "What the model said on date D" is the latest entry with `asOf` ≤ D.
 
 - History back to 2015 is **reconstructed** once, by running the build hook as-of each date with `load()` truncated to that date (no look-ahead). Reconstructed vintages are labelled as such.
 - The backtester (module 4) will read vintages, never the latest fit.

@@ -16,7 +16,8 @@
     "test:e2e": "playwright test",
     "gen:types": "node pipeline/gen-types.ts",
     "data:update": "node pipeline/cli.ts update",
-    "validate:data": "node pipeline/cli.ts validate"
+    "validate:data": "node pipeline/cli.ts validate",
+    "build:modules": "node pipeline/cli.ts build"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",

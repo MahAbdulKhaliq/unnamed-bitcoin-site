@@ -55,12 +55,14 @@ export interface SiteModule {
   title: string; summary: string;
   status: 'live' | 'draft';            // draft modules build but aren't linked in nav
   reads: DatasetId[];                  // shared datasets: 'prices' | 'halvings' | ...
-  build?: (ctx: BuildContext) => Promise<void>;  // optional pipeline hook; may write only data/modules/<id>/
+  build?: (ctx: BuildContext) => void;  // optional pipeline hook; may write only data/modules/<id>/
 }
 export interface BuildContext {
-  asOf: string;                        // UTC date; hooks must not read data after it (enforced by load())
-  load: <D extends DatasetId>(id: D) => Promise<Dataset<D>>;   // truncated to asOf
-  writeJson: (relPath: string, value: unknown) => Promise<boolean>;  // stable-stringified, returns changed?
+  asOf: UtcDate;                       // hooks must not read data after it (enforced by load())
+  mode: 'live' | 'reconstruct';        // daily run, or rebuilding a past day
+  load: <D extends DatasetId>(id: D) => Datasets[D];   // truncated to asOf; only ids listed in reads
+  readJson: (relPath: string) => unknown;              // the module's own files; undefined if missing
+  writeJson: (relPath: string, value: unknown) => boolean;  // stable-stringified, returns changed?
 }
 ```
 
@@ -123,7 +125,7 @@ projectCycles(p, halvings: FutureHalving[], offsets): Projection[] // range = ha
 - A cross-check trip fails the whole price update (nothing is written) until the day is fixed upstream or added to the allow-list.
 - Stale Bitstamp days with zero volume are not used for lows before 2015.
 
-**Vintages:** `vintages/<year>.json` is an append-only array of `{asOf, params, extremes, anchor, inputsHash, kind:'live'|'reconstructed'}`. "What the model said on date D" is the latest entry with `asOf` ≤ D.
+**Vintages:** `vintages/<year>.json` is `{schemaVersion, dataset, year, vintages}`, where `vintages` is an append-only array of `{asOf, kind:'live'|'reconstructed', anchor, params, extremes}`. An entry is appended only when anchor, params or extremes differ from the latest stored one; no vintage exists before the fit has 2 tops and 2 bottoms (2018-06-09 on the real data). "What the model said on date D" is the latest entry with `asOf` ≤ D.
 
 - History back to 2015 is **reconstructed** once, by running the build hook as-of each date with `load()` truncated to that date (no look-ahead). Reconstructed vintages are labelled as such.
 - The backtester (module 4) will read vintages, never the latest fit.
@@ -156,3 +158,6 @@ projectCycles(p, halvings: FutureHalving[], offsets): Projection[] // range = ha
 - 2026-12-06, phase 2: the provisional low is the lowest Bitstamp intraday low **inside the bottom window** (H+700 onward), not "since the cycle top". This is a behaviour change: a low between the cycle top and H+700 is ignored. On today's data both rules pick 2026-12-05. Chosen so provisional and confirmed bottoms use the same window. **Accepted by the operator 2026-12-06**.
 - 2026-12-06, phase 2: signatures. `detectExtremes` takes halving dates (`UtcDate[]`) instead of halving records; `measureOffsets(extremes, pastHalvings)` is new (it turns confirmed extremes into the offset ranges `projectCycles` needs, and throws when a kind has no confirmed extreme yet); `fit` rejects a blend outside 0…1. **Accepted by the operator 2026-12-06**.
 - 2026-12-06, phase 2: layout. `src/modules/power-law/config/prototype.json` holds the prototype's parameters, +500/+830 offsets and six assumed halving dates, shared by the golden master and the Prototype preset; `tests/fixtures/` holds the golden-master inputs. **Accepted by the operator 2026-12-06**.
+- 2026-12-06, phase 3: module contract. The hook and `BuildContext` are synchronous (every step is local file work, and sync keeps the as-of cut and write order obvious); the context gains `mode` (live or reconstruct) and `readJson` (a hook needs its own earlier vintages to append only on change); `load` refuses a dataset the manifest doesn't list in `reads`. **Not yet accepted.**
+- 2026-12-06, phase 3: vintages. No `inputsHash`: a vintage is appended when anchor, params or extremes differ from the latest stored one, which is the change the design cares about, and a hash of the inputs would change on every new price day. Each year file wraps the array in `{schemaVersion, dataset, year}` like the other data files. Dates before the fit has 2 tops and 2 bottoms (before 2018-06-09 on the real data) get no vintage, so "the model on date D" is undefined before then. **Not yet accepted.**
+- 2026-12-06, phase 3: `npm run build:modules` (`node pipeline/cli.ts build`) runs every hook live as of the last priced day; `npm run data:update` runs it after validation. **Not yet accepted.**

@@ -2,6 +2,11 @@ import { ols } from '../../../lib/stats/ols.ts';
 import { tOf } from '../../../lib/time.ts';
 import type { Anchor, Extreme, Params } from './types.ts';
 
+const included = (extremes: readonly Extreme[], kind: Extreme['kind']) => extremes.filter((e) => e.kind === kind && e.status !== 'excluded');
+
+/** Whether `fit` has enough points: at least 2 included tops and 2 included bottoms. */
+export const hasEnoughCycles = (extremes: readonly Extreme[]): boolean => included(extremes, 'top').length >= 2 && included(extremes, 'bottom').length >= 2;
+
 /**
  * The spec's fit (PROMPT.md, RESEARCH §3):
  * 1. OLS of ln price on ln t through the tops and through the bottoms; fair is their log-space midpoint.
@@ -11,13 +16,12 @@ import type { Anchor, Extreme, Params } from './types.ts';
 export function fit(extremes: readonly Extreme[], { anchor }: { anchor: Anchor }): Params {
   // Sorted so float summation, and therefore the fit, never depends on the input order.
   const points = (kind: Extreme['kind']) =>
-    extremes
-      .filter((e) => e.kind === kind && e.status !== 'excluded')
+    included(extremes, kind)
       .map((e) => ({ date: e.date, t: tOf(e.date), price: e.price }))
       .sort((a, b) => a.t - b.t || a.price - b.price);
   const tops = points('top');
   const bottoms = points('bottom');
-  if (tops.length < 2 || bottoms.length < 2) throw new RangeError(`The fit needs at least 2 tops and 2 bottoms (got ${tops.length} and ${bottoms.length})`);
+  if (!hasEnoughCycles(extremes)) throw new RangeError(`The fit needs at least 2 tops and 2 bottoms (got ${tops.length} and ${bottoms.length})`);
 
   const logFit = (ps: typeof tops) => ols(ps.map((p) => Math.log(p.t)), ps.map((p) => Math.log(p.price)));
   const top = logFit(tops);

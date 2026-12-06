@@ -57,10 +57,12 @@ Built from [DESIGN.md](DESIGN.md). Tick an item only once its **Done when** has 
 
 ## Phase 3: Vintages and validation
 
-- [ ] **3.1 Module contract and registry** (`src/modules/types.ts`, `registry.ts`, `power-law/module.ts`, `power-law/public.ts`) and `pipeline/steps/run-modules.ts`, with an as-of-truncating `load()` and a `writeJson` that reports changes.
+- [x] **3.1 Module contract and registry** (`src/modules/types.ts`, `registry.ts`, `power-law/module.ts`, `power-law/public.ts`) and `pipeline/steps/run-modules.ts`, with an as-of-truncating `load()` and a `writeJson` that reports changes.
   Done when: running the registry hook on fixture data writes only under `data/modules/power-law/`, and depcruise passes.
-- [ ] **3.2 Live vintages**: append only when params or extremes change.
+  *Verified 2026-12-06: `pipeline/steps/run-modules.test.ts` runs the registry's power-law hook on the committed data in a temp root and finds only `modules/power-law/vintages/2026.json`; it also checks the as-of cut, refused `..`/absolute/drive paths, `reads` enforcement and change reporting. depcruise: no violations.*
+- [x] **3.2 Live vintages**: append only when params or extremes change.
   Done when: two runs on the same data append nothing the second time; a changed provisional low appends one entry.
+  *Verified 2026-12-06: tests in `run-modules.test.ts` (second run writes nothing; a lower 2026-12-05 low appends exactly one entry with a new botC, and a repeat appends nothing). `npm run build:modules` twice on the real data: first writes, second prints "unchanged".*
 - [ ] **3.3 Reconstruction** (`npm run reconstruct:vintages`): build as-of every date from 2015 on, marked `kind:'reconstructed'`.
   Done when: the files are committed, and a test refits 50 random vintages using `load(asOf)` and gets identical stored params (no look-ahead).
   *Open before starting (phase 2 QA): `fit` needs 2 tops and 2 bottoms, and on the real data the second bottom is only confirmed as of 2018-06-09 (probes at 2015-06-01 and 2017-01-01 throw). Decide what dates before that produce (no vintage, or a marked "not enough cycles" entry).*
