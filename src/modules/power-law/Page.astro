@@ -8,11 +8,9 @@ import halvingsJson from '../../../data/chain/halvings.json';
 import bootstrapJson from '../../../data/modules/power-law/bootstrap.json';
 import validationJson from '../../../data/modules/power-law/validation.json';
 import pricesJson from '../../../data/prices/btc-usd.json';
-import extremesConfig from './config/extremes.json';
 import prototype from './config/prototype.json';
 import type { BootstrapReport } from './model/bootstrap.ts';
-import { detectExtremes, type ExtremesConfig } from './model/extremes.ts';
-import { fit } from './model/fit.ts';
+import { latestFit } from './model/latest.ts';
 import { measureOffsets } from './model/project.ts';
 import type { Params } from './model/types.ts';
 import type { ValidationReport } from './model/validation.ts';
@@ -25,10 +23,10 @@ const halvings = halvingsJson as BtcHalvings;
 const bootstrap = bootstrapJson as unknown as BootstrapReport;
 const asOf = parseUtcDate(prices.at(-1)![0]);
 const past = halvings.past.map((h) => parseUtcDate(h.date));
-const extremes = detectExtremes(prices, past, extremesConfig as ExtremesConfig, asOf);
+const { extremes, params: latestParams } = latestFit(prices, past, asOf);
 const fixed = (days: number) => ({ min: days, mean: days, max: days });
 
-const latest: ViewState = { params: fit(extremes, { anchor: 'latest' }), anchor: 'latest', projection: 'measured', uncertainty: false };
+const latest: ViewState = { params: latestParams, anchor: 'latest', projection: 'measured', uncertainty: false };
 const data: PowerLawChartData & { presets: { latest: ViewState; prototype: ViewState } } = {
   prices: prices.map(([d, close]) => [tOf(parseUtcDate(d)), close]),
   halvings: past.map(tOf),

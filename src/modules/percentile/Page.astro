@@ -1,0 +1,68 @@
+---
+// Module 2: where today's close sits among every daily close, overall, by halving era, and relative to power-law fair.
+import Base from '../../layouts/Base.astro';
+import { formatDate, formatPrice } from '../../lib/chart/format.ts';
+import type { BtcHalvings, BtcUsdDaily } from '../../lib/data/types.ts';
+import { parseUtcDate, tOf } from '../../lib/time.ts';
+import halvingsJson from '../../../data/chain/halvings.json';
+import pricesJson from '../../../data/prices/btc-usd.json';
+import { bands, latestFit } from '../power-law/public.ts';
+import { percentileReport, type Stretch } from './model/percentile.ts';
+
+const prices = (pricesJson as BtcUsdDaily).rows;
+const halvings = (halvingsJson as BtcHalvings).past.map((h) => parseUtcDate(h.date));
+const asOf = parseUtcDate(prices.at(-1)![0]);
+const { params } = latestFit(prices, halvings, asOf);
+const report = percentileReport(prices, halvings, bands(params).fair);
+const { latest } = report;
+
+const day = (d: string) => formatDate(tOf(parseUtcDate(d)));
+const share = (k: number, n: number) => `${((k / n) * 100).toFixed(1)}%`;
+const count = (k: number) => k.toLocaleString('en-US');
+const ratio = (r: number) => `${r.toFixed(2)}×`;
+const tables = [
+  { key: 'close', title: 'Daily close by halving era', note: 'Each era runs from one halving to the day before the next; the first starts with the data.', data: report.close, fmt: formatPrice },
+  { key: 'fair', title: 'Close ÷ power-law fair, by halving era', note: 'The same days, each close divided by the fair price on its own date. Below 1× is under fair.', data: report.toFair, fmt: ratio },
+] as const;
+const rows = (d: { all: Stretch; eras: Stretch[] }) => [...d.eras, d.all];
+---
+<Base title="Percentile">
+  <style is:global>
+    h1 { font-size:22px; font-weight:600; margin:0 0 4px; }
+    h2 { font-size:17px; margin:28px 0 4px; }
+    .lede { color:var(--text2); font-size:14px; margin:0 0 12px; max-width:760px; }
+    .facts { font-size:16px; line-height:1.5; max-width:760px; }
+    .facts strong { font-weight:600; }
+    .note { color:var(--text2); font-size:13px; max-width:760px; line-height:1.45; }
+    .table-wrap { overflow-x:auto; }
+    table { border-collapse:collapse; font-size:13px; margin:6px 0; }
+    th, td { padding:3px 14px 3px 0; text-align:left; white-space:nowrap; }
+    th { color:var(--muted); font-weight:600; border-bottom:1px solid var(--grid); }
+    td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
+    tr.total td { border-top:1px solid var(--grid); font-weight:600; }
+  </style>
+  <h1>Percentile</h1>
+  <p class="lede">How many days were better or worse than now: where the latest daily close sits among every close since {day(report.close.all.from)}, within each halving era, and relative to the power-law fair price.</p>
+
+  <p class="facts" data-facts="close">Of <strong data-n>{count(report.close.all.position.n)}</strong> daily closes to {day(latest.date)}, <strong data-below>{share(report.close.all.position.below, report.close.all.position.n)}</strong> were below the latest close of <strong data-latest-close>{formatPrice(latest.close)}</strong> and <strong data-above>{share(report.close.all.position.above, report.close.all.position.n)}</strong> above it.</p>
+  <p class="facts" data-facts="fair">Power-law fair on {day(latest.date)} is <strong data-latest-fair>{formatPrice(latest.fair)}</strong>, so the close is <strong data-latest-ratio>{ratio(latest.ratio)}</strong> fair. On <strong data-below>{share(report.toFair.all.position.below, report.toFair.all.position.n)}</strong> of days the close sat lower against fair, and on <strong data-above>{share(report.toFair.all.position.above, report.toFair.all.position.n)}</strong> higher.</p>
+
+  {tables.map((t) => (
+    <section>
+      <h2>{t.title}</h2>
+      <p class="note">{t.note}</p>
+      <div class="table-wrap"><table data-table={t.key}>
+        <thead><tr><th>Era</th><th>From</th><th>To</th><th class="num">Days</th><th class="num">Below latest</th><th class="num">Above latest</th><th class="num">p5</th><th class="num">p25</th><th class="num">Median</th><th class="num">p75</th><th class="num">p95</th></tr></thead>
+        <tbody>{rows(t.data).map((s) => (
+          <tr data-era={s.label} class={s.label === 'All days' ? 'total' : undefined}>
+            <td>{s.label}</td><td>{s.from}</td><td>{s.to}</td><td class="num">{count(s.position.n)}</td>
+            <td class="num">{share(s.position.below, s.position.n)}</td><td class="num">{share(s.position.above, s.position.n)}</td>
+            {s.bands.map((b) => <td class="num">{t.fmt(b)}</td>)}
+          </tr>
+        ))}</tbody>
+      </table></div>
+    </section>
+  ))}
+
+  <p class="note">Fair is the site's latest power-law fit, anchored through the latest low (see <a href="/power-law/">Power-law bands</a>), applied to every day. The fit uses cycle extremes from 2013 on, so ratios before 2013 extend the line backwards. Percentiles describe past prices; they are not a forecast.</p>
+</Base>

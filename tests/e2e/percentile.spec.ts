@@ -1,0 +1,50 @@
+// 6.1: the percentile page. Expected values come from the committed data and the model, never from the page.
+import { expect, test } from '@playwright/test';
+import halvingsJson from '../../data/chain/halvings.json' with { type: 'json' };
+import pricesJson from '../../data/prices/btc-usd.json' with { type: 'json' };
+import { formatPrice } from '../../src/lib/chart/format.ts';
+import type { BtcHalvings, BtcUsdDaily } from '../../src/lib/data/types.ts';
+import { parseUtcDate } from '../../src/lib/time.ts';
+import { percentileReport } from '../../src/modules/percentile/model/percentile.ts';
+import { bands, latestFit } from '../../src/modules/power-law/public.ts';
+
+const prices = (pricesJson as BtcUsdDaily).rows;
+const halvings = (halvingsJson as BtcHalvings).past.map((h) => parseUtcDate(h.date));
+const { params } = latestFit(prices, halvings, parseUtcDate(prices.at(-1)![0]));
+const report = percentileReport(prices, halvings, bands(params).fair);
+const pct = (k: number, n: number) => `${((k / n) * 100).toFixed(1)}%`;
+
+test('the headline counts every close and places the latest one, overall and against fair', async ({ page }) => {
+  await page.goto('/percentile/');
+  const close = page.locator('[data-facts=close]');
+  const { n, below, above } = report.close.all.position;
+  expect(n).toBe(prices.length);
+  await expect(close.locator('[data-n]')).toHaveText(n.toLocaleString('en-US'));
+  await expect(close.locator('[data-below]')).toHaveText(pct(below, n));
+  await expect(close.locator('[data-above]')).toHaveText(pct(above, n));
+  await expect(close.locator('[data-latest-close]')).toHaveText(formatPrice(prices.at(-1)![1]));
+  // Words keep their spaces around the bold figures.
+  await expect(close).toHaveText(/\d{4}, \d+\.\d% were below the latest close of \$[\d,]+ and \d+\.\d% above it\.$/);
+  const fair = page.locator('[data-facts=fair]');
+  await expect(fair.locator('[data-latest-ratio]')).toHaveText(`${report.latest.ratio.toFixed(2)}×`);
+  await expect(fair.locator('[data-below]')).toHaveText(pct(report.toFair.all.position.below, n));
+});
+
+test('each table has one row per halving era plus all days, and the eras add up', async ({ page }) => {
+  await page.goto('/percentile/');
+  for (const [key, data] of [['close', report.close], ['fair', report.toFair]] as const) {
+    const rows = page.locator(`table[data-table=${key}] tbody tr`);
+    await expect(rows).toHaveCount(halvings.length + 2);
+    await expect(rows.locator('td:first-child')).toHaveText([...data.eras.map((e) => e.label), 'All days']);
+    expect(data.eras.reduce((s, e) => s + e.position.n, 0)).toBe(prices.length);
+    const median = rows.last().locator('td').nth(8);
+    await expect(median).toHaveText(key === 'close' ? formatPrice(data.all.bands[2]!) : `${data.all.bands[2]!.toFixed(2)}×`);
+  }
+});
+
+test('the module is in the nav and on the home page, from its manifest', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('navigation', { name: 'Modules' }).getByRole('link', { name: 'Percentile' }).click();
+  await expect(page).toHaveURL(/\/percentile\/$/);
+  await expect(page.getByRole('navigation', { name: 'Modules' }).getByRole('link', { name: 'Percentile' })).toHaveAttribute('aria-current', 'page');
+});

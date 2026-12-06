@@ -114,8 +114,9 @@ Built from [DESIGN.md](DESIGN.md). Tick an item only once its **Done when** has 
 
 ## Phase 6: Module 2, percentile
 
-- [ ] **6.1 `src/modules/percentile/`**: the share of days with a close above or below the latest close, percentiles by era, and the same relative to power-law fair via `power-law/public.ts`.
+- [x] **6.1 `src/modules/percentile/`**: the share of days with a close above or below the latest close, percentiles by era, and the same relative to power-law fair via `power-law/public.ts`.
   Done when: unit tests on fixed data pass; the module appears in the nav from its manifest alone; depcruise passes.
+  *Verified 2026-12-06: `src/modules/percentile/tests/percentile.test.ts` (7 tests on hand-built data: below/equal/above counts, era splits with the halving day opening the new era, interpolated p5–p95, ratios to a known fair curve). Fair comes from `latestFit` and `bands`, both through `power-law/public.ts`; power-law's own page now uses the same `latestFit`. The manifest plus one line in `registry.ts` puts "Percentile" in the nav on every page (layout.spec, percentile.spec). `tests/e2e/percentile.spec.ts` checks the headline and both era tables against `percentileReport` run on the committed data. /percentile/ is in the axe (light, dark, stale) and 375 px overflow runs. depcruise: no violations (88 modules). Full gate: vitest 218, playwright 87, tsc, eslint, astro check, build all clean.*
 - [ ] **6.2 Optional ChartInspect adapter**, local only: key in `.env`, output in gitignored `data/private/`, never deployed.
   Done when: `git check-ignore data/private/x.json` succeeds, and the production build contains no ChartInspect data (grep of `dist/`).
 
