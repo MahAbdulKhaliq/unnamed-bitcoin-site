@@ -1,0 +1,1078 @@
+{
+  "schemaVersion": 1,
+  "dataset": "power-law-vintages",
+  "year": 2018,
+  "vintages": [
+    {
+      "asOf": "2018-06-09",
+      "kind": "reconstructed",
+      "anchor": "latest",
+      "params": {
+        "nFair": 6.572249772868064,
+        "AFair": 7.77375409742149e-20,
+        "topP": 1.560182541247714,
+        "topC": 213557.72298301308,
+        "botP": 1.894912740874635,
+        "botC": 3062197.5145978155
+      },
+      "extremes": [
+        {
+          "kind": "top",
+          "date": "2011-06-08",
+          "price": 29.0299213267095,
+          "basis": "close",
+          "status": "excluded",
+          "source": "override"
+        },
+        {
+          "kind": "bottom",
+          "date": "2011-11-18",
+          "price": 2.10506600321449,
+          "basis": "close",
+          "status": "excluded",
+          "source": "override"
+        },
+        {
+          "kind": "top",
+          "date": "2013-12-04",
+          "price": 1134.93223088837,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "bottom",
+          "date": "2015-01-14",
+          "price": 175.637640561075,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "top",
+          "date": "2017-12-16",
+          "price": 19640.5138834015,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "bottom",
+          "date": "2018-06-09",
+          "price": 7468.31,
+          "basis": "intraday",
+          "status": "provisional",
+          "source": "detected"
+        }
+      ]
+    },
+    {
+      "asOf": "2018-06-10",
+      "kind": "reconstructed",
+      "anchor": "latest",
+      "params": {
+        "nFair": 6.436127714636232,
+        "AFair": 2.2164705838970947e-19,
+        "topP": 1.4108177473753083,
+        "topC": 68650.33410648869,
+        "botP": 1.6819382519575015,
+        "botC": 594426.8122924564
+      },
+      "extremes": [
+        {
+          "kind": "top",
+          "date": "2011-06-08",
+          "price": 29.0299213267095,
+          "basis": "close",
+          "status": "excluded",
+          "source": "override"
+        },
+        {
+          "kind": "bottom",
+          "date": "2011-11-18",
+          "price": 2.10506600321449,
+          "basis": "close",
+          "status": "excluded",
+          "source": "override"
+        },
+        {
+          "kind": "top",
+          "date": "2013-12-04",
+          "price": 1134.93223088837,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "bottom",
+          "date": "2015-01-14",
+          "price": 175.637640561075,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "top",
+          "date": "2017-12-16",
+          "price": 19640.5138834015,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "bottom",
+          "date": "2018-06-10",
+          "price": 6627.7,
+          "basis": "intraday",
+          "status": "provisional",
+          "source": "detected"
+        }
+      ]
+    },
+    {
+      "asOf": "2018-06-12",
+      "kind": "reconstructed",
+      "anchor": "latest",
+      "params": {
+        "nFair": 6.402525587900877,
+        "AFair": 2.8706995614266553e-19,
+        "topP": 1.3752335584770483,
+        "topC": 52377.79875634093,
+        "botP": 1.6331944885680405,
+        "botC": 408466.92345209024
+      },
+      "extremes": [
+        {
+          "kind": "top",
+          "date": "2011-06-08",
+          "price": 29.0299213267095,
+          "basis": "close",
+          "status": "excluded",
+          "source": "override"
+        },
+        {
+          "kind": "bottom",
+          "date": "2011-11-18",
+          "price": 2.10506600321449,
+          "basis": "close",
+          "status": "excluded",
+          "source": "override"
+        },
+        {
+          "kind": "top",
+          "date": "2013-12-04",
+          "price": 1134.93223088837,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "bottom",
+          "date": "2015-01-14",
+          "price": 175.637640561075,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "top",
+          "date": "2017-12-16",
+          "price": 19640.5138834015,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "bottom",
+          "date": "2018-06-12",
+          "price": 6461.42,
+          "basis": "intraday",
+          "status": "provisional",
+          "source": "detected"
+        }
+      ]
+    },
+    {
+      "asOf": "2018-06-13",
+      "kind": "reconstructed",
+      "anchor": "latest",
+      "params": {
+        "nFair": 6.339393392856654,
+        "AFair": 4.666885412599956e-19,
+        "topP": 1.3096407233805034,
+        "topC": 31804.472997072542,
+        "botP": 1.5429432811410793,
+        "botC": 203921.77158630948
+      },
+      "extremes": [
+        {
+          "kind": "top",
+          "date": "2011-06-08",
+          "price": 29.0299213267095,
+          "basis": "close",
+          "status": "excluded",
+          "source": "override"
+        },
+        {
+          "kind": "bottom",
+          "date": "2011-11-18",
+          "price": 2.10506600321449,
+          "basis": "close",
+          "status": "excluded",
+          "source": "override"
+        },
+        {
+          "kind": "top",
+          "date": "2013-12-04",
+          "price": 1134.93223088837,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "bottom",
+          "date": "2015-01-14",
+          "price": 175.637640561075,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "top",
+          "date": "2017-12-16",
+          "price": 19640.5138834015,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "bottom",
+          "date": "2018-06-13",
+          "price": 6120,
+          "basis": "intraday",
+          "status": "provisional",
+          "source": "detected"
+        }
+      ]
+    },
+    {
+      "asOf": "2018-06-22",
+      "kind": "reconstructed",
+      "anchor": "latest",
+      "params": {
+        "nFair": 6.2834165335949095,
+        "AFair": 7.180382040840236e-19,
+        "topP": 1.2527877361375515,
+        "topC": 20635.458393262692,
+        "botP": 1.4689936570071402,
+        "botC": 115415.33367232475
+      },
+      "extremes": [
+        {
+          "kind": "top",
+          "date": "2011-06-08",
+          "price": 29.0299213267095,
+          "basis": "close",
+          "status": "excluded",
+          "source": "override"
+        },
+        {
+          "kind": "bottom",
+          "date": "2011-11-18",
+          "price": 2.10506600321449,
+          "basis": "close",
+          "status": "excluded",
+          "source": "override"
+        },
+        {
+          "kind": "top",
+          "date": "2013-12-04",
+          "price": 1134.93223088837,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "bottom",
+          "date": "2015-01-14",
+          "price": 175.637640561075,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "top",
+          "date": "2017-12-16",
+          "price": 19640.5138834015,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "bottom",
+          "date": "2018-06-22",
+          "price": 5940,
+          "basis": "intraday",
+          "status": "provisional",
+          "source": "detected"
+        }
+      ]
+    },
+    {
+      "asOf": "2018-06-24",
+      "kind": "reconstructed",
+      "anchor": "latest",
+      "params": {
+        "nFair": 6.248186702338394,
+        "AFair": 9.417040580917484e-19,
+        "topP": 1.2176022845673729,
+        "topC": 15787.089643773297,
+        "botP": 1.4220504872335191,
+        "botC": 80415.74148153185
+      },
+      "extremes": [
+        {
+          "kind": "top",
+          "date": "2011-06-08",
+          "price": 29.0299213267095,
+          "basis": "close",
+          "status": "excluded",
+          "source": "override"
+        },
+        {
+          "kind": "bottom",
+          "date": "2011-11-18",
+          "price": 2.10506600321449,
+          "basis": "close",
+          "status": "excluded",
+          "source": "override"
+        },
+        {
+          "kind": "top",
+          "date": "2013-12-04",
+          "price": 1134.93223088837,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "bottom",
+          "date": "2015-01-14",
+          "price": 175.637640561075,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "top",
+          "date": "2017-12-16",
+          "price": 19640.5138834015,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "bottom",
+          "date": "2018-06-24",
+          "price": 5780,
+          "basis": "intraday",
+          "status": "provisional",
+          "source": "detected"
+        }
+      ]
+    },
+    {
+      "asOf": "2018-06-29",
+      "kind": "reconstructed",
+      "anchor": "latest",
+      "params": {
+        "nFair": 6.234845767468469,
+        "AFair": 1.0435439630537395e-18,
+        "topP": 1.2043940040500163,
+        "topC": 14276.828052475796,
+        "botP": 1.4060233873216024,
+        "botC": 71082.94354908654
+      },
+      "extremes": [
+        {
+          "kind": "top",
+          "date": "2011-06-08",
+          "price": 29.0299213267095,
+          "basis": "close",
+          "status": "excluded",
+          "source": "override"
+        },
+        {
+          "kind": "bottom",
+          "date": "2011-11-18",
+          "price": 2.10506600321449,
+          "basis": "close",
+          "status": "excluded",
+          "source": "override"
+        },
+        {
+          "kind": "top",
+          "date": "2013-12-04",
+          "price": 1134.93223088837,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "bottom",
+          "date": "2015-01-14",
+          "price": 175.637640561075,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "top",
+          "date": "2017-12-16",
+          "price": 19640.5138834015,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "bottom",
+          "date": "2018-06-29",
+          "price": 5774.72,
+          "basis": "intraday",
+          "status": "provisional",
+          "source": "detected"
+        }
+      ]
+    },
+    {
+      "asOf": "2018-11-14",
+      "kind": "reconstructed",
+      "anchor": "latest",
+      "params": {
+        "nFair": 5.846288573641095,
+        "AFair": 2.07676074075219e-17,
+        "topP": 0.8439392667321904,
+        "topC": 914.3532258071913,
+        "botP": 0.9612545637662042,
+        "botC": 2317.311832889397
+      },
+      "extremes": [
+        {
+          "kind": "top",
+          "date": "2011-06-08",
+          "price": 29.0299213267095,
+          "basis": "close",
+          "status": "excluded",
+          "source": "override"
+        },
+        {
+          "kind": "bottom",
+          "date": "2011-11-18",
+          "price": 2.10506600321449,
+          "basis": "close",
+          "status": "excluded",
+          "source": "override"
+        },
+        {
+          "kind": "top",
+          "date": "2013-12-04",
+          "price": 1134.93223088837,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "bottom",
+          "date": "2015-01-14",
+          "price": 175.637640561075,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "top",
+          "date": "2017-12-16",
+          "price": 19640.5138834015,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "bottom",
+          "date": "2018-11-14",
+          "price": 5324,
+          "basis": "intraday",
+          "status": "provisional",
+          "source": "detected"
+        }
+      ]
+    },
+    {
+      "asOf": "2018-11-15",
+      "kind": "reconstructed",
+      "anchor": "latest",
+      "params": {
+        "nFair": 5.820365538381525,
+        "AFair": 2.5353763585461453e-17,
+        "topP": 0.8213452377868228,
+        "topC": 769.4568024952221,
+        "botP": 0.9322667396886071,
+        "botC": 1853.8879390274672
+      },
+      "extremes": [
+        {
+          "kind": "top",
+          "date": "2011-06-08",
+          "price": 29.0299213267095,
+          "basis": "close",
+          "status": "excluded",
+          "source": "override"
+        },
+        {
+          "kind": "bottom",
+          "date": "2011-11-18",
+          "price": 2.10506600321449,
+          "basis": "close",
+          "status": "excluded",
+          "source": "override"
+        },
+        {
+          "kind": "top",
+          "date": "2013-12-04",
+          "price": 1134.93223088837,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "bottom",
+          "date": "2015-01-14",
+          "price": 175.637640561075,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "top",
+          "date": "2017-12-16",
+          "price": 19640.5138834015,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "bottom",
+          "date": "2018-11-15",
+          "price": 5199.8,
+          "basis": "intraday",
+          "status": "provisional",
+          "source": "detected"
+        }
+      ]
+    },
+    {
+      "asOf": "2018-11-19",
+      "kind": "reconstructed",
+      "anchor": "latest",
+      "params": {
+        "nFair": 5.70904497265667,
+        "AFair": 5.972645672293515e-17,
+        "topP": 0.7260717012451845,
+        "topC": 371.5891271821344,
+        "botP": 0.812101179962801,
+        "botC": 735.1770908466241
+      },
+      "extremes": [
+        {
+          "kind": "top",
+          "date": "2011-06-08",
+          "price": 29.0299213267095,
+          "basis": "close",
+          "status": "excluded",
+          "source": "override"
+        },
+        {
+          "kind": "bottom",
+          "date": "2011-11-18",
+          "price": 2.10506600321449,
+          "basis": "close",
+          "status": "excluded",
+          "source": "override"
+        },
+        {
+          "kind": "top",
+          "date": "2013-12-04",
+          "price": 1134.93223088837,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "bottom",
+          "date": "2015-01-14",
+          "price": 175.637640561075,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "top",
+          "date": "2017-12-16",
+          "price": 19640.5138834015,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "bottom",
+          "date": "2018-11-19",
+          "price": 4694.44,
+          "basis": "intraday",
+          "status": "provisional",
+          "source": "detected"
+        }
+      ]
+    },
+    {
+      "asOf": "2018-11-20",
+      "kind": "reconstructed",
+      "anchor": "latest",
+      "params": {
+        "nFair": 5.557301396737515,
+        "AFair": 1.9205154439471063e-16,
+        "topP": 0.600405798302173,
+        "topC": 142.13193227183797,
+        "botP": 0.6583893122696212,
+        "botC": 225.19631132465628
+      },
+      "extremes": [
+        {
+          "kind": "top",
+          "date": "2011-06-08",
+          "price": 29.0299213267095,
+          "basis": "close",
+          "status": "excluded",
+          "source": "override"
+        },
+        {
+          "kind": "bottom",
+          "date": "2011-11-18",
+          "price": 2.10506600321449,
+          "basis": "close",
+          "status": "excluded",
+          "source": "override"
+        },
+        {
+          "kind": "top",
+          "date": "2013-12-04",
+          "price": 1134.93223088837,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "bottom",
+          "date": "2015-01-14",
+          "price": 175.637640561075,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "top",
+          "date": "2017-12-16",
+          "price": 19640.5138834015,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "bottom",
+          "date": "2018-11-20",
+          "price": 4048.58,
+          "basis": "intraday",
+          "status": "provisional",
+          "source": "detected"
+        }
+      ]
+    },
+    {
+      "asOf": "2018-11-24",
+      "kind": "reconstructed",
+      "anchor": "latest",
+      "params": {
+        "nFair": 5.4422862081752355,
+        "AFair": 4.654709347917193e-16,
+        "topP": 0.5080508148672956,
+        "topC": 70.08915671455435,
+        "botP": 0.5493050489005784,
+        "botC": 97.25512765327845
+      },
+      "extremes": [
+        {
+          "kind": "top",
+          "date": "2011-06-08",
+          "price": 29.0299213267095,
+          "basis": "close",
+          "status": "excluded",
+          "source": "override"
+        },
+        {
+          "kind": "bottom",
+          "date": "2011-11-18",
+          "price": 2.10506600321449,
+          "basis": "close",
+          "status": "excluded",
+          "source": "override"
+        },
+        {
+          "kind": "top",
+          "date": "2013-12-04",
+          "price": 1134.93223088837,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "bottom",
+          "date": "2015-01-14",
+          "price": 175.637640561075,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "top",
+          "date": "2017-12-16",
+          "price": 19640.5138834015,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "bottom",
+          "date": "2018-11-24",
+          "price": 3638.48,
+          "basis": "intraday",
+          "status": "provisional",
+          "source": "detected"
+        }
+      ]
+    },
+    {
+      "asOf": "2018-11-25",
+      "kind": "reconstructed",
+      "anchor": "latest",
+      "params": {
+        "nFair": 5.394076185134898,
+        "AFair": 6.746054841862114e-16,
+        "topP": 0.4700170359170836,
+        "topC": 52.37548293646247,
+        "botP": 0.5052106339784577,
+        "botC": 69.26485582092535
+      },
+      "extremes": [
+        {
+          "kind": "top",
+          "date": "2011-06-08",
+          "price": 29.0299213267095,
+          "basis": "close",
+          "status": "excluded",
+          "source": "override"
+        },
+        {
+          "kind": "bottom",
+          "date": "2011-11-18",
+          "price": 2.10506600321449,
+          "basis": "close",
+          "status": "excluded",
+          "source": "override"
+        },
+        {
+          "kind": "top",
+          "date": "2013-12-04",
+          "price": 1134.93223088837,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "bottom",
+          "date": "2015-01-14",
+          "price": 175.637640561075,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "top",
+          "date": "2017-12-16",
+          "price": 19640.5138834015,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "bottom",
+          "date": "2018-11-25",
+          "price": 3474.73,
+          "basis": "intraday",
+          "status": "provisional",
+          "source": "detected"
+        }
+      ]
+    },
+    {
+      "asOf": "2018-12-06",
+      "kind": "reconstructed",
+      "anchor": "latest",
+      "params": {
+        "nFair": 5.358349159040109,
+        "AFair": 8.881345984079853e-16,
+        "topP": 0.4420754640164711,
+        "topC": 42.28136005726271,
+        "botP": 0.4734797755904917,
+        "botC": 54.255337790749834
+      },
+      "extremes": [
+        {
+          "kind": "top",
+          "date": "2011-06-08",
+          "price": 29.0299213267095,
+          "basis": "close",
+          "status": "excluded",
+          "source": "override"
+        },
+        {
+          "kind": "bottom",
+          "date": "2011-11-18",
+          "price": 2.10506600321449,
+          "basis": "close",
+          "status": "excluded",
+          "source": "override"
+        },
+        {
+          "kind": "top",
+          "date": "2013-12-04",
+          "price": 1134.93223088837,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "bottom",
+          "date": "2015-01-14",
+          "price": 175.637640561075,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "top",
+          "date": "2017-12-16",
+          "price": 19640.5138834015,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "bottom",
+          "date": "2018-12-06",
+          "price": 3415.22,
+          "basis": "intraday",
+          "status": "provisional",
+          "source": "detected"
+        }
+      ]
+    },
+    {
+      "asOf": "2018-12-07",
+      "kind": "reconstructed",
+      "anchor": "latest",
+      "params": {
+        "nFair": 5.294541878483352,
+        "AFair": 1.4513590693799322e-15,
+        "topP": 0.39266878515004244,
+        "topC": 28.952190688704718,
+        "botP": 0.4173309619891912,
+        "botC": 35.216585475859276
+      },
+      "extremes": [
+        {
+          "kind": "top",
+          "date": "2011-06-08",
+          "price": 29.0299213267095,
+          "basis": "close",
+          "status": "excluded",
+          "source": "override"
+        },
+        {
+          "kind": "bottom",
+          "date": "2011-11-18",
+          "price": 2.10506600321449,
+          "basis": "close",
+          "status": "excluded",
+          "source": "override"
+        },
+        {
+          "kind": "top",
+          "date": "2013-12-04",
+          "price": 1134.93223088837,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "bottom",
+          "date": "2015-01-14",
+          "price": 175.637640561075,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "top",
+          "date": "2017-12-16",
+          "price": 19640.5138834015,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "bottom",
+          "date": "2018-12-07",
+          "price": 3210,
+          "basis": "intraday",
+          "status": "provisional",
+          "source": "detected"
+        }
+      ]
+    },
+    {
+      "asOf": "2018-12-14",
+      "kind": "reconstructed",
+      "anchor": "latest",
+      "params": {
+        "nFair": 5.259859674987396,
+        "AFair": 1.8954448011209597e-15,
+        "topP": 0.3660709198751479,
+        "topC": 23.610693355492828,
+        "botP": 0.38759539141625055,
+        "botC": 28.01216431870752
+      },
+      "extremes": [
+        {
+          "kind": "top",
+          "date": "2011-06-08",
+          "price": 29.0299213267095,
+          "basis": "close",
+          "status": "excluded",
+          "source": "override"
+        },
+        {
+          "kind": "bottom",
+          "date": "2011-11-18",
+          "price": 2.10506600321449,
+          "basis": "close",
+          "status": "excluded",
+          "source": "override"
+        },
+        {
+          "kind": "top",
+          "date": "2013-12-04",
+          "price": 1134.93223088837,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "bottom",
+          "date": "2015-01-14",
+          "price": 175.637640561075,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "top",
+          "date": "2017-12-16",
+          "price": 19640.5138834015,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "bottom",
+          "date": "2018-12-14",
+          "price": 3135.55,
+          "basis": "intraday",
+          "status": "provisional",
+          "source": "detected"
+        }
+      ]
+    },
+    {
+      "asOf": "2018-12-15",
+      "kind": "reconstructed",
+      "anchor": "latest",
+      "params": {
+        "nFair": 5.254041105436583,
+        "AFair": 1.982264286311759e-15,
+        "topP": 0.3616258601411924,
+        "topC": 22.81939727842245,
+        "botP": 0.3826415295201129,
+        "botC": 26.96415468731672
+      },
+      "extremes": [
+        {
+          "kind": "top",
+          "date": "2011-06-08",
+          "price": 29.0299213267095,
+          "basis": "close",
+          "status": "excluded",
+          "source": "override"
+        },
+        {
+          "kind": "bottom",
+          "date": "2011-11-18",
+          "price": 2.10506600321449,
+          "basis": "close",
+          "status": "excluded",
+          "source": "override"
+        },
+        {
+          "kind": "top",
+          "date": "2013-12-04",
+          "price": 1134.93223088837,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "bottom",
+          "date": "2015-01-14",
+          "price": 175.637640561075,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "top",
+          "date": "2017-12-16",
+          "price": 19640.5138834015,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "bottom",
+          "date": "2018-12-15",
+          "price": 3122.28,
+          "basis": "intraday",
+          "status": "provisional",
+          "source": "detected"
+        }
+      ]
+    }
+  ]
+}

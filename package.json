@@ -17,7 +17,8 @@
     "gen:types": "node pipeline/gen-types.ts",
     "data:update": "node pipeline/cli.ts update",
     "validate:data": "node pipeline/cli.ts validate",
-    "build:modules": "node pipeline/cli.ts build"
+    "build:modules": "node pipeline/cli.ts build",
+    "reconstruct:vintages": "node pipeline/cli.ts reconstruct"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",

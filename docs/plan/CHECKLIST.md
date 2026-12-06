@@ -63,9 +63,10 @@ Built from [DESIGN.md](DESIGN.md). Tick an item only once its **Done when** has 
 - [x] **3.2 Live vintages**: append only when params or extremes change.
   Done when: two runs on the same data append nothing the second time; a changed provisional low appends one entry.
   *Verified 2026-12-06: tests in `run-modules.test.ts` (second run writes nothing; a lower 2026-12-05 low appends exactly one entry with a new botC, and a repeat appends nothing). `npm run build:modules` twice on the real data: first writes, second prints "unchanged".*
-- [ ] **3.3 Reconstruction** (`npm run reconstruct:vintages`): build as-of every date from 2015 on, marked `kind:'reconstructed'`.
+- [x] **3.3 Reconstruction** (`npm run reconstruct:vintages`): build as-of every date from 2015 on, marked `kind:'reconstructed'`.
   Done when: the files are committed, and a test refits 50 random vintages using `load(asOf)` and gets identical stored params (no look-ahead).
-  *Open before starting (phase 2 QA): `fit` needs 2 tops and 2 bottoms, and on the real data the second bottom is only confirmed as of 2018-06-09 (probes at 2015-06-01 and 2017-01-01 throw). Decide what dates before that produce (no vintage, or a marked "not enough cycles" entry).*
+  *Decided 2026-12-06 (builder, pending operator acceptance): dates before the fit has 2 tops and 2 bottoms produce no vintage; the run starts at 2015-01-01 and the first vintage is 2018-06-09.*
+  *Verified 2026-12-06: `npm run reconstruct:vintages` wrote 86 vintages (2018-06-09 to 2026-12-05) in 8.6 s, committed under `data/modules/power-law/vintages/`; a following `npm run build:modules` prints "unchanged". `pipeline/steps/reconstruct.test.ts` refits 50 shuffled vintages, plus 30 random days against `vintageOn`, from data physically cut at each asOf, and gets identical params and extremes. Mutation check: with both as-of cuts removed, the reconstruction changes and all 4 tests fail.*
 - [ ] **3.4 Validation report** (`validation.json`): walk-forward and leave-one-cycle-out bottom and top errors per anchor, plus halving-offset date errors.
   Done when: its numbers match RESEARCH §4 (latest WF mean |log error| 0.327 ±0.001, using the same extremes), and regenerating it gives an identical file.
 - [ ] **3.5 Bootstrap** (`bootstrap.json`): cycle bootstrap with a seeded RNG, p5/p50/p95 bands at sampled t, and the share of invalid draws.

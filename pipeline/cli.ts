@@ -1,12 +1,13 @@
 import { fileURLToPath } from 'node:url';
 import type { BtcHalvings, BtcUsdDaily } from '../src/lib/data/types.ts';
-import { parseUtcDate, utcToday } from '../src/lib/time.ts';
+import { parseUtcDate, utcToday, type UtcDate } from '../src/lib/time.ts';
 import { modules } from '../src/modules/registry.ts';
 import { readJson } from './json-file.ts';
 import { fetchBitstamp } from './sources/bitstamp.ts';
 import { fetchCoinMetrics } from './sources/coinmetrics.ts';
 import { makeHttp } from './sources/http.ts';
-import { runModules } from './steps/run-modules.ts';
+import { reconstruct } from './steps/reconstruct.ts';
+import { runModules, type LoadedData } from './steps/run-modules.ts';
 import { updateHalvings } from './steps/update-halvings.ts';
 import { updatePrices } from './steps/update-prices.ts';
 import { checkHalvings, checkPrices } from './steps/validate.ts';
@@ -27,14 +28,26 @@ function validate(): boolean {
   return results.every((r) => r.errors.length === 0);
 }
 
-/** Runs every module's build hook live, as of the last priced day. */
-function build(): boolean {
+function loadData(): { data: LoadedData; lastDay: UtcDate } {
   const prices = (readJson(PRICES) as BtcUsdDaily).rows;
   const halvings = (readJson(HALVINGS) as BtcHalvings).past.map((h) => parseUtcDate(h.date));
-  const asOf = parseUtcDate(prices.at(-1)![0]);
-  for (const run of runModules({ root: DATA, asOf, mode: 'live', data: { prices, halvings }, modules })) {
+  return { data: { prices, halvings }, lastDay: parseUtcDate(prices.at(-1)![0]) };
+}
+
+/** Runs every module's build hook live, as of the last priced day. */
+function build(): boolean {
+  const { data, lastDay: asOf } = loadData();
+  for (const run of runModules({ root: DATA, asOf, mode: 'live', data, modules })) {
     console.log(`${run.id}: ${run.written.length ? run.written.join(', ') : 'unchanged'} (as of ${asOf})`);
   }
+  return true;
+}
+
+/** Rebuilds module history day by day from 2015-01-01. Delete a module's history files first to redo it. */
+function reconstructAll(): boolean {
+  const { data, lastDay } = loadData();
+  const from = parseUtcDate('2015-01-01');
+  console.log(`reconstruct: ${reconstruct({ root: DATA, from, to: lastDay, data, modules })} days wrote files (${from} to ${lastDay})`);
   return true;
 }
 
@@ -56,7 +69,7 @@ async function update(): Promise<boolean> {
   return validate() && build();
 }
 
-const commands: Record<string, () => boolean | Promise<boolean>> = { validate, update, build };
+const commands: Record<string, () => boolean | Promise<boolean>> = { validate, update, build, reconstruct: reconstructAll };
 const command = commands[process.argv[2] ?? ''];
 if (!command) {
   console.error(`usage: node pipeline/cli.ts <${Object.keys(commands).join('|')}>`);

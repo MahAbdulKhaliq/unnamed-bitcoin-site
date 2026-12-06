@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 1,
+  "dataset": "power-law-vintages",
+  "year": 2023,
+  "vintages": [
+    {
+      "asOf": "2023-03-27",
+      "kind": "reconstructed",
+      "anchor": "latest",
+      "params": {
+        "nFair": 4.8746266454208795,
+        "AFair": 3.7362573271466773e-14,
+        "topP": 0.49646397750762267,
+        "topC": 55.20542820195453,
+        "botP": 0.4702849017368956,
+        "botC": 54.70854607619453
+      },
+      "extremes": [
+        {
+          "kind": "top",
+          "date": "2011-06-08",
+          "price": 29.0299213267095,
+          "basis": "close",
+          "status": "excluded",
+          "source": "override"
+        },
+        {
+          "kind": "bottom",
+          "date": "2011-11-18",
+          "price": 2.10506600321449,
+          "basis": "close",
+          "status": "excluded",
+          "source": "override"
+        },
+        {
+          "kind": "top",
+          "date": "2013-12-04",
+          "price": 1134.93223088837,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "bottom",
+          "date": "2015-01-14",
+          "price": 175.637640561075,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "top",
+          "date": "2017-12-16",
+          "price": 19640.5138834015,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "bottom",
+          "date": "2018-12-15",
+          "price": 3185.07404383402,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "bottom",
+          "date": "2020-03-12",
+          "price": 4959.31341437756,
+          "basis": "close",
+          "status": "excluded",
+          "source": "override"
+        },
+        {
+          "kind": "top",
+          "date": "2021-04-13",
+          "price": 63445.638314436,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "override"
+        },
+        {
+          "kind": "top",
+          "date": "2021-11-08",
+          "price": 67541.7555081824,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "bottom",
+          "date": "2022-11-09",
+          "price": 15758.2912819988,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        }
+      ]
+    }
+  ]
+}

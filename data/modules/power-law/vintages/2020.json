@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 1,
+  "dataset": "power-law-vintages",
+  "year": 2020,
+  "vintages": [
+    {
+      "asOf": "2020-03-12",
+      "kind": "reconstructed",
+      "anchor": "latest",
+      "params": {
+        "nFair": 5.2739255891339365,
+        "AFair": 1.7009492658795615e-15,
+        "topP": 0.376836801355122,
+        "topC": 25.642631733130976,
+        "botP": 0.39969787647103133,
+        "botC": 30.747022229382978
+      },
+      "extremes": [
+        {
+          "kind": "top",
+          "date": "2011-06-08",
+          "price": 29.0299213267095,
+          "basis": "close",
+          "status": "excluded",
+          "source": "override"
+        },
+        {
+          "kind": "bottom",
+          "date": "2011-11-18",
+          "price": 2.10506600321449,
+          "basis": "close",
+          "status": "excluded",
+          "source": "override"
+        },
+        {
+          "kind": "top",
+          "date": "2013-12-04",
+          "price": 1134.93223088837,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "bottom",
+          "date": "2015-01-14",
+          "price": 175.637640561075,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "top",
+          "date": "2017-12-16",
+          "price": 19640.5138834015,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "bottom",
+          "date": "2018-12-15",
+          "price": 3185.07404383402,
+          "basis": "close",
+          "status": "confirmed",
+          "source": "detected"
+        },
+        {
+          "kind": "bottom",
+          "date": "2020-03-12",
+          "price": 4959.31341437756,
+          "basis": "close",
+          "status": "excluded",
+          "source": "override"
+        }
+      ]
+    }
+  ]
+}

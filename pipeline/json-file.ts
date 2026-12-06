@@ -44,6 +44,20 @@ export function writeData(path: string, value: unknown): boolean {
   mkdirSync(dirname(path), { recursive: true });
   const tmp = `${path}.tmp`;
   writeFileSync(tmp, text);
-  renameSync(tmp, path);
+  renameRetrying(tmp, path);
   return true;
+}
+
+/** On Windows a file rewritten moments ago can still be held by a scanner or sync client, so the rename is retried briefly. */
+function renameRetrying(from: string, to: string): void {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      renameSync(from, to);
+      return;
+    } catch (err) {
+      const code = (err as NodeJS.ErrnoException).code;
+      if (attempt >= 20 || !(code === 'EPERM' || code === 'EACCES' || code === 'EBUSY')) throw err;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 25 * attempt);
+    }
+  }
 }
