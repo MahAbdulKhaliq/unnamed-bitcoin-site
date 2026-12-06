@@ -18,7 +18,8 @@
     "data:update": "node pipeline/cli.ts update",
     "validate:data": "node pipeline/cli.ts validate",
     "build:modules": "node pipeline/cli.ts build",
-    "reconstruct:vintages": "node pipeline/cli.ts reconstruct"
+    "reconstruct:vintages": "node pipeline/cli.ts reconstruct",
+    "data:private": "node --env-file-if-exists=.env pipeline/cli.ts chartinspect"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",

@@ -36,6 +36,13 @@ module.exports = {
       from: { path: '^src/modules/[^/]+/', pathNot: '^src/modules/[^/]+/(Page\.astro$|ui/|tests/)' },
       to: { dependencyTypes: ['core'] },
     },
+    {
+      name: 'no-private-data',
+      comment: 'data/private/ holds licensed data for local use only (ChartInspect): nothing that builds or updates the site may read it.',
+      severity: 'error',
+      from: {},
+      to: { path: '^data/private/' },
+    },
     { name: 'no-circular', severity: 'error', from: {}, to: { circular: true } },
   ],
   options: {

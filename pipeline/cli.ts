@@ -1,11 +1,12 @@
 import { readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { BtcHalvings, BtcUsdDaily, PowerLawVintages } from '../src/lib/data/types.ts';
-import { parseUtcDate, utcToday, type UtcDate } from '../src/lib/time.ts';
+import { addDays, parseUtcDate, utcToday, type UtcDate } from '../src/lib/time.ts';
 import { modules } from '../src/modules/registry.ts';
 import { httpWithForcedFailures, parseForceFail, withForcedFailures } from './force-fail.ts';
-import { readJson } from './json-file.ts';
+import { readJson, writeData } from './json-file.ts';
 import { fetchBitstamp } from './sources/bitstamp.ts';
+import { fetchChartInspect, privatePath } from './sources/chartinspect.ts';
 import { fetchCoinMetrics } from './sources/coinmetrics.ts';
 import { makeHttp } from './sources/http.ts';
 import { reconstruct } from './steps/reconstruct.ts';
@@ -97,7 +98,16 @@ async function update(): Promise<boolean> {
   return validate() && build();
 }
 
-const commands: Record<string, () => boolean | Promise<boolean>> = { validate, update, build, reconstruct: reconstructAll };
+/** Local only: one ChartInspect metric into the gitignored data/private/. Usage: chartinspect <metric> [from] [to]. */
+async function chartInspect(): Promise<boolean> {
+  const [metric = '', from = '2010-07-18', to = addDays(utcToday(new Date()), -1)] = process.argv.slice(3);
+  const file = await fetchChartInspect({ key: process.env.CHARTINSPECT_API_KEY, metric, from: parseUtcDate(from), to: parseUtcDate(to) });
+  const path = privatePath(DATA, metric);
+  console.log(`chartinspect: ${file.rows.length} rows of ${metric}, ${writeData(path, file) ? 'written to' : 'unchanged in'} ${path}`);
+  return true;
+}
+
+const commands: Record<string, () => boolean | Promise<boolean>> = { validate, update, build, reconstruct: reconstructAll, chartinspect: chartInspect };
 const command = commands[process.argv[2] ?? ''];
 if (!command) {
   console.error(`usage: node pipeline/cli.ts <${Object.keys(commands).join('|')}>`);
