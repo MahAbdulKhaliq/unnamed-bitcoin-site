@@ -1,0 +1,70 @@
+---
+// /power-law/validation/: the out-of-sample report, rendered from data/modules/power-law/validation.json.
+import Base from '../../layouts/Base.astro';
+import { formatPrice } from '../../lib/chart/format.ts';
+import validationJson from '../../../data/modules/power-law/validation.json';
+import type { ValidationReport } from './model/validation.ts';
+import { factorFromLog, pctFromLog, signedDays } from './ui/reportFormat.ts';
+
+const report = validationJson as unknown as ValidationReport & { modelAsOf: string };
+const anchorIds = Object.keys(report.anchors) as (keyof ValidationReport['anchors'])[];
+const anchorName: Record<string, string> = { latest: 'Through the latest low', ls: 'Least squares', 'blend-0.5': 'Halfway between' };
+const schemes = [
+  { key: 'walkForward', title: 'Walk-forward', text: 'Each held-out extreme is scored against a fit that uses only extremes dated before it.' },
+  { key: 'leaveOneCycleOut', title: 'Leave one cycle out', text: 'Each cycle\'s tops and bottom are dropped from the fit and scored against it.' },
+] as const;
+const skippedText = (key: (typeof schemes)[number]['key']) =>
+  [...new Set([report.bottom, report.top, report.dates].flatMap((r) => r[key].skipped.map((k) => `cycle ${k.cycle} (${k.reason})`)))].join('; ');
+---
+<Base title="Power-law validation">
+  <style is:global>
+    h1 { font-size:22px; font-weight:600; margin:0 0 4px; }
+    h2 { font-size:17px; margin:28px 0 4px; }
+    h3 { font-size:14px; margin:18px 0 4px; }
+    .lede, .note { color:var(--text2); font-size:14px; line-height:1.5; max-width:72ch; }
+    .table-wrap { overflow-x:auto; }
+    table { border-collapse:collapse; font-size:13px; margin:6px 0; }
+    th, td { padding:3px 14px 3px 0; text-align:left; white-space:nowrap; }
+    th { color:var(--muted); font-weight:600; border-bottom:1px solid var(--grid); }
+    td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
+    tfoot td { border-top:1px solid var(--grid); font-weight:600; }
+  </style>
+  <p><a href="/power-law/">← Power-law bands</a></p>
+  <h1>How well the lines hold out of sample</h1>
+  <p class="lede">For the model as of {report.modelAsOf}. An error is how far the held-out extreme sat from the line fitted without it: +12% means 12% above the line. "Typical miss" is the geometric mean of the absolute errors as a factor (×1.39 means 39% off either way). Few cycles exist, so these are a handful of folds, not a statistical test.</p>
+
+  {schemes.map((s) => (
+    <section data-scheme={s.key}>
+      <h2>{s.title}</h2>
+      <p class="note">{s.text}</p>
+
+      <h3>Bottom line, by anchor</h3>
+      <div class="table-wrap"><table data-table="bottom">
+        <thead><tr><th>Cycle</th><th>Bottom</th><th>Status</th><th class="num">Actual</th>{anchorIds.map((a) => <th class="num">{anchorName[a]}</th>)}</tr></thead>
+        <tbody>{report.bottom[s.key].folds.map((f) => (
+          <tr data-cycle={f.cycle}><td>{f.cycle}</td><td>{f.date}</td><td>{f.status}</td><td class="num">{formatPrice(f.actual)}</td>{anchorIds.map((a) => <td class="num" data-anchor={a}>{pctFromLog(f.logError[a])}</td>)}</tr>
+        ))}</tbody>
+        <tfoot><tr><td colspan="4">Typical miss (n = {report.bottom[s.key].summary.latest.n})</td>{anchorIds.map((a) => <td class="num" data-anchor={a}>{factorFromLog(report.bottom[s.key].summary[a].meanAbsLogError)}</td>)}</tr></tfoot>
+      </table></div>
+
+      <h3>Top line</h3>
+      <div class="table-wrap"><table data-table="top">
+        <thead><tr><th>Cycle</th><th>Top</th><th>Status</th><th class="num">Actual</th><th class="num">Line</th><th class="num">Error</th></tr></thead>
+        <tbody>{report.top[s.key].folds.map((f) => (
+          <tr data-cycle={f.cycle} data-date={f.date}><td>{f.cycle}</td><td>{f.date}</td><td>{f.status}</td><td class="num">{formatPrice(f.actual)}</td><td class="num">{formatPrice(f.line)}</td><td class="num">{pctFromLog(f.logError)}</td></tr>
+        ))}</tbody>
+        <tfoot><tr><td colspan="5">Typical miss (n = {report.top[s.key].summary.n})</td><td class="num">{factorFromLog(report.top[s.key].summary.meanAbsLogError)}</td></tr></tfoot>
+      </table></div>
+
+      <h3>Extreme dates from halving offsets</h3>
+      <div class="table-wrap"><table data-table="dates">
+        <thead><tr><th>Cycle</th><th>Kind</th><th>Actual</th><th>Predicted</th><th>Range</th><th class="num">Error (days)</th><th>In range</th></tr></thead>
+        <tbody>{report.dates[s.key].folds.map((f) => (
+          <tr data-cycle={f.cycle} data-kind={f.kind}><td>{f.cycle}</td><td>{f.kind}</td><td>{f.actual}</td><td>{f.predicted}</td><td>{f.earliest} – {f.latest}</td><td class="num">{signedDays(f.errorDays)}</td><td>{f.inRange ? 'yes' : 'no'}</td></tr>
+        ))}</tbody>
+      </table></div>
+
+      {skippedText(s.key) && <p class="note" data-skipped>Not scored: {skippedText(s.key)}.</p>}
+    </section>
+  ))}
+</Base>

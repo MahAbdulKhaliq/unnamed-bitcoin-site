@@ -6,6 +6,7 @@ import type { BtcHalvings, BtcUsdDaily } from '../../lib/data/types.ts';
 import { parseUtcDate, tOf } from '../../lib/time.ts';
 import halvingsJson from '../../../data/chain/halvings.json';
 import bootstrapJson from '../../../data/modules/power-law/bootstrap.json';
+import validationJson from '../../../data/modules/power-law/validation.json';
 import pricesJson from '../../../data/prices/btc-usd.json';
 import extremesConfig from './config/extremes.json';
 import prototype from './config/prototype.json';
@@ -14,6 +15,8 @@ import { detectExtremes, type ExtremesConfig } from './model/extremes.ts';
 import { fit } from './model/fit.ts';
 import { measureOffsets } from './model/project.ts';
 import type { Params } from './model/types.ts';
+import type { ValidationReport } from './model/validation.ts';
+import { factorFromLog } from './ui/reportFormat.ts';
 import type { PowerLawChartData } from './ui/PowerLawChart.ts';
 import type { ViewState } from './ui/urlState.ts';
 
@@ -55,6 +58,8 @@ const inputs: [keyof Params, string][] = [
   ['botC', 'Bottom gap coefficient'],
 ];
 const { draws } = bootstrap;
+const validation = validationJson as unknown as ValidationReport & { modelAsOf: string };
+const walk = { bottom: validation.bottom.walkForward.summary.latest, top: validation.top.walkForward.summary };
 const legend = [
   { group: 'Price', items: [
     { kind: 'line', color: COLORS.top, text: 'Close above the top line' },
@@ -122,6 +127,7 @@ const legend = [
   <div class="wrap"><div id="chart"></div><div class="tt" id="tt" role="status"></div></div>
   <p class="note" id="uncertainty-note" hidden>Dotted lines: the 5th and 95th percentiles of the top and bottom lines over {draws.total.toLocaleString('en-US')} cycle-bootstrap refits of the latest fit. {draws.invalid} draws ({((draws.invalidShare ?? 0) * 100).toFixed(1)}%) were left out because they had too few distinct cycles to fit. The range describes the latest fit, not edited settings.</p>
   <p class="note">{low && <>The {low.date} low ({money(low.price)}, intraday) is provisional: the bottom window stays open until 1,050 days after the halving, and the fit moves if a lower low prints. </>}Projected markers sit at each forecast halving plus the average measured offset; the whisker spans the earliest to the latest date seen so far. This is a fitted envelope, not a forecast.</p>
+  <p class="note" id="fit-info">Fit as of <span data-fit-as-of>{validation.modelAsOf}</span>, the last day the fitted extremes changed; data to <span data-data-to>{asOf}</span>. Out of sample (walk-forward, anchored through the latest low), the bottom line missed {walk.bottom.n} held-out bottoms by a typical <span data-walk-bottom>{factorFromLog(walk.bottom.meanAbsLogError)}</span> and the top line missed {walk.top.n} tops by a typical <span data-walk-top>{factorFromLog(walk.top.meanAbsLogError)}</span>. <a href="/power-law/validation/">How well the lines hold out of sample</a>.</p>
   <form class="controls" id="controls" aria-label="Model settings">
     <div class="row">
       <label>Preset
