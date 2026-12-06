@@ -26,13 +26,18 @@ export async function open(page: Page, width = 1280, path = '/power-law/'): Prom
   return { ...raw, params: raw.presets.latest.params, prototype: raw.presets.prototype.params };
 }
 
-/** Client-space pixel of day t on the x axis, and the plot's vertical middle. */
-export const pixelOf = (page: Page, t: number) =>
-  page.evaluate((t) => {
+/**
+ * Client-space pixel of day t on the x axis, and the plot's vertical middle. Scrolls the chart into view first:
+ * a tap outside the viewport hits nothing (on CI's Linux fonts the 375 px legend pushes the chart below the fold).
+ */
+export const pixelOf = async (page: Page, t: number) => {
+  await page.locator('.wrap').scrollIntoViewIfNeeded();
+  return page.evaluate((t) => {
     const { chart } = (window as unknown as { __powerLaw: Handle }).__powerLaw;
     const r = chart.canvas.getBoundingClientRect();
     return { x: r.left + chart.scales.x!.getPixelForValue(t), y: r.top + (chart.chartArea.top + chart.chartArea.bottom) / 2 };
   }, t);
+};
 
 /** The day at client-space pixel x. */
 export const dayAt = (page: Page, x: number) =>
