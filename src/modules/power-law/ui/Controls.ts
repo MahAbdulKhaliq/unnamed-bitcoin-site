@@ -1,8 +1,8 @@
 // The settings form: six params, the anchor, presets, reset and the uncertainty toggle, kept in the URL.
 import { fit } from '../model/fit.ts';
 import { checkInvariants } from '../model/invariants.ts';
-import type { Anchor, Extreme } from '../model/types.ts';
-import { decodeView, encodeView, PARAM_KEYS, sameView, type ViewState } from './urlState.ts';
+import type { Extreme } from '../model/types.ts';
+import { ANCHORS, anchorText, decodeView, encodeView, PARAM_KEYS, sameView, type ViewState } from './urlState.ts';
 
 export interface ControlsOptions {
   form: HTMLFormElement;
@@ -14,9 +14,6 @@ export interface ControlsOptions {
   extremes: Extreme[];
   onChange: (v: ViewState) => void;
 }
-
-const ANCHORS: Record<string, Anchor> = { latest: 'latest', ls: 'ls', 'blend:0.5': { blend: 0.5 } };
-const anchorKey = (a: Anchor) => (typeof a === 'string' ? a : `blend:${a.blend}`);
 
 export function mountControls({ form, warnings, uncertaintyNote, presets, extremes, onChange }: ControlsOptions) {
   const field = <T extends HTMLElement>(name: string) => form.elements.namedItem(name) as T;
@@ -35,7 +32,7 @@ export function mountControls({ form, warnings, uncertaintyNote, presets, extrem
       const input = field<HTMLInputElement>(k);
       if (input !== typing) input.value = String(v.params[k]);
     }
-    anchor.value = anchorKey(v.anchor) in ANCHORS ? anchorKey(v.anchor) : 'latest';
+    anchor.value = anchorText(v.anchor);
     preset.value = presetOf(v);
     uncertainty.checked = v.uncertainty;
     uncertaintyNote.hidden = !v.uncertainty;

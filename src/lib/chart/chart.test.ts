@@ -2,15 +2,17 @@ import { expect, test } from 'vitest';
 import { dateOf } from '../time.ts';
 import { nearestIndex } from './dateTooltip.ts';
 import { formatDate, formatPrice, formatPriceTick } from './format.ts';
-import { MOBILE_BREAKPOINT, yearTicks } from './yearTicks.ts';
+import { MOBILE_BREAKPOINT, TINY_BREAKPOINT, yearTicks } from './yearTicks.ts';
 
 const years = (ts: number[]) => ts.map((t) => Number(dateOf(t).slice(0, 4)));
 
-test('16 year ticks on a wide plot, 7 below 600 px, each on 1 January', () => {
+test('16 year ticks on a wide chart, 7 below 960 px, 5 below 350 px, each on 1 January', () => {
   expect(years(yearTicks(1200))).toEqual([2011, 2012, 2013, 2014, 2015, 2017, 2019, 2021, 2023, 2025, 2028, 2031, 2035, 2040, 2045, 2050]);
-  expect(years(yearTicks(599))).toEqual([2011, 2013, 2016, 2020, 2025, 2035, 2050]);
+  expect(years(yearTicks(MOBILE_BREAKPOINT - 1))).toEqual([2011, 2013, 2016, 2020, 2026, 2035, 2050]);
   expect(yearTicks(MOBILE_BREAKPOINT)).toHaveLength(16);
-  for (const t of [...yearTicks(1200), ...yearTicks(300)]) expect(dateOf(t).slice(5)).toBe('01-01');
+  expect(years(yearTicks(TINY_BREAKPOINT - 1))).toEqual([2011, 2014, 2018, 2025, 2040]);
+  expect(yearTicks(TINY_BREAKPOINT)).toHaveLength(7);
+  for (const t of [...yearTicks(1200), ...yearTicks(400), ...yearTicks(300)]) expect(dateOf(t).slice(5)).toBe('01-01');
 });
 
 test('prices: 2 decimals below $100, 1 below $1,000, whole dollars with commas above', () => {

@@ -89,8 +89,8 @@ function rangeAt(points: PowerLawChartData['bootstrap'], key: 'top' | 'bottom', 
 const SNAP_PX = 5;
 
 const RANGES = [
-  { label: 'Top range (p5–p95)', name: 'Top line', color: COLORS.top, key: 'top' },
-  { label: 'Bottom range (p5–p95)', name: 'Bottom line', color: COLORS.bottom, key: 'bottom' },
+  { label: 'Top range, latest fit (p5–p95)', name: 'Top line', color: COLORS.top, key: 'top' },
+  { label: 'Bottom range, latest fit (p5–p95)', name: 'Bottom line', color: COLORS.bottom, key: 'bottom' },
 ] as const;
 
 export function createPowerLawChart(container: HTMLElement, tip: HTMLElement, data: PowerLawChartData, initial: ChartView) {
@@ -236,7 +236,7 @@ export function createPowerLawChart(container: HTMLElement, tip: HTMLElement, da
           min: X_MIN,
           max: X_MAX,
           afterBuildTicks: (ax) => {
-            ax.ticks = yearTicks(ax.width).map((value) => ({ value }));
+            ax.ticks = yearTicks(ax.chart.width).map((value) => ({ value }));
           },
           ticks: { color: theme.muted, autoSkip: false, maxRotation: 0, callback: (v) => dateOf(Number(v)).slice(0, 4) },
         },

@@ -110,11 +110,25 @@ test('rule 1: past the last close the tooltip shows the cursor day, with no pric
   expect(rows.map((r) => r.label)).not.toContain('BTC price');
 });
 
-test('rule 2: x tick labels are years, each on 1 January (16 wide, 7 narrow)', async ({ page }) => {
-  for (const [width, count] of [[1280, 16], [375, 7]] as const) {
+test('rule 2: x tick labels are years, each on 1 January, with clear space between (16 wide, 7 narrow, 5 tiny)', async ({ page }) => {
+  for (const [width, count] of [[1280, 16], [992, 16], [991, 7], [375, 7], [360, 5], [320, 5]] as const) {
     await open(page, width);
-    const ts = await page.evaluate(() => (window as unknown as { __powerLaw: Handle }).__powerLaw.chart.scales.x!.ticks.map((k) => ({ value: k.value, label: String(k.label) })));
+    const ts = await page.evaluate(() => {
+      const ax = (window as unknown as { __powerLaw: Handle }).__powerLaw.chart.scales.x!;
+      const items = ax.getLabelItems();
+      const ctx = ax.ctx;
+      ctx.save();
+      const out = ax.ticks.map((k, i) => {
+        ctx.font = items[i]!.font.string;
+        return { value: k.value, label: String(k.label), px: ax.getPixelForValue(k.value), w: ctx.measureText(String(k.label)).width };
+      });
+      ctx.restore();
+      return out;
+    });
     expect(ts).toHaveLength(count);
+    for (const [a, b] of ts.slice(1).map((k, i) => [ts[i]!, k] as const)) {
+      expect(b.px - b.w / 2 - (a.px + a.w / 2), `space between ${a.label} and ${b.label} at ${width} px`).toBeGreaterThanOrEqual(3);
+    }
     for (const k of ts) {
       expect(k.label).toMatch(/^\d{4}$/);
       const [want, got] = [await pixelOf(page, tAt(`${k.label}-01-01`)), await pixelOf(page, k.value)];

@@ -13,12 +13,13 @@ export interface ViewState {
 
 export const PARAM_KEYS = ['nFair', 'AFair', 'topP', 'topC', 'botP', 'botC'] as const satisfies readonly (keyof Params)[];
 
-const anchorText = (a: Anchor) => (typeof a === 'string' ? a : `blend:${a.blend}`);
+export const anchorText = (a: Anchor) => (typeof a === 'string' ? a : `blend:${a.blend}`);
+
+/** The anchors the form offers, by their URL text. A link can only name one of these, so the form can always show it. */
+export const ANCHORS: Readonly<Record<string, Anchor>> = { latest: 'latest', ls: 'ls', 'blend:0.5': { blend: 0.5 } };
 
 function parseAnchor(s: string | null): Anchor | null {
-  if (s === 'latest' || s === 'ls') return s;
-  const blend = s?.startsWith('blend:') ? Number(s.slice(6)) : NaN;
-  return blend >= 0 && blend <= 1 ? { blend } : null;
+  return s !== null && Object.hasOwn(ANCHORS, s) ? ANCHORS[s]! : null;
 }
 
 const sameAnchor = (a: Anchor, b: Anchor) => anchorText(a) === anchorText(b);

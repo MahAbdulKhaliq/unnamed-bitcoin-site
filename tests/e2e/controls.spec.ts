@@ -117,7 +117,7 @@ test('uncertainty draws dotted p5 and p95 lines with no fill, adds ranges to the
   const [a, b] = [report.bootstrap[j - 1]!, report.bootstrap[j]!];
   const w = Math.log(tip.t / a.t) / Math.log(b.t / a.t);
   const at = (q: 0 | 2) => Math.exp(Math.log(a.top[q]!) * (1 - w) + Math.log(b.top[q]!) * w);
-  expect(tip.rows.find((r) => r.label === 'Top range (p5–p95)')?.raw).toBe(`${formatPrice(at(0))}–${formatPrice(at(2))}`);
+  expect(tip.rows.find((r) => r.label === 'Top range, latest fit (p5–p95)')?.raw).toBe(`${formatPrice(at(0))}–${formatPrice(at(2))}`);
   await expect(page.locator('#uncertainty-note')).toBeVisible();
   await expect(page.locator('#uncertainty-note')).toContainText('291 draws (1.5%) were left out');
   await form(page).getByLabel('Show uncertainty (p5–p95)').uncheck();

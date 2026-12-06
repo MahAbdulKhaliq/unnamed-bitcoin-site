@@ -11,7 +11,7 @@ test('the default view has an empty query', () => {
 });
 
 test('a changed view round-trips exactly, to the last bit of every param', () => {
-  const v: ViewState = { params: { ...params, topC: 0.1 + 0.2, AFair: 1.2345678901234567e-13 }, anchor: { blend: 0.25 }, projection: 'prototype', uncertainty: true };
+  const v: ViewState = { params: { ...params, topC: 0.1 + 0.2, AFair: 1.2345678901234567e-13 }, anchor: { blend: 0.5 }, projection: 'prototype', uncertainty: true };
   const q = encodeView(v, latest);
   expect(q).toContain('topC=0.30000000000000004');
   const back = decodeView(q, latest);
@@ -19,8 +19,9 @@ test('a changed view round-trips exactly, to the last bit of every param', () =>
   expect(sameView(back, v)).toBe(true);
 });
 
-test('each anchor kind round-trips', () => {
-  for (const anchor of ['latest', 'ls', { blend: 0 }, { blend: 1 }, { blend: 0.5 }] as const) {
+test('each offered anchor round-trips, and no other anchor is read from a link', () => {
+  expect(decodeView('anchor=blend:0.25', latest).anchor).toBe('latest');
+  for (const anchor of ['latest', 'ls', { blend: 0.5 }] as const) {
     expect(decodeView(encodeView({ ...latest, anchor }, latest), latest).anchor).toEqual(anchor);
   }
 });

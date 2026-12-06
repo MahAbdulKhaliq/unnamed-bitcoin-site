@@ -162,7 +162,7 @@ projectCycles(p, halvings: FutureHalving[], offsets): Projection[] // range = ha
 - **Markers:** confirmed tops and bottoms are filled; the provisional low is hollow and labelled "provisional". A breach marker shows the first close above the top line in each cycle. Projected markers are hollow, with a date-range whisker.
 - **Lines:** dashed outside the fitted range, out to 2050. There are no shaded date boxes.
 - **Tooltip:** the shared `dateTooltip` plugin from the spike. It matches every series by date, shows each series once, and snaps to the nearest price date inside the price range.
-- **Year ticks:** about 16 on desktop, 7 below 600 px plot width. Price formatting uses 2 decimals below $100 and 1 below $1,000.
+- **Year ticks:** 16 on a chart 960 px or wider, 7 below that, 5 below 350 px (QA fix 2026-12-06: at the old 600 px plot switch, labels touched; tiers now go by chart width, since the plot width depends on the labels). Price formatting uses 2 decimals below $100 and 1 below $1,000.
 - **Controls:**
   - Six number inputs plus the anchor select. Changing the anchor recomputes `botC` from the fitted extremes.
   - Presets: "Latest fit" (the default) and "Prototype (5 Dec 2026)".

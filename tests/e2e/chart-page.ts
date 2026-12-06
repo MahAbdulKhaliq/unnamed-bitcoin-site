@@ -6,7 +6,13 @@ import type { Extreme, Params } from '../../src/modules/power-law/model/types.ts
 export interface PageData { params: Params; prototype: Params; prices: [number, number][]; extremes: Extreme[] }
 export const tAt = (d: string) => tOf(parseUtcDate(d));
 
-type Scale = { getPixelForValue(v: number): number; getValueForPixel(p: number): number; ticks: { value: number; label: unknown }[] };
+type Scale = {
+  getPixelForValue(v: number): number;
+  getValueForPixel(p: number): number;
+  ticks: { value: number; label: unknown }[];
+  ctx: CanvasRenderingContext2D;
+  getLabelItems(): { font: { string: string } }[];
+};
 export type Handle = {
   chart: {
     canvas: HTMLCanvasElement;
