@@ -147,6 +147,6 @@ projectCycles(p, halvings, offsets): Projection[]                  // date range
 
 ## Accepted deviations
 
-- 2026-12-05, phase 1: Coin Metrics fetched in full every run; halving estimate anchored to the last block before 00:00 UTC. Refinements by the builder within the approved design; listed for the operator to see (not yet explicitly accepted).
-- 2026-12-05, phase 1: the cross-check window is the last 30 days. The first backfill counted every day as new and flagged 153 historical days (96 in 2011); the design intent was to judge newly published days only. Not yet explicitly accepted.
+- 2026-12-05, phase 1: Coin Metrics fetched in full every run; halving estimate anchored to the last block before 00:00 UTC. Refinements by the builder within the approved design; **accepted by the operator 2026-12-06**.
+- 2026-12-05, phase 1: the cross-check window is the last 30 days. The first backfill counted every day as new and flagged 153 historical days (96 in 2011); the design intent was to judge newly published days only. **Accepted by the operator 2026-12-06**.
 - 2026-12-05, phase 1: Coin Metrics revisions of more than 3% to stored closes are flagged and stop the update until allow-listed. Found by phase 1 QA; **accepted by the operator 2026-12-05**.
