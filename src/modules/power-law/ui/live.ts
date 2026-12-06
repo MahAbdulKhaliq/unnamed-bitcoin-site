@@ -53,10 +53,11 @@ export async function checkLive(lastDate: string, fetchFn: typeof fetch = fetch,
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return (await res.json()) as Rows;
   };
-  const [closes, rate] = await Promise.allSettled([get(closesUrl(lastDate)), get(RATE_URL)]);
+  // Parsing inside each request, so an answer of the wrong shape counts as that request failing.
+  const [closes, rate] = await Promise.allSettled([get(closesUrl(lastDate)).then((b) => parseCloses(b, lastDate)), get(RATE_URL).then(parseRate)]);
   return {
-    closes: closes.status === 'fulfilled' ? parseCloses(closes.value, lastDate) : [],
-    rate: rate.status === 'fulfilled' ? parseRate(rate.value) : null,
+    closes: closes.status === 'fulfilled' ? closes.value : [],
+    rate: rate.status === 'fulfilled' ? rate.value : null,
     checkedAt: now(),
     ok: closes.status === 'fulfilled' && rate.status === 'fulfilled',
     closesOk: closes.status === 'fulfilled',

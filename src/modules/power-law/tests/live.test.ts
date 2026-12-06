@@ -48,6 +48,15 @@ describe('checkLive', () => {
     }) as unknown as typeof fetch;
     expect((await checkLive('2026-12-05', offline, () => at)).ok).toBe(false);
   });
+
+  test('an answer of the wrong shape counts as that request failing', async () => {
+    for (const body of [null, { data: 5 }]) {
+      const fetchFn = (async (url: string) => (url === RATE_URL ? json(body) : json({ data: [{ time: '2026-12-06T00:00:00Z', PriceUSD: '46100' }] }))) as unknown as typeof fetch;
+      expect(await checkLive('2026-12-05', fetchFn, () => at)).toEqual({ closes: [['2026-12-06', 46100]], rate: null, checkedAt: at, ok: false, closesOk: true });
+      const badCloses = (async (url: string) => (url === RATE_URL ? json({ data: [] }) : json(body))) as unknown as typeof fetch;
+      expect(await checkLive('2026-12-05', badCloses, () => at)).toMatchObject({ closes: [], ok: false, closesOk: false });
+    }
+  });
 });
 
 describe('status line', () => {
