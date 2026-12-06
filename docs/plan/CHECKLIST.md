@@ -22,7 +22,7 @@ Built from [DESIGN.md](DESIGN.md). Tick an item only once its **Done when** has 
 - [x] **1.1 Shared time helpers** (`src/lib/time.ts`): GENESIS (2009-01-03 UTC), `tOf`, `dateOf`, `addDays`, `utcToday`.
   Done when: unit tests pass, including `tOf('2026-12-05') === 6545`.
 - [x] **1.2 Schemas** (`data/schema/*.schema.json`) and types generated into `src/lib/data/types.ts`.
-  Done when: the schemas compile in Ajv, and `npm run gen:types` output is committed and stable (re-running it gives no diff). *Vintages, validation and bootstrap schemas were planned for phase 3; deferred to phase 4, pending operator acceptance (ARCHITECTURE, "Accepted deviations").*
+  Done when: the schemas compile in Ajv, and `npm run gen:types` output is committed and stable (re-running it gives no diff). *Vintages, validation and bootstrap schemas were deferred to phase 4 (item 4.7), accepted by the operator 2026-12-06.*
 - [x] **1.3 Sources** (`pipeline/sources/{coinmetrics,bitstamp,mempool}.ts`), each mapping to a common `Row`, with retries and drop-today.
   Done when: unit tests with recorded fixtures pass, including that today's unfinished candle is dropped.
 - [x] **1.4 `update-prices`**: Coin Metrics as primary (full history each run), Bitstamp close fallback (`src` marked), Bitstamp `low` column (full backfill, then the last 30 days), a >3% cross-check, stable stringify, and `fetchedAt`/`dataHash` updated only on change.
@@ -89,6 +89,8 @@ Built from [DESIGN.md](DESIGN.md). Tick an item only once its **Done when** has 
   Done when: the pages render their numbers from the data files (a Playwright check compares them with the JSON).
 - [ ] **4.6 Mobile, dark mode and accessibility.**
   Done when: at 375 px there is no horizontal overflow and a tap shows a valid tooltip; dark mode passes the tooltip rule; Lighthouse accessibility is ≥ 95.
+- [ ] **4.7 Module-output schemas** (`data/schema/{vintages,validation,bootstrap}.schema.json`), with generated types and `validate:data` checking the files in `data/modules/power-law/` (deferred from phase 3).
+  Done when: `npm run validate:data` checks all three kinds of file and passes; contract tests make it fail for a vintage out of `asOf` order, a validation file missing a summary, and a bootstrap band with p5 > p50; `npm run gen:types` gives no diff on a re-run.
 
 ## Phase 5: Daily automation live
 

@@ -37,7 +37,7 @@
 ### Repository layout
 ```
 data/                                    ← committed data layer (the only state the pipeline owns)
-  schema/{prices,halvings,vintages,validation,bootstrap}.schema.json
+  schema/{prices,halvings,vintages,validation,bootstrap}.schema.json   (module-output schemas: CHECKLIST 4.7)
   prices/btc-usd.json                    daily closes (+ Bitstamp daily low), cutoff 00:00 UTC next day
   chain/halvings.json                    past halvings from block timestamps + future estimates with ranges
   modules/power-law/
@@ -73,8 +73,6 @@ tests/{e2e (Playwright), oracle (spreadsheet values), fixtures (golden-master in
 ```
 
 ### Module contract
-
-*Phase 3 proposes amendments to this contract and to the vintage format below (a synchronous hook, `mode`, `readJson`, `list`, no `inputsHash`). They are listed in ARCHITECTURE.md under "Accepted deviations" and apply only once the operator accepts them; the text here is the original design.*
 ```ts
 // src/modules/types.ts
 export interface SiteModule {
@@ -82,12 +80,15 @@ export interface SiteModule {
   title: string; summary: string;
   status: 'live' | 'draft';            // draft modules build but aren't linked in nav
   reads: DatasetId[];                  // shared datasets: 'prices' | 'halvings' | ...
-  build?: (ctx: BuildContext) => Promise<void>;  // optional pipeline hook; may write only data/modules/<id>/
+  build?: (ctx: BuildContext) => void;  // optional pipeline hook; may write only data/modules/<id>/
 }
 export interface BuildContext {
-  asOf: string;                        // UTC date; hooks must not read data after it (enforced by load())
-  load: <D extends DatasetId>(id: D) => Promise<Dataset<D>>;   // truncated to asOf
-  writeJson: (relPath: string, value: unknown) => Promise<boolean>;  // stable-stringified, returns changed?
+  asOf: UtcDate;                       // hooks must not read data after it (load() cuts to it; depcruise bars module code outside the page, ui/ and tests/ from data/ and Node core)
+  mode: 'live' | 'reconstruct';        // daily run, or rebuilding a past day
+  load: <D extends DatasetId>(id: D) => Datasets[D];   // truncated to asOf; only ids listed in reads
+  readJson: (relPath: string) => unknown;              // the module's own files; undefined if missing
+  list: (relDir: string) => string[];                  // file names in one of its own directories, sorted
+  writeJson: (relPath: string, value: unknown) => boolean;  // stable-stringified, returns changed?
 }
 ```
 
@@ -131,7 +132,7 @@ projectCycles(p, halvings: FutureHalving[], offsets): Projection[] // range = ha
 3. **Cross-check.** Flag any day where Coin Metrics and Bitstamp differ by more than 3% (that threshold would have caught Coinbase's 2026-11-13 error). The check applies only to days in the last 30 days that are new or still Bitstamp-sourced, so history (including the first backfill, where 153 days from 2011–2021 differ by more than 3%) isn't re-judged against Bitstamp. Separately, a Coin Metrics revision of more than 3% to any stored Coin Metrics close is flagged, however old (accepted by the operator 2026-12-05).
 4. **Halvings.** Past halvings are fixed. The next three estimates use the last block mined before 00:00 UTC today as the anchor (so a same-day re-run is identical) and the average block time over the 52,416 blocks before it; range ±3% of the remaining time, minimum 7 days (RESEARCH §2: ±2 weeks for 2028, ±1–2 months for 2032). *(Refined 2026-12-05 during phase 1.)*
 5. **Validate** every file against its schema and the contract (Ajv).
-6. **Run module build hooks.** Power-law: detect, fit, write a vintage only if params or extremes changed; recompute validation and bootstrap only on change, with a seeded RNG.
+6. **Run module build hooks.** Power-law: detect, fit, write a vintage only if params or extremes changed; recompute validation and bootstrap on every live run with a seeded RNG, dated by the vintage they describe, so an unchanged model leaves them byte-identical.
 7. **Commit only if `git diff` is non-empty**, then POST the Vercel deploy hook (stored in the `VERCEL_DEPLOY_HOOK` secret).
 
 **Idempotency:** files are written with a stable stringify, and `meta.fetchedAt` / `dataHash` update only when rows change. So a re-run on the same day produces byte-identical files and no commit.
@@ -150,7 +151,7 @@ projectCycles(p, halvings: FutureHalving[], offsets): Projection[] // range = ha
 - A cross-check trip fails the whole price update (nothing is written) until the day is fixed upstream or added to the allow-list.
 - Stale Bitstamp days with zero volume are not used for lows before 2015.
 
-**Vintages:** `vintages/<year>.json` is an append-only array of `{asOf, params, extremes, anchor, inputsHash, kind:'live'|'reconstructed'}`. "What the model said on date D" is the latest entry with `asOf` ≤ D.
+**Vintages:** `vintages/<year>.json` is `{schemaVersion, dataset, year, vintages}`, where `vintages` is an append-only array of `{asOf, kind:'live'|'reconstructed', anchor, params, extremes}`. An entry is appended only when anchor, params or extremes differ from the latest stored one; no vintage exists before the fit has 2 tops and 2 bottoms (2018-06-09 on the real data). "What the model said on date D" is the latest entry with `asOf` ≤ D.
 
 - History back to 2015 is **reconstructed** once, by running the build hook as-of each date with `load()` truncated to that date (no look-ahead). Reconstructed vintages are labelled as such.
 - The backtester (module 4) will read vintages, never the latest fit.
