@@ -1,6 +1,7 @@
 ---
-// Bare preview of module 1: the fit runs here at build time, from the committed data.
+// Module 1: the fit runs here at build time from the committed data; the chart redraws in the browser.
 import Base from '../../layouts/Base.astro';
+import { COLORS } from '../../lib/chart/theme.ts';
 import type { BtcHalvings, BtcUsdDaily } from '../../lib/data/types.ts';
 import { parseUtcDate, tOf } from '../../lib/time.ts';
 import halvingsJson from '../../../data/chain/halvings.json';
@@ -8,8 +9,8 @@ import pricesJson from '../../../data/prices/btc-usd.json';
 import extremesConfig from './config/extremes.json';
 import { detectExtremes, type ExtremesConfig } from './model/extremes.ts';
 import { fit } from './model/fit.ts';
-import { measureOffsets, projectCycles } from './model/project.ts';
-import type { BareChartData } from './ui/bare-chart.ts';
+import { measureOffsets } from './model/project.ts';
+import type { PowerLawChartData } from './ui/PowerLawChart.ts';
 
 const prices = (pricesJson as BtcUsdDaily).rows;
 const halvings = halvingsJson as BtcHalvings;
@@ -17,14 +18,14 @@ const asOf = parseUtcDate(prices.at(-1)![0]);
 const past = halvings.past.map((h) => parseUtcDate(h.date));
 const extremes = detectExtremes(prices, past, extremesConfig as ExtremesConfig, asOf);
 const params = fit(extremes, { anchor: 'latest' });
-const next = halvings.estimate.next.map((h) => ({ date: parseUtcDate(h.date), earliest: parseUtcDate(h.earliest), latest: parseUtcDate(h.latest) }));
-const projections = projectCycles(params, next, measureOffsets(extremes, past));
 
-const data: BareChartData = {
+const data: PowerLawChartData & { params: typeof params } = {
   params,
   prices: prices.map(([d, close]) => [tOf(parseUtcDate(d)), close]),
-  extremes: extremes.map((e) => ({ ...e, t: tOf(e.date) })),
-  projections: projections.map((p) => ({ ...p, t: tOf(p.date) })),
+  halvings: past.map(tOf),
+  extremes,
+  futureHalvings: halvings.estimate.next.map((h) => ({ date: parseUtcDate(h.date), earliest: parseUtcDate(h.earliest), latest: parseUtcDate(h.latest) })),
+  offsets: measureOffsets(extremes, past),
 };
 const low = extremes.find((e) => e.status === 'provisional' && e.kind === 'bottom');
 const money = (p: number) => `$${Math.round(p).toLocaleString('en-US')}`;
@@ -36,43 +37,72 @@ const rows: [string, string][] = [
   ['Bottom gap exponent botP', params.botP.toFixed(4)],
   ['Bottom gap coefficient botC', params.botC.toFixed(3)],
 ];
+const legend = [
+  { group: 'Price', items: [
+    { kind: 'line', color: COLORS.top, text: 'Close above the top line' },
+    { kind: 'line', color: COLORS.price, text: 'Between the lines (and before 2013)' },
+    { kind: 'line', color: COLORS.bottom, text: 'Close below the bottom line' },
+  ] },
+  { group: 'Lines', items: [
+    { kind: 'line', color: COLORS.top, text: 'Top' },
+    { kind: 'line', color: COLORS.fair, text: 'Fair' },
+    { kind: 'line', color: COLORS.bottom, text: 'Bottom' },
+    { kind: 'dash', color: COLORS.price, text: 'Dashed outside the fitted data' },
+  ] },
+  { group: 'Markers', items: [
+    { kind: 'dot', color: COLORS.top, text: 'Cycle top / bottom (filled)' },
+    { kind: 'ring', color: COLORS.bottom, text: 'Provisional or projected (hollow)' },
+    { kind: 'tri', color: COLORS.top, text: 'First close above the top line in a cycle' },
+    { kind: 'whisker', color: COLORS.top, text: 'Projected date range' },
+    { kind: 'dot', color: COLORS.excluded, text: 'Excluded (2011, Mar 2020)' },
+  ] },
+];
 ---
 <Base title="Power-law bands">
-    <style is:global>
-      h1 { font-size:20px; font-weight:500; margin:0 0 4px; }
-      .sub, .note { color:var(--text2); font-size:13px; line-height:1.5; }
-      .legend { display:flex; flex-wrap:wrap; gap:4px 16px; font-size:13px; color:var(--text2); margin:10px 0; }
-      .legend i { display:inline-block; width:14px; height:0; border-top:2px solid; margin-right:6px; vertical-align:middle; }
-      .legend i.dot { width:9px; height:9px; border:2px solid; border-radius:50%; }
-      .wrap { position:relative; width:100%; height:560px; }
-      @media (max-width:600px) { .wrap { height:420px; } }
-      #chart { position:absolute; inset:0; }
-      .tt { position:absolute; pointer-events:none; z-index:10; display:none; background:var(--tt-bg); color:var(--text); border:1px solid var(--grid);
-            border-radius:6px; padding:6px 8px; font-size:12px; line-height:1.5; white-space:nowrap; box-shadow:0 2px 8px rgba(0,0,0,.15); }
-      .tt-title { font-weight:600; margin-bottom:2px; }
-      .tt-row i { display:inline-block; width:8px; height:8px; border-radius:2px; margin-right:6px; }
-      table { border-collapse:collapse; font-size:13px; margin-top:12px; }
-      td { padding:2px 16px 2px 0; } td:last-child { font-variant-numeric:tabular-nums; }
-    </style>
-    <h1>Power-law bands <small class="sub">(preview, no controls yet)</small></h1>
-    <p class="sub">Fair price and conservative top and bottom lines fitted to cycle extremes since 2013, log–log axes, t = days since 2009-01-03. Data to {asOf}; bottom line anchored through the latest low.</p>
-    <div class="legend">
-      <span><i style="border-color:#888780"></i>BTC price (daily close)</span>
-      <span><i style="border-color:#008300"></i>Fair price</span>
-      <span><i style="border-color:#eb6834"></i>Top line</span>
-      <span><i style="border-color:#2a78d6"></i>Bottom line</span>
-      <span><i class="dot" style="border-color:#eb6834;background:#eb6834"></i>Cycle top</span>
-      <span><i class="dot" style="border-color:#2a78d6;background:#2a78d6"></i>Cycle bottom</span>
-      <span><i class="dot" style="border-color:#2a78d6"></i>Provisional low / projected (hollow)</span>
-      <span><i class="dot" style="border-color:#b4b2a9;background:#b4b2a9"></i>Excluded (2011, Mar 2020)</span>
-    </div>
-    <div class="wrap"><div id="chart"></div><div class="tt" id="tt"></div></div>
-    <p class="note">Dashed segments lie outside the fitted data. {low && <>The {low.date} low ({money(low.price)}, intraday) is provisional: the bottom window stays open until 1,050 days after the halving, and the fit moves if a lower low prints.</>} Projected markers sit at each forecast halving plus the average measured offset; the real dates have ranged widely around them. This is a fitted envelope, not a forecast.</p>
-    <table>{rows.map(([k, v]) => <tr><td>{k}</td><td>{v}</td></tr>)}</table>
-    <script type="application/json" id="pl-data" set:html={JSON.stringify(data)} />
-    <script>
-      import { renderBareChart, type BareChartData } from './ui/bare-chart.ts';
-      const data = JSON.parse(document.getElementById('pl-data')!.textContent!) as BareChartData;
-      renderBareChart(document.getElementById('chart')!, document.getElementById('tt')!, data);
-    </script>
+  <style is:global>
+    h1 { font-size:22px; font-weight:600; margin:0 0 4px; letter-spacing:-0.01em; }
+    .sub, .note { color:var(--text2); font-size:13px; line-height:1.5; }
+    .lede { color:var(--text2); font-size:14px; line-height:1.5; margin:0 0 12px; max-width:72ch; }
+    .legend { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:6px 24px; margin:0 0 12px; font-size:12.5px; color:var(--text2); }
+    .legend h2 { font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:0 0 2px; }
+    .legend ul { list-style:none; margin:0; padding:0; display:grid; gap:2px; }
+    .chip { display:inline-block; width:16px; height:10px; margin-right:7px; vertical-align:middle; position:relative; }
+    .chip.line::after, .chip.dash::after { content:""; position:absolute; left:0; right:0; top:4px; border-top:2px solid currentColor; }
+    .chip.dash::after { border-top-style:dashed; }
+    .chip.dot::after, .chip.ring::after { content:""; position:absolute; left:3px; top:0; width:10px; height:10px; border-radius:50%; border:2px solid currentColor; box-sizing:border-box; }
+    .chip.dot::after { background:currentColor; }
+    .chip.tri::after { content:""; position:absolute; left:3px; top:0; border-left:5px solid transparent; border-right:5px solid transparent; border-bottom:10px solid currentColor; }
+    .chip.whisker::after { content:""; position:absolute; left:1px; right:1px; top:1px; height:8px; border-left:2px solid currentColor; border-right:2px solid currentColor; background:linear-gradient(currentColor, currentColor) center / 100% 2px no-repeat; }
+    .wrap { position:relative; width:100%; height:560px; }
+    @media (max-width:600px) { .wrap { height:420px; } }
+    #chart { position:absolute; inset:0; }
+    .tt { position:absolute; pointer-events:none; z-index:10; display:none; background:var(--tt-bg); color:var(--text); border:1px solid var(--grid);
+          border-radius:6px; padding:6px 8px; font-size:12px; line-height:1.5; white-space:nowrap; box-shadow:0 2px 8px rgba(0,0,0,.15); }
+    .tt-title { font-weight:600; margin-bottom:2px; }
+    .tt-row i { display:inline-block; width:8px; height:8px; border-radius:2px; margin-right:6px; }
+    table { border-collapse:collapse; font-size:13px; margin-top:12px; }
+    td { padding:2px 16px 2px 0; } td:last-child { font-variant-numeric:tabular-nums; }
+  </style>
+  <h1>Power-law bands</h1>
+  <p class="lede">Fair price and conservative top and bottom lines fitted to cycle extremes since 2013, on log–log axes (t = days since 2009-01-03). Data to {asOf}; the bottom line runs through the latest low.</p>
+  <div class="legend">
+    {legend.map((g) => (
+      <div>
+        <h2>{g.group}</h2>
+        <ul>{g.items.map((i) => <li><span class={`chip ${i.kind}`} style={`color:${i.color}`} aria-hidden="true"></span>{i.text}</li>)}</ul>
+      </div>
+    ))}
+  </div>
+  <div class="wrap"><div id="chart"></div><div class="tt" id="tt" role="status"></div></div>
+  <p class="note">{low && <>The {low.date} low ({money(low.price)}, intraday) is provisional: the bottom window stays open until 1,050 days after the halving, and the fit moves if a lower low prints. </>}Projected markers sit at each forecast halving plus the average measured offset; the whisker spans the earliest to the latest date seen so far. This is a fitted envelope, not a forecast.</p>
+  <table>{rows.map(([k, v]) => <tr><td>{k}</td><td>{v}</td></tr>)}</table>
+  <script type="application/json" id="pl-data" set:html={JSON.stringify(data)} />
+  <script>
+    import type { Params } from './model/types.ts';
+    import { createPowerLawChart, type PowerLawChart, type PowerLawChartData } from './ui/PowerLawChart.ts';
+    const data = JSON.parse(document.getElementById('pl-data')!.textContent!) as PowerLawChartData & { params: Params };
+    const chart = createPowerLawChart(document.getElementById('chart')!, document.getElementById('tt')!, data, data.params);
+    // A handle for the browser checks in tests/e2e and the verify skill.
+    (window as unknown as { __powerLaw: PowerLawChart }).__powerLaw = chart;
+  </script>
 </Base>

@@ -15,7 +15,7 @@
 | Curve defaults | **Latest fit**, plus a one-click "Prototype (5 Dec 2026)" preset |
 | Uncertainty | **Toggle, off by default** (cycle bootstrap) |
 | Next modules | 2) percentile "how many days were better or worse than now", 3) CAGR calculator, 4) cycle backtester, 5) on-chain charts. Leveraged-ETF simulator dropped for now |
-| Style | Prototype look now, design pass after module 1 |
+| Style | Prototype look now, design pass after module 1. For phase 4: the prototype look plus light polish (grouped legend, small marker labels, a styled tooltip), decided 2026-12-06 |
 | Spending | None (`*.vercel.app`, free sources only) |
 | Disclaimer | Footer on every page, plus "fitted envelope, not a forecast" wording near projections |
 
@@ -166,7 +166,7 @@ projectCycles(p, halvings: FutureHalving[], offsets): Projection[] // range = ha
 - **Controls:**
   - Six number inputs plus the anchor select. Changing the anchor recomputes `botC` from the fitted extremes.
   - Presets: "Latest fit" (the default) and "Prototype (5 Dec 2026)".
-  - Reset, and an uncertainty toggle (off by default) that draws the bootstrap p5–p95 bands and the share of invalid draws.
+  - Reset, and an uncertainty toggle (off by default) that draws the bootstrap p5 and p95 of the top and bottom lines as dotted lines, with no fill; the tooltip adds the p5–p95 range, and a short note under the chart gives the share of invalid draws (operator decision, 2026-12-06).
   - Settings are kept in the URL query, so a link reproduces the view.
   - Invariant violations show as warnings, not clamps.
 - **Below the chart:**

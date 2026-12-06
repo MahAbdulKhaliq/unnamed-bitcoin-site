@@ -134,6 +134,7 @@ projectCycles(p, halvings: FutureHalving[], offsets): Projection[] // range = ha
 ### Module 1 page
 
 - **Chart:** Chart.js 4, tree-shaken, using `lib/chart`. The price line is coloured by comparing each close to the bands at its own date: orange above top, blue below bottom, gray between, with no fudge factor. It is gray before 2013, with markers for the excluded 2011 points.
+- **Style (operator decision, 2026-12-06):** the prototype look plus light polish: a legend grouped into Price, Lines and Markers, small year labels on the markers, and a styled tooltip.
 - **Markers:** confirmed tops and bottoms are filled; the provisional low is hollow and labelled "provisional". A breach marker shows the first close above the top line in each cycle. Projected markers are hollow, with a date-range whisker.
 - **Lines:** dashed outside the fitted range, out to 2050. There are no shaded date boxes.
 - **Tooltip:** the shared `dateTooltip` plugin from the spike. It matches every series by date, shows each series once, and snaps to the nearest price date inside the price range.
@@ -141,7 +142,7 @@ projectCycles(p, halvings: FutureHalving[], offsets): Projection[] // range = ha
 - **Controls:**
   - Six number inputs plus the anchor select. Changing the anchor recomputes `botC` from the fitted extremes.
   - Presets: "Latest fit" (the default) and "Prototype (5 Dec 2026)".
-  - Reset, and an uncertainty toggle (off by default) that draws the bootstrap p5–p95 bands and the share of invalid draws.
+  - Reset, and an uncertainty toggle (off by default) that draws the bootstrap p5 and p95 of the top and bottom lines as dotted lines, with no fill; the tooltip adds the p5–p95 range, and a short note under the chart gives the share of invalid draws (operator decision, 2026-12-06).
   - Settings are kept in the URL query, so a link reproduces the view.
   - Invariant violations show as warnings, not clamps.
 - **Below the chart:**

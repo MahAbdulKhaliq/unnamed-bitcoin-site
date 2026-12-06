@@ -1,0 +1,202 @@
+// Module 1's chart: price coloured by zone, the three lines, cycle markers, breaches and projections.
+import type { ChartDataset, Plugin } from 'chart.js';
+import { dateTooltip, nearestIndex } from '../../../lib/chart/dateTooltip.ts';
+import { formatDate, formatPrice, formatPriceTick } from '../../../lib/chart/format.ts';
+import { Chart } from '../../../lib/chart/setup.ts';
+import { COLORS, readTheme } from '../../../lib/chart/theme.ts';
+import { X_MAX, X_MIN, yearTicks } from '../../../lib/chart/yearTicks.ts';
+import { dateOf, tOf } from '../../../lib/time.ts';
+import { bands } from '../model/bands.ts';
+import { projectCycles, type FutureHalving, type OffsetRange } from '../model/project.ts';
+import type { Extreme, Params } from '../model/types.ts';
+import { breaches, priceZones, type Zone } from '../model/zones.ts';
+
+export interface PowerLawChartData {
+  /** [t, close] for every day. */
+  prices: [number, number][];
+  /** t of each past halving: breaches are counted per cycle. */
+  halvings: number[];
+  extremes: Extreme[];
+  futureHalvings: FutureHalving[];
+  offsets: Record<Extreme['kind'], OffsetRange>;
+}
+
+const ZONE_COLOR: Record<Zone, string> = { early: COLORS.price, between: COLORS.price, above: COLORS.top, below: COLORS.bottom };
+const LINES = [
+  { label: 'Top line', color: COLORS.top, key: 'top' },
+  { label: 'Fair price', color: COLORS.fair, key: 'fair' },
+  { label: 'Bottom line', color: COLORS.bottom, key: 'bottom' },
+] as const;
+/** 400 samples, evenly spaced on the log x axis. */
+const GRID = Array.from({ length: 400 }, (_, i) => Math.exp(Math.log(X_MIN) + ((Math.log(X_MAX) - Math.log(X_MIN)) * (i + 0.5)) / 400));
+
+interface Marker {
+  label: string;
+  color: string;
+  filled: boolean;
+  style?: 'circle' | 'triangle';
+  pts: { t: number; price: number; tag?: string; align?: 'left' | 'right' }[];
+}
+
+/** Everything drawn for one set of params. */
+function scene(data: PowerLawChartData, p: Params) {
+  const line = bands(p);
+  const zones = priceZones(data.prices, p);
+  // Tag by year. When a year has two extremes of a kind (spring and autumn 2021), use month and year, set apart.
+  const tagged = (e: Extreme, all: Extreme[]): Pick<Marker['pts'][number], 'tag' | 'align'> => {
+    const same = all.filter((x) => x.date.slice(0, 4) === e.date.slice(0, 4));
+    if (same.length === 1) return { tag: e.date.slice(0, 4) };
+    return { tag: formatDate(tOf(e.date)).replace(/ \d+,/, ''), align: same[0] === e ? 'right' : 'left' };
+  };
+  const ext = (kind: Extreme['kind'], status: Extreme['status']) => {
+    const all = data.extremes.filter((e) => e.kind === kind && e.status === status);
+    return all.map((e) => ({ t: tOf(e.date), price: e.price, ...(status === 'provisional' ? { tag: 'provisional' } : tagged(e, all)) }));
+  };
+  const projections = projectCycles(p, data.futureHalvings, data.offsets).map((pr) => ({ ...pr, t: tOf(pr.date), tag: `${pr.date.slice(0, 4)} ${pr.kind}` }));
+  const markers: Marker[] = [
+    { label: 'Cycle top', color: COLORS.top, filled: true, pts: ext('top', 'confirmed') },
+    { label: 'Cycle bottom', color: COLORS.bottom, filled: true, pts: ext('bottom', 'confirmed') },
+    { label: 'Provisional top', color: COLORS.top, filled: false, pts: ext('top', 'provisional') },
+    { label: 'Provisional low', color: COLORS.bottom, filled: false, pts: ext('bottom', 'provisional') },
+    { label: 'Excluded', color: COLORS.excluded, filled: true, pts: data.extremes.filter((e) => e.status === 'excluded').map((e) => ({ t: tOf(e.date), price: e.price })) },
+    { label: 'Breach', color: COLORS.top, filled: true, style: 'triangle', pts: breaches(data.prices, zones, data.halvings).map((i) => ({ t: data.prices[i]![0], price: data.prices[i]![1] })) },
+    { label: 'Projected top', color: COLORS.top, filled: false, pts: projections.filter((x) => x.kind === 'top') },
+    { label: 'Projected bottom', color: COLORS.bottom, filled: false, pts: projections.filter((x) => x.kind === 'bottom') },
+  ];
+  return { line, zones, markers, projections };
+}
+
+export function createPowerLawChart(container: HTMLElement, tip: HTMLElement, data: PowerLawChartData, initial: Params) {
+  const theme = readTheme();
+  const firstFit = Math.min(...data.extremes.filter((e) => e.status !== 'excluded').map((e) => tOf(e.date)));
+  const priceT = data.prices.map((x) => x[0]);
+  const lastData = priceT.at(-1)!;
+  const outside = (x: number | null) => x !== null && (x < firstFit || x > lastData);
+  let s = scene(data, initial);
+
+  const datasets = (): ChartDataset<'line'>[] => [
+    {
+      label: 'BTC price',
+      data: data.prices.map(([x, y]) => ({ x, y })),
+      borderWidth: 1.3,
+      pointRadius: 0,
+      borderColor: COLORS.price,
+      segment: { borderColor: (c) => ZONE_COLOR[s.zones[c.p1DataIndex]!] },
+    },
+    ...LINES.map((l): ChartDataset<'line'> => ({
+      label: l.label,
+      data: GRID.map((x) => ({ x, y: s.line[l.key](x) })),
+      borderColor: l.color,
+      borderWidth: 2,
+      pointRadius: 0,
+      segment: { borderDash: (c) => (outside(c.p1.parsed.x) ? [6, 4] : undefined) },
+    })),
+    ...s.markers
+      .filter((m) => m.pts.length)
+      .map((m): ChartDataset<'line'> => ({
+        label: m.label,
+        data: m.pts.map((pt) => ({ x: pt.t, y: pt.price })),
+        showLine: false,
+        pointStyle: m.style ?? 'circle',
+        pointRadius: m.style === 'triangle' ? 6 : 5,
+        pointBorderWidth: 2,
+        borderColor: m.color,
+        backgroundColor: m.filled ? m.color : 'rgba(0,0,0,0)',
+      })),
+  ];
+
+  // Tooltip by date (RESEARCH §6): inside the price range snap to the nearest price day, outside use the cursor's day.
+  const tooltipHtml = (cursor: number) => {
+    const inData = cursor >= priceT[0]! / 1.01 && cursor <= lastData * 1.01;
+    const i = inData ? nearestIndex(priceT, cursor) : -1;
+    const t = i >= 0 ? priceT[i]! : Math.round(cursor);
+    const rows: [string, string, number][] = [];
+    if (i >= 0) rows.push(['BTC price', ZONE_COLOR[s.zones[i]!], data.prices[i]![1]]);
+    for (const l of LINES) rows.push([l.label, l.color, s.line[l.key](t)]);
+    for (const m of s.markers) for (const pt of m.pts) if (Math.round(pt.t) === Math.round(t)) rows.push([m.label, m.color, pt.price]);
+    const body = rows.map(([label, color, v]) => `<div class="tt-row"><i style="background:${color}"></i>${label}: <b>${formatPrice(v)}</b></div>`).join('');
+    return `<div class="tt-title">${formatDate(t)}</div>${body}`;
+  };
+
+  // Range whiskers for projections, and small labels on the markers. Lines and text only: no shaded areas.
+  const annotations: Plugin<'line'> = {
+    id: 'powerLawAnnotations',
+    afterDatasetsDraw(chart) {
+      const { ctx, scales } = chart;
+      const x = scales.x!;
+      const y = scales.y!;
+      ctx.save();
+      ctx.lineWidth = 1.5;
+      for (const pr of s.projections) {
+        const py = y.getPixelForValue(pr.price);
+        const [x0, x1] = [x.getPixelForValue(tOf(pr.earliest)), x.getPixelForValue(tOf(pr.latest))];
+        ctx.strokeStyle = pr.kind === 'top' ? COLORS.top : COLORS.bottom;
+        ctx.beginPath();
+        ctx.moveTo(x0, py);
+        ctx.lineTo(x1, py);
+        for (const xx of [x0, x1]) {
+          ctx.moveTo(xx, py - 4);
+          ctx.lineTo(xx, py + 4);
+        }
+        ctx.stroke();
+      }
+      ctx.font = '11px system-ui, -apple-system, "Segoe UI", sans-serif';
+      ctx.fillStyle = theme.text2;
+      for (const m of s.markers) {
+        const above = m.label.includes('top');
+        for (const pt of m.pts) {
+          if (!pt.tag) continue;
+          ctx.textAlign = pt.align ?? 'center';
+          ctx.textBaseline = above ? 'bottom' : 'top';
+          ctx.fillText(pt.tag, x.getPixelForValue(pt.t), y.getPixelForValue(pt.price) + (above ? -9 : 9));
+        }
+      }
+      ctx.restore();
+    },
+  };
+
+  const axis = { type: 'logarithmic' as const, grid: { color: theme.grid }, border: { color: theme.grid } };
+  const canvas = document.createElement('canvas');
+  canvas.setAttribute('role', 'img');
+  canvas.setAttribute('aria-label', 'Bitcoin price with the fitted fair, top and bottom lines on log–log axes');
+  container.appendChild(canvas);
+  const chart = new Chart(canvas, {
+    type: 'line',
+    data: { datasets: datasets() },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: false,
+      parsing: false,
+      normalized: true,
+      events: ['mousemove', 'mouseout', 'touchstart', 'touchmove'],
+      plugins: { legend: { display: false }, tooltip: { enabled: false } },
+      scales: {
+        x: {
+          ...axis,
+          min: X_MIN,
+          max: X_MAX,
+          afterBuildTicks: (ax) => {
+            ax.ticks = yearTicks(ax.width).map((value) => ({ value }));
+          },
+          ticks: { color: theme.muted, autoSkip: false, maxRotation: 0, callback: (v) => dateOf(Number(v)).slice(0, 4) },
+        },
+        y: { ...axis, ticks: { color: theme.muted, callback: (v) => formatPriceTick(Number(v)) } },
+      },
+    },
+    plugins: [dateTooltip({ container, tip, crosshairColor: theme.muted, html: tooltipHtml }), annotations],
+  });
+
+  return {
+    chart,
+    /** Redraws everything that depends on the params: lines, price colours, breaches and projections. */
+    update(p: Params) {
+      s = scene(data, p);
+      chart.data.datasets = datasets();
+      chart.update('none');
+    },
+    /** The colour the close on day t is drawn in, for checks. */
+    colourOn: (t: number) => ZONE_COLOR[s.zones[priceT.indexOf(t)]!],
+  };
+}
+export type PowerLawChart = ReturnType<typeof createPowerLawChart>;
