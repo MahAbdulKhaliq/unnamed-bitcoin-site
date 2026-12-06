@@ -48,6 +48,7 @@ export function measureOffsets(extremes: readonly Extreme[], pastHalvings: reado
   }
   const range = (kind: Kind): OffsetRange => {
     const xs = [...lastPerCycle].filter(([k]) => k.startsWith(`${kind} `)).map(([, v]) => v);
+    if (xs.length === 0) throw new RangeError(`There is no confirmed ${kind} after a halving to measure an offset from`);
     return { min: Math.min(...xs), mean: xs.reduce((a, b) => a + b, 0) / xs.length, max: Math.max(...xs) };
   };
   return { top: range('top'), bottom: range('bottom') };

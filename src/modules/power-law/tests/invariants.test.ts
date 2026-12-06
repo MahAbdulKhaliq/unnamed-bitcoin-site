@@ -24,6 +24,12 @@ describe('checkInvariants', () => {
     expect(kinds({ ...p, topP: -0.1 })).toContain('top-diverges');
   });
 
+  test('a provisional top counts; an excluded one does not', () => {
+    const below = (status: Extreme['status']): Extreme[] => [{ kind: 'top', date: '2026-12-05' as Extreme['date'], price: 1000, basis: 'close', status, source: 'detected' }];
+    expect(checkInvariants(p, below('provisional')).map((v) => v.kind)).toEqual(['top-below-line']);
+    expect(checkInvariants(p, below('excluded'))).toEqual([]);
+  });
+
   test('raising the top coefficient 1% leaves the binding top below the line', () => {
     expect(checkInvariants({ ...p, topC: p.topC * 1.01 }, extremes)).toEqual([
       { kind: 'top-below-line', date: '2025-10-06', message: expect.stringMatching(/2025-10-06/) },

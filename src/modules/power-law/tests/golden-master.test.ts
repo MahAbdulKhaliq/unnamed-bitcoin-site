@@ -21,7 +21,7 @@ describe('golden master: the prototype fit from its 9 extremes', () => {
     expect(rel(p[k], prototype.params[k])).toBeLessThan(1e-4);
   });
 
-  test.each(fixture.reference)('$line on $date is $price within $1', ({ date, line, price }) => {
+  test.each(fixture.reference)('$line on $date is $price, within one dollar', ({ date, line, price }) => {
     const value = bands(p)[line as 'fair' | 'top' | 'bottom'](t(date));
     expect(Math.abs(value - price)).toBeLessThan(1);
   });
@@ -46,6 +46,12 @@ describe('fit', () => {
   test('needs at least two tops and two bottoms', () => {
     const oneTop = extremes.filter((e) => e.kind === 'bottom' || e.date === '2025-10-06');
     expect(() => fit(oneTop, { anchor: 'latest' })).toThrow(/at least 2 tops and 2 bottoms/);
+  });
+
+  test('a blend outside 0…1 is rejected', () => {
+    for (const blend of [-0.1, 1.5, Number.NaN]) {
+      expect(() => fit(extremes, { anchor: { blend } })).toThrow(/blend must be between 0 and 1/);
+    }
   });
 
   test('a top at or below fair cannot be fitted', () => {

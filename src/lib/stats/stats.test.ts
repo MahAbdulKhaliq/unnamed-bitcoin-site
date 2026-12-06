@@ -56,7 +56,21 @@ describe('seededRng', () => {
   };
 
   test('the same seed gives the same sequence', () => expect(take(42, 50)).toEqual(take(42, 50)));
-  test('different seeds give different sequences', () => expect(take(42, 5)).not.toEqual(take(43, 5)));
+  test('different seeds give different sequences, using every bit of the seed', () => {
+    expect(take(42, 5)).not.toEqual(take(43, 5));
+    expect(take(1, 5)).not.toEqual(take(257, 5));
+    expect(take(1, 5)).not.toEqual(take(1 + 2 ** 16, 5));
+    expect(take(1, 5)).not.toEqual(take(1 + 2 ** 31, 5));
+  });
+
+  test('roughly uniform: each tenth of [0, 1) gets 8–12% of 10,000 draws', () => {
+    const counts = Array<number>(10).fill(0);
+    for (const v of take(3, 10_000)) counts[Math.floor(v * 10)]!++;
+    for (const c of counts) {
+      expect(c).toBeGreaterThan(800);
+      expect(c).toBeLessThan(1200);
+    }
+  });
   test('values lie in [0, 1)', () => {
     for (const v of take(7, 10_000)) expect(v >= 0 && v < 1).toBe(true);
   });
@@ -78,6 +92,13 @@ describe('bootstrap (resample whole groups with replacement)', () => {
       for (const g of s) expect(cycles).toContain(g);
     }
     expect(draws.some((s) => new Set(s).size < 4)).toBe(true);
+  });
+
+  test('every group is drawn about equally often', () => {
+    const counts = new Map<string, number>();
+    for (const s of bootstrap(cycles, 2500, seededRng(11), (sample) => sample)) for (const g of s) counts.set(g, (counts.get(g) ?? 0) + 1);
+    // 10,000 picks over 4 groups: 2,500 each expected
+    for (const g of cycles) expect(Math.abs((counts.get(g) ?? 0) - 2500)).toBeLessThan(200);
   });
 
   test('is deterministic for a seed', () => {

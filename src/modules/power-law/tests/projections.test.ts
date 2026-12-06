@@ -1,9 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import type { BtcHalvings, BtcUsdDaily } from '../../../lib/data/types.ts';
-import { parseUtcDate } from '../../../lib/time.ts';
+import { parseUtcDate, tOf } from '../../../lib/time.ts';
 import config from '../config/extremes.json' with { type: 'json' };
 import prototype from '../config/prototype.json' with { type: 'json' };
+import { bands } from '../model/bands.ts';
 import { detectExtremes, type ExtremesConfig } from '../model/extremes.ts';
 import { measureOffsets, projectCycles, type FutureHalving } from '../model/project.ts';
 
@@ -49,5 +50,15 @@ describe('projectCycles', () => {
     // 2028-04-14 forecast (2028-03-30…2028-04-29): top at +494 (range +371…+546)
     expect(first).toMatchObject({ halving: '2028-04-14', date: '2029-08-21', earliest: '2029-04-05', latest: '2029-10-27' });
     for (const p of got) expect(p.earliest <= p.date && p.date <= p.latest).toBe(true);
+    // priced at the marker (mean) date, not at either end of the range
+    const line = bands(prototype.params);
+    for (const p of got) expect(p.price).toBe(line[p.kind](tOf(p.date)));
+    expect(first.price).not.toBe(line.top(tOf(first.earliest)));
+  });
+
+  test('offsets need at least one confirmed extreme of each kind', () => {
+    const tops = extremes.filter((e) => e.kind === 'top');
+    expect(() => measureOffsets(tops, past)).toThrow(/no confirmed bottom/);
+    expect(() => measureOffsets([], past)).toThrow(/no confirmed top/);
   });
 });

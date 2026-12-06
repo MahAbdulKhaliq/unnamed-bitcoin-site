@@ -63,11 +63,12 @@ src/
       model/{extremes,fit,bands,invariants,project}.ts   pure, shared by pipeline and browser
       build.ts                           pipeline hook: detect → fit → vintage → validation → bootstrap
       config/extremes.json               windows (halving-relative), overrides, exclusions
+      config/prototype.json              the prototype's params, offsets and assumed halvings (preset + golden master)
       ui/{PowerLawChart.ts, Controls.ts, urlState.ts}
       Page.astro
       tests/
   pages/                                 thin route files that render each module's Page.astro
-tests/{e2e (Playwright), oracle (spreadsheet values)}
+tests/{e2e (Playwright), oracle (spreadsheet values), fixtures (golden-master inputs)}
 .github/workflows/{ci.yml, data-update.yml}
 ```
 

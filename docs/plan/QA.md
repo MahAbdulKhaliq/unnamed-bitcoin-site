@@ -30,7 +30,7 @@ A standalone guide for checking the build against [DESIGN.md](DESIGN.md) and [PR
 1. The golden-master test exists and uses a fixture pinned to 2026-12-05 with **unrounded** Coin Metrics closes (2013-12-04 1134.93…, 2017-12-16 19640.51…, 2021-04-13 63445.64…, 2021-11-08 67541.76…, 2025-10-06 124824.45…, 2015-01-14 175.64…, 2018-12-15 3185.07…, 2022-11-09 15758.29…, and 40,800 for 2026-12-05).
 2. Tolerances: nFair, AFair, topP and topC within 1e-9 relative of the [prototype README](prototype/README.md) values; botP and botC within 1e-4. That gap is known and explained in RESEARCH §3.
 3. Reference values within $1: 2026-12-05 fair $107,774, top $165,631, bottom $40,800; 2029-09-02 top $302,661; 2030-07-29 bottom $101,887.
-4. The spreadsheet oracle: `tests/oracle/expected.json` names a sheet URL, the oracle test passes, and it imports nothing from `src/modules/power-law/model`.
+4. The spreadsheet oracle: `tests/oracle/expected.json` names a sheet URL, the oracle test passes, and its expected values come only from the sheet: nothing in `expected.json` is produced by `src/modules/power-law/model` (the test imports `fit` only as the subject under test).
 5. **Properties:** confirm that tests exist (and pass) for: the top line never crosses fair; the bottom line never crosses fair; both converge on fair as t grows; every included top is on or above the top line; a refit gives identical params. Check that they generate inputs (fast-check) rather than using single examples.
 
 ## D. Model: validity and no look-ahead

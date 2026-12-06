@@ -44,6 +44,7 @@ export function fit(extremes: readonly Extreme[], { anchor }: { anchor: Anchor }
   const latest = botGaps.reduce((a, b) => (b.t > a.t ? b : a));
   const lnCLatest = Math.log(latest.gap * latest.t ** botP);
   const w = anchor === 'latest' ? 1 : anchor === 'ls' ? 0 : anchor.blend;
+  if (!(w >= 0 && w <= 1)) throw new RangeError(`The anchor blend must be between 0 and 1 (got ${w})`);
   const botC = Math.exp(w * lnCLatest + (1 - w) * botReg.intercept);
 
   return { nFair, AFair: Math.exp(lnAFair), topP, topC, botP, botC };

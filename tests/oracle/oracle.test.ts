@@ -1,6 +1,8 @@
 // Compares the model's fit with values computed in a Google Sheet (LINEST and cell formulas).
 // The expected numbers come only from the sheet, never from src/modules/power-law/model.
 import { describe, expect, test } from 'vitest';
+import { ols } from '../../src/lib/stats/ols.ts';
+import { tOf } from '../../src/lib/time.ts';
 import { fit } from '../../src/modules/power-law/model/fit.ts';
 import type { Anchor, Extreme } from '../../src/modules/power-law/model/types.ts';
 import fixture from '../fixtures/prototype-2026-12-05.json' with { type: 'json' };
@@ -12,6 +14,13 @@ const TOLERANCE = 1e-9;
 
 describe(`spreadsheet oracle (${expected.sheet})`, () => {
   const p = fit(extremes, { anchor: 'latest' });
+
+  test.each(['top', 'bottom'] as const)('OLS of ln price on ln t through the %ss matches LINEST', (kind) => {
+    const pts = extremes.filter((e) => e.kind === kind);
+    const { slope, intercept } = ols(pts.map((e) => Math.log(tOf(e.date))), pts.map((e) => Math.log(e.price)));
+    expect(rel(slope, expected.regressions[`${kind}Slope`])).toBeLessThan(TOLERANCE);
+    expect(rel(intercept, expected.regressions[`${kind}Intercept`])).toBeLessThan(TOLERANCE);
+  });
 
   test.each(Object.entries(expected.params))('%s matches the sheet within 1e-9 relative', (k, v) => {
     expect(rel(p[k as keyof typeof p], v)).toBeLessThan(TOLERANCE);

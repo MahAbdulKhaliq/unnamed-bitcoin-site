@@ -53,7 +53,9 @@ export function detectExtremes(prices: readonly PriceRow[], halvings: readonly U
 
   const due = (entries: ManualEntry[]) => entries.filter((e) => e.date <= asOf && closeOn.has(e.date));
   for (const o of due(cfg.overrides)) {
-    found.push({ kind: o.kind, date: parseUtcDate(o.date), price: closeOn.get(o.date)!, basis: 'close', status: statusOn(o.kind, o.date), source: 'override' });
+    const hit = found.find((e) => e.kind === o.kind && e.date === o.date);
+    if (hit) hit.source = 'override';
+    else found.push({ kind: o.kind, date: parseUtcDate(o.date), price: closeOn.get(o.date)!, basis: 'close', status: statusOn(o.kind, o.date), source: 'override' });
   }
   for (const x of due(cfg.exclusions)) {
     const hit = found.find((e) => e.kind === x.kind && e.date === x.date);

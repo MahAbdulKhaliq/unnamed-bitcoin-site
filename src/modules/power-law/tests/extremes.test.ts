@@ -88,6 +88,29 @@ describe('detectExtremes window rules (synthetic prices)', () => {
     ]);
   });
 
+  test("a window includes its first and last day", () => {
+    const rows = series(top(1200), { [top(300)]: 400, [top(1050)]: 10 }, { [top(1050)]: 9 });
+    expect(detectExtremes(rows, [H], none, top(1100))).toMatchObject([
+      { kind: 'top', date: top(300), price: 400 },
+      { kind: 'bottom', date: top(1050), price: 10, status: 'confirmed' },
+    ]);
+  });
+
+  test('an override inside an open window is provisional, like a detected extreme there', () => {
+    const rows = series(top(1200), { [top(400)]: 500, [top(350)]: 450 });
+    const cfgOv: ExtremesConfig = { ...none, overrides: [{ kind: 'top', date: top(350), reason: 'test' }] };
+    expect(detectExtremes(rows, [H], cfgOv, top(450)).find((e) => e.source === 'override')).toMatchObject({ date: top(350), status: 'provisional' });
+    expect(detectExtremes(rows, [H], cfgOv, top(650)).find((e) => e.source === 'override')).toMatchObject({ date: top(350), status: 'confirmed' });
+  });
+
+  test('an override on a day detection already found is not added twice', () => {
+    const rows = series(top(1200), { [top(400)]: 500 });
+    const cfgOv: ExtremesConfig = { ...none, overrides: [{ kind: 'top', date: top(400), reason: 'test' }] };
+    expect(detectExtremes(rows, [H], cfgOv, top(650))).toEqual([
+      { kind: 'top', date: top(400), price: 500, basis: 'close', status: 'confirmed', source: 'override' },
+    ]);
+  });
+
   test('an override or exclusion dated after asOf is not shown yet', () => {
     const rows = series(top(1200));
     const cfgLate: ExtremesConfig = { ...none, overrides: [{ kind: 'top', date: top(500), reason: 'test' }] };

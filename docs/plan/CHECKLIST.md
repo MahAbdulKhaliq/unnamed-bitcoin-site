@@ -63,6 +63,7 @@ Built from [DESIGN.md](DESIGN.md). Tick an item only once its **Done when** has 
   Done when: two runs on the same data append nothing the second time; a changed provisional low appends one entry.
 - [ ] **3.3 Reconstruction** (`npm run reconstruct:vintages`): build as-of every date from 2015 on, marked `kind:'reconstructed'`.
   Done when: the files are committed, and a test refits 50 random vintages using `load(asOf)` and gets identical stored params (no look-ahead).
+  *Open before starting (phase 2 QA): `fit` needs 2 tops and 2 bottoms, and on the real data the second bottom is only confirmed as of 2018-06-09 (probes at 2015-06-01 and 2017-01-01 throw). Decide what dates before that produce (no vintage, or a marked "not enough cycles" entry).*
 - [ ] **3.4 Validation report** (`validation.json`): walk-forward and leave-one-cycle-out bottom and top errors per anchor, plus halving-offset date errors.
   Done when: its numbers match RESEARCH §4 (latest WF mean |log error| 0.327 ±0.001, using the same extremes), and regenerating it gives an identical file.
 - [ ] **3.5 Bootstrap** (`bootstrap.json`): cycle bootstrap with a seeded RNG, p5/p50/p95 bands at sampled t, and the share of invalid draws.
