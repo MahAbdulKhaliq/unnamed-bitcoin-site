@@ -21,19 +21,35 @@ export const yearTicks = (chartWidth: number): number[] => (chartWidth < TINY_BR
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
+/** What an axis's ticks mark: 1 January each, the 1st of months, or days. */
+export type TickLevel = 'year' | 'month' | 'day';
+export const levelOf = (ticks: readonly number[]): TickLevel => {
+  const dates = ticks.map((t) => dateOf(Math.round(t)));
+  return dates.every((d) => d.endsWith('-01-01')) ? 'year' : dates.every((d) => d.endsWith('-01')) ? 'month' : 'day';
+};
+
 /**
- * A tick's label, given the tick before it (none for the first): the year on 1 January; the month on the 1st, with
- * the year on the first tick; otherwise the day, with the month when it changes and the year on the first tick.
- * So every zoomed axis says which year and month it shows: "Mar 2024 May Aug Nov 2025", "Nov 23, 2026 25 27 Dec 3".
+ * A tick's label, given the tick before it (none for the first) and the axis level. Years read "2024". Months read
+ * "Mar", with the year on the first tick and whenever it changes ("Nov 2025 Feb 2026 May"). Days read "5", with the
+ * month when it changes ("Dec 3") and the year on the first tick and whenever it changes ("Jan 2, 2027"). So every
+ * zoomed axis says which year and month each tick is in.
  */
-export function tickLabel(t: number, prev?: number): string {
+export function tickLabel(t: number, prev: number | undefined, level: TickLevel): string {
   const d = dateOf(Math.round(t));
+  const p = prev === undefined ? '' : dateOf(Math.round(prev));
   const [year, month, day] = [d.slice(0, 4), MONTHS[Number(d.slice(5, 7)) - 1]!, String(Number(d.slice(8)))];
-  if (d.endsWith('-01-01')) return year;
-  if (d.endsWith('-01')) return prev === undefined ? `${month} ${year}` : month;
-  if (prev === undefined) return `${month} ${day}, ${year}`;
-  return dateOf(Math.round(prev)).slice(0, 7) === d.slice(0, 7) ? day : `${month} ${day}`;
+  const newYear = p.slice(0, 4) !== year;
+  if (level === 'year') return year;
+  if (level === 'month') return newYear ? `${month} ${year}` : month;
+  if (newYear) return `${month} ${day}, ${year}`;
+  return p.slice(0, 7) === d.slice(0, 7) ? day : `${month} ${day}`;
 }
+
+/** Every tick's label, as the chart draws them. */
+export const tickLabels = (ticks: readonly number[]): string[] => {
+  const level = levelOf(ticks);
+  return ticks.map((t, i) => tickLabel(t, ticks[i - 1], level));
+};
 
 /** Room the y-axis labels take from the chart's width, and the estimated width of one label character plus the gap. */
 const Y_AXIS_PX = 72;
@@ -41,12 +57,12 @@ const CHAR_PX = 7;
 const GAP_PX = 12;
 
 /** Keeps candidates left to right whose labels fit beside the last one kept and inside the plot, on a log axis. */
-function thin(candidates: number[], min: number, max: number, plotWidth: number): number[] {
+function thin(candidates: number[], min: number, max: number, plotWidth: number, level: TickLevel): number[] {
   const px = (t: number) => ((Math.log(t) - Math.log(min)) / (Math.log(max) - Math.log(min))) * plotWidth;
   const kept: number[] = [];
   let edge = -Infinity;
   for (const t of candidates) {
-    const half = (tickLabel(t, kept.at(-1)).length * CHAR_PX) / 2;
+    const half = (tickLabel(t, kept.at(-1), level).length * CHAR_PX) / 2;
     const x = px(t);
     if (x - half < 0 || x + half > plotWidth || x - half < edge + GAP_PX) continue;
     kept.push(t);
@@ -67,12 +83,12 @@ export function ticksFor(min: number, max: number, chartWidth: number): number[]
   const y0 = Number(first.slice(0, 4));
   const y1 = Number(last.slice(0, 4));
   const years = inRange(Array.from({ length: y1 - y0 + 1 }, (_, i) => jan1(y0 + i)));
-  let out = thin(years, min, max, plotWidth);
+  let out = thin(years, min, max, plotWidth, 'year');
   if (out.length >= 3) return out;
   const months: number[] = [];
   for (let y = y0; y <= y1; y++) for (let m = 1; m <= 12; m++) months.push(tOf(parseUtcDate(`${y}-${String(m).padStart(2, '0')}-01`)));
-  out = thin(inRange(months), min, max, plotWidth);
+  out = thin(inRange(months), min, max, plotWidth, 'month');
   if (out.length >= 3) return out;
   const days = Array.from({ length: Math.floor(max) - Math.ceil(min) + 1 }, (_, i) => Math.ceil(min) + i);
-  return thin(days, min, max, plotWidth);
+  return thin(days, min, max, plotWidth, 'day');
 }

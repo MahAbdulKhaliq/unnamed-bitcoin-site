@@ -159,4 +159,18 @@ describe('startLive', () => {
     }
     stop();
   });
+
+  test('a page that throws while drawing one result still gets the next check', async () => {
+    vi.useFakeTimers();
+    const h = harness();
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const stop = startLive({ lastDate: '2026-12-05', onUpdate: () => { throw new Error('draw failed'); }, fetchFn: h.fetchFn, doc: h.doc });
+    await h.release();
+    await vi.advanceTimersByTimeAsync(60_000);
+    await h.release();
+    expect(h.calls()).toBe(2);
+    expect(logged).toHaveBeenCalledWith(new Error('draw failed'));
+    logged.mockRestore();
+    stop();
+  });
 });

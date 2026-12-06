@@ -3,7 +3,7 @@ import { dateOf, parseUtcDate, tOf } from '../time.ts';
 import { nearestIndex } from './dateTooltip.ts';
 import { formatDate, formatPrice, formatPriceTick } from './format.ts';
 import { logTicks } from './logTicks.ts';
-import { MOBILE_BREAKPOINT, TINY_BREAKPOINT, X_MAX, X_MIN, tickLabel, ticksFor, yearTicks } from './yearTicks.ts';
+import { MOBILE_BREAKPOINT, TINY_BREAKPOINT, X_MAX, X_MIN, tickLabel, tickLabels, ticksFor, yearTicks } from './yearTicks.ts';
 
 const years = (ts: number[]) => ts.map((t) => Number(dateOf(t).slice(0, 4)));
 
@@ -48,14 +48,14 @@ test('nearestIndex snaps to the closest sorted value in log distance', () => {
 
 describe('ticksFor', () => {
   const t = (d: string) => tOf(parseUtcDate(d));
+  const labels = tickLabels;
   /** Label boxes on a log axis, using the same estimate the thinning uses, must never come within the gap. */
-  /** Labels as the chart draws them, each knowing the tick before it. */
-  const labels = (ts: number[]) => ts.map((v, i) => tickLabel(v, ts[i - 1]));
   const clear = (ts: number[], min: number, max: number, plot: number) => {
     const px = (v: number) => ((Math.log(v) - Math.log(min)) / (Math.log(max) - Math.log(min))) * plot;
+    const ls = labels(ts);
     for (let i = 1; i < ts.length; i++) {
-      const a = px(ts[i - 1]!) + (tickLabel(ts[i - 1]!, ts[i - 2]).length * 7) / 2;
-      const b = px(ts[i]!) - (tickLabel(ts[i]!, ts[i - 1]).length * 7) / 2;
+      const a = px(ts[i - 1]!) + (ls[i - 1]!.length * 7) / 2;
+      const b = px(ts[i]!) - (ls[i]!.length * 7) / 2;
       expect(b - a).toBeGreaterThanOrEqual(12);
     }
   };
@@ -78,7 +78,7 @@ describe('ticksFor', () => {
     const [min, max] = [t('2023-10-15'), t('2024-05-20')];
     const ts = ticksFor(min, max, 1200);
     expect(ts.map((v) => dateOf(v).slice(8))).toEqual(Array(ts.length).fill('01'));
-    expect(labels(ts)).toContain('2024');
+    expect(labels(ts)).toContain('Jan 2024');
     expect(labels(ts)).toContain('Dec');
     expect(labels(ts)[0]).toMatch(/^[A-Z][a-z]{2} 2023$/);
     // Two years on a phone: no 1 January in view still names the year on the first tick.
@@ -91,13 +91,43 @@ describe('ticksFor', () => {
     const [min, max] = [t('2024-02-20'), t('2024-03-25')];
     const ts = ticksFor(min, max, 1200);
     expect(ts.length).toBeGreaterThanOrEqual(10);
-    expect(labels(ts)).toContain('Mar');
+    expect(labels(ts).some((l) => /^Mar \d+$/.test(l))).toBe(true);
     expect(labels(ts)[0]).toMatch(/^Feb \d+, 2024$/);
     // A month change with the 1st thinned out still names the new month.
-    expect(tickLabel(t('2026-12-03'), t('2026-11-29'))).toBe('Dec 3');
-    expect(tickLabel(t('2026-11-25'), t('2026-11-23'))).toBe('25');
+    expect(tickLabel(t('2026-12-03'), t('2026-11-29'), 'day')).toBe('Dec 3');
+    expect(tickLabel(t('2026-11-25'), t('2026-11-23'), 'day')).toBe('25');
     for (const v of ts) expect(v).toBeGreaterThanOrEqual(min);
     clear(ticksFor(min, max, 320), min, max, 320 - 72);
+  });
+
+  test('a day axis starting on 1 January names the month and year', () => {
+    expect(labels(ticksFor(t('2026-12-31'), t('2027-01-20'), 1280))[0]).toBe('Jan 1, 2027');
+  });
+
+  test('a year change is marked even when its 1 January is thinned out', () => {
+    const months = labels(ticksFor(t('2025-03-15'), t('2027-01-10'), 375));
+    expect(months.filter((l) => / 20\d\d$/.test(l)).length).toBeGreaterThanOrEqual(2);
+    const days = labels(ticksFor(t('2026-12-20'), t('2027-01-25'), 375));
+    expect(days.some((l) => l.endsWith(', 2027'))).toBe(true);
+  });
+
+  test('every zoomed axis names a month and the year of each tick, and labels never touch', () => {
+    const start = t('2012-01-01');
+    for (let i = 0; i < 400; i++) {
+      // Deterministic spread of starts and widths from 30 days to about 3 years, at three chart widths.
+      const min = start + ((i * 7919) % 5000);
+      const max = min + 30 + ((i * 104729) % 1100);
+      for (const w of [320, 375, 1280]) {
+        const ts = ticksFor(min, max, w);
+        const ls = labels(ts);
+        if (ls.every((l) => /^\d{4}$/.test(l))) continue;
+        expect(ls[0], `${dateOf(min)}..${dateOf(max)} @${w}`).toMatch(/[A-Z][a-z]{2}.* \d{4}$/);
+        for (let k = 1; k < ts.length; k++) {
+          if (dateOf(ts[k]!).slice(0, 4) !== dateOf(ts[k - 1]!).slice(0, 4)) expect(ls[k]).toMatch(/\d{4}$/);
+        }
+        clear(ts, min, max, w - 72);
+      }
+    }
   });
 });
 

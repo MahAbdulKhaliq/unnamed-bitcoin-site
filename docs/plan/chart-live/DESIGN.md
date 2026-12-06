@@ -62,7 +62,7 @@ Written in our own code, with no plugin. Our range drives the scales and ticks d
 - *(Changed while building, 2026-12-06:)*
   - **The wheel zooms only with Ctrl/⌘ held** (a trackpad pinch sends Ctrl+wheel, so it works too). A bare wheel scrolls the page, because the chart sits in a scrolling page and would otherwise trap the scroll. A hint line under the chart says how to zoom; on touch screens it says "Pinch with two fingers".
   - **A time-only zoom fits the price axis** to what is visible. The default view keeps Chart.js's own price range, so it is identical to before.
-  - *(After QA, 2026-12-06:)* **Tick labels carry their context.** The first tick names the year: "Mar 2024", or "Nov 23, 2026" at day level. 1 January is the year, a 1st is the month, and a day tick after a month change gets the month ("Dec 3"). So every zoomed axis says which year and month it shows.
+  - *(After QA, 2026-12-06; redone after the re-check:)* **Tick labels carry their context, by axis level.** A year axis reads "2024". A month axis reads "Mar", with the year on the first tick and on every tick whose year differs from the tick before it ("Nov 2025, Feb 2026"), so a year change is marked even when its 1 January was thinned out. A day axis reads "5", with the month when it changes ("Dec 3") and month, day and year on the first tick and at each year change ("Jan 1, 2027"). A unit-test sweep of 1,200 zoomed axes checks that each names a month, marks every year change and keeps labels clear.
   - **The box-to-range conversion is written inline** in `zoomInput.ts` (two `getValueForPixel` calls and `clampSpan`), not as a separate `fromBox`. It is covered by the e2e box-zoom test.
   - **Ticks use the coarsest level that gives at least 3**, so a 2–3 month zoom on a wide screen shows three month ticks. Accepted as readable.
   - **The zoomed price axis gets round labels about every 60 px** via `logTicks`, which moved from the percentile module to `src/lib/chart/logTicks.ts` and gained an evenly stepped fallback for narrow ranges. The default view keeps the powers of ten.
@@ -87,7 +87,7 @@ Written in our own code, with no plugin. Our range drives the scales and ticks d
   - **The status line spells out dates and "UTC" in full**, for example "Daily closes to Dec 6, 2026: to Dec 5, 2026 from the site's data (updated Dec 6, 03:05 UTC), Dec 6, 2026 fetched live." With no new close, it ends "; no newer close yet."
   - **The fit's dashes still start at the last committed close.** Closes fetched live lie outside the fitted data, so the lines are dashed over them.
   - **The default route is set per browser context**, not per page, so a second page opened in a test sees it too.
-  - *(After QA, 2026-12-06:)* **A check whose closes request fails** keeps the closes an earlier check fetched, and the status line adds "Newer closes could not be checked." A quick hide and show during a check no longer starts a second chain of checks.
+  - *(After QA, 2026-12-06:)* **A check whose closes request fails** keeps the closes an earlier check fetched, and the status line adds "Newer closes could not be checked." A quick hide and show during a check no longer starts a second chain of checks. A page that throws while drawing one result is logged to the console and still gets the next check.
 
 ### L5 Candles (optional toggle)
 - **Data:** a new committed file `data/prices/btc-ohlc.json` with Bitstamp daily OHLC (2011-08-18 on), plus a schema and a pipeline step.

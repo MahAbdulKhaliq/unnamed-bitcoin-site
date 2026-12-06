@@ -106,9 +106,14 @@ export function startLive(opts: { lastDate: string; onUpdate: (s: LiveState) => 
     const s = await checkLive(opts.lastDate, opts.fetchFn);
     running = false;
     if (stopped) return;
-    opts.onUpdate(s);
     wait = s.ok ? every : Math.min(wait * 2, 600_000);
     if (doc.visibilityState === 'visible' && timer === undefined) timer = setTimeout(run, wait);
+    // The next check is already scheduled, so a page that fails to draw one result still gets the next.
+    try {
+      opts.onUpdate(s);
+    } catch (e) {
+      console.error(e);
+    }
   };
   const onVisibility = () => {
     if (doc.visibilityState === 'visible' && timer === undefined && !running) void run();

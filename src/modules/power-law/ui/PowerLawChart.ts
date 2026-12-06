@@ -6,7 +6,7 @@ import { logTicks } from '../../../lib/chart/logTicks.ts';
 import { Chart } from '../../../lib/chart/setup.ts';
 import { placeLabels, type Box, type LabelRequest, type PlacedLabel } from '../../../lib/chart/labels.ts';
 import { COLORS, readTheme } from '../../../lib/chart/theme.ts';
-import { MOBILE_BREAKPOINT, X_MAX, X_MIN, tickLabel, ticksFor } from '../../../lib/chart/yearTicks.ts';
+import { MOBILE_BREAKPOINT, X_MAX, X_MIN, tickLabels, ticksFor } from '../../../lib/chart/yearTicks.ts';
 import { clampSpan, isFull, X_LIMITS, Y_LIMITS, type Range, type Span } from '../../../lib/chart/zoom.ts';
 import { zoomInput } from '../../../lib/chart/zoomInput.ts';
 import { tOf } from '../../../lib/time.ts';
@@ -401,7 +401,7 @@ export function createPowerLawChart(
           afterBuildTicks: (ax) => {
             ax.ticks = ticksFor(ax.min, ax.max, ax.chart.width).map((value) => ({ value }));
           },
-          ticks: { color: theme.muted, autoSkip: false, maxRotation: 0, callback: (v, i, ts) => tickLabel(Number(v), i > 0 ? ts[i - 1]!.value : undefined) },
+          ticks: { color: theme.muted, autoSkip: false, maxRotation: 0, callback: (_v, i, ts) => tickLabels(ts.map((x) => x.value))[i] },
         },
         y: {
           ...axis,
