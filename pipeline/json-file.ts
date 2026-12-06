@@ -53,8 +53,10 @@ export function writeData(path: string, value: unknown): boolean {
   return true;
 }
 
+const blockFor = (ms: number): void => void Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+
 /** On Windows a file rewritten moments ago can still be held by a scanner or sync client, so the rename is retried briefly. */
-export function renameRetrying(from: string, to: string, rename = renameSync, sleep = (ms: number) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)): void {
+export function renameRetrying(from: string, to: string, rename: (from: string, to: string) => void = renameSync, sleep: (ms: number) => void = blockFor): void {
   for (let attempt = 1; ; attempt++) {
     try {
       rename(from, to);
