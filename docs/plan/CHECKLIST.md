@@ -39,8 +39,9 @@ Built from [DESIGN.md](DESIGN.md). Tick an item only once its **Done when** has 
 - [x] **2.1 Stats** (`src/lib/stats/{ols,quantile,rng,bootstrap}.ts`).
   Done when: OLS matches hand-computed values; the seeded RNG gives the same sequence for the same seed; QR reproduces RESEARCH §5's 2013+ q95 slope 4.453 ±0.001.
   *Verified 2026-12-06: 11 tests in `src/lib/stats/stats.test.ts`; QR on committed data to 2026-12-05 gives q95/q50/q05 slopes 4.4528/5.1992/5.6935 (2013+) and 4.8966/5.8190/5.8343 (2010+), all matching RESEARCH §5.*
-- [ ] **2.2 `fit`, `bands`, `checkInvariants`** (`src/modules/power-law/model/`).
+- [x] **2.2 `fit`, `bands`, `checkInvariants`** (`src/modules/power-law/model/`).
   Done when: the **golden master** passes. Fixture `tests/fixtures/prototype-2026-12-05.json` holds the unrounded Coin Metrics closes from RESEARCH §3 plus 40,800. nFair, AFair, topP and topC must match within 1e-9 relative, botP and botC within 1e-4, and the reference values (fair $107,774; top 2029-09-02 $302,661; bottom 2030-07-29 $101,887) within $1.
+  *Verified 2026-12-06: `src/modules/power-law/tests/golden-master.test.ts` (14 tests) and `invariants.test.ts` (5). Relative errors: nFair 2e-16, AFair 2e-14, topP 2e-14, topC 6e-14, botP 1.7e-5, botC 6.9e-5; reference values $107,773.52 / $40,800.00 / $302,660.87 / $101,887.31. Mutation-checked (topC max instead of min; a 2% on-line tolerance): both fail tests. Expected params live in `config/prototype.json`, shared with the Prototype preset.*
 - [ ] **2.3 Property tests** (fast-check): top never crosses fair, bottom never crosses fair, both converge as t grows, every included top is on or above the top line, a refit gives identical params; plus anchor variants (`latest`, `ls`, blend).
   Done when: all pass with ≥ 500 runs each, and `checkInvariants` reports a violation for a hand-made crossing parameter set.
 - [ ] **2.4 Extremes detection** (`model/extremes.ts` + `config/extremes.json`): halving-relative windows, the 2021-04-13 override, the 2011 and Mar 2020 exclusions, provisional status, and the provisional low taken from Bitstamp lows.

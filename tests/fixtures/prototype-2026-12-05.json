@@ -1,0 +1,99 @@
+{
+  "description": "Golden master: the prototype (docs/plan/prototype, saved 2026-12-05) extremes with unrounded Coin Metrics PriceUSD closes (RESEARCH §3), its parameters, and the README reference values.",
+  "extremes": [
+    {
+      "kind": "top",
+      "date": "2013-12-04",
+      "price": 1134.93223088837,
+      "basis": "close",
+      "status": "confirmed",
+      "source": "detected"
+    },
+    {
+      "kind": "top",
+      "date": "2017-12-16",
+      "price": 19640.5138834015,
+      "basis": "close",
+      "status": "confirmed",
+      "source": "detected"
+    },
+    {
+      "kind": "top",
+      "date": "2021-04-13",
+      "price": 63445.638314436,
+      "basis": "close",
+      "status": "confirmed",
+      "source": "override"
+    },
+    {
+      "kind": "top",
+      "date": "2021-11-08",
+      "price": 67541.7555081824,
+      "basis": "close",
+      "status": "confirmed",
+      "source": "detected"
+    },
+    {
+      "kind": "top",
+      "date": "2025-10-06",
+      "price": 124824.453666861,
+      "basis": "close",
+      "status": "confirmed",
+      "source": "detected"
+    },
+    {
+      "kind": "bottom",
+      "date": "2015-01-14",
+      "price": 175.637640561075,
+      "basis": "close",
+      "status": "confirmed",
+      "source": "detected"
+    },
+    {
+      "kind": "bottom",
+      "date": "2018-12-15",
+      "price": 3185.07404383402,
+      "basis": "close",
+      "status": "confirmed",
+      "source": "detected"
+    },
+    {
+      "kind": "bottom",
+      "date": "2022-11-09",
+      "price": 15758.2912819988,
+      "basis": "close",
+      "status": "confirmed",
+      "source": "detected"
+    },
+    {
+      "kind": "bottom",
+      "date": "2026-12-05",
+      "price": 40800,
+      "basis": "intraday",
+      "status": "provisional",
+      "source": "detected"
+    }
+  ],
+  "reference": [
+    {
+      "date": "2026-12-05",
+      "line": "fair",
+      "price": 107774
+    },
+    {
+      "date": "2026-12-05",
+      "line": "bottom",
+      "price": 40800
+    },
+    {
+      "date": "2029-09-02",
+      "line": "top",
+      "price": 302661
+    },
+    {
+      "date": "2030-07-29",
+      "line": "bottom",
+      "price": 101887
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "description": "The prototype's settings (docs/plan/prototype/README.md, saved 2026-12-05): the Prototype preset and the golden master's expected fit.",
+  "asOf": "2026-12-05",
+  "params": {
+    "nFair": 4.50134422969203,
+    "AFair": 7.174459311325224e-13,
+    "topP": 0.6564177390911788,
+    "topC": 137.4129258462951,
+    "botP": 0.4720332372096204,
+    "botC": 61.46273552497792
+  },
+  "offsets": { "top": 500, "bottom": 830 }
+}

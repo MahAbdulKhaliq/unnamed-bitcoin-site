@@ -84,7 +84,7 @@ type Anchor = 'latest' | 'ls' | { blend: number };
 detectExtremes(prices: PriceRow[], halvings: Halving[], cfg: ExtremesConfig, asOf: string): Extreme[]
 fit(extremes: Extreme[], opts: { anchor: Anchor }): Params        // spec algorithm, RESEARCH §3
 bands(p: Params): { fair(t), top(t), bottom(t) }
-checkInvariants(p: Params, extremes: Extreme[], tRange): Violation[]  // shown in UI, never clamped
+checkInvariants(p: Params, extremes: Extreme[]): Violation[]          // shown in UI, never clamped; exact for all t > 0
 projectCycles(p, halvings, offsets): Projection[]                  // date range + price at the mean date
 ```
 
@@ -150,3 +150,4 @@ projectCycles(p, halvings, offsets): Projection[]                  // date range
 - 2026-12-05, phase 1: Coin Metrics fetched in full every run; halving estimate anchored to the last block before 00:00 UTC. Refinements by the builder within the approved design; **accepted by the operator 2026-12-06**.
 - 2026-12-05, phase 1: the cross-check window is the last 30 days. The first backfill counted every day as new and flagged 153 historical days (96 in 2011); the design intent was to judge newly published days only. **Accepted by the operator 2026-12-06**.
 - 2026-12-05, phase 1: Coin Metrics revisions of more than 3% to stored closes are flagged and stop the update until allow-listed. Found by phase 1 QA; **accepted by the operator 2026-12-05**.
+- 2026-12-06, phase 2: `checkInvariants` takes no t range. The gap term C·t^−p has the sign of C for every t > 0 and shrinks to 0 only when p > 0, so the crossing and convergence checks are exact for all t; the top check uses each top's own date. Builder refinement within the approved design; not yet explicitly accepted.

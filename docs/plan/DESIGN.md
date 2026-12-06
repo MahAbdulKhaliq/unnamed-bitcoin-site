@@ -109,7 +109,7 @@ type Anchor = 'latest' | 'ls' | { blend: number };
 detectExtremes(prices: PriceRow[], halvings: Halving[], cfg: ExtremesConfig, asOf: string): Extreme[]
 fit(extremes: Extreme[], opts: { anchor: Anchor }): Params        // spec algorithm, RESEARCH §3
 bands(p: Params): { fair(t), top(t), bottom(t) }
-checkInvariants(p: Params, extremes: Extreme[], tRange): Violation[]  // shown in UI, never clamped
+checkInvariants(p: Params, extremes: Extreme[]): Violation[]          // shown in UI, never clamped; exact for all t > 0
 projectCycles(p, halvings, offsets): Projection[]                  // date range + price at the mean date
 ```
 
