@@ -1,0 +1,23 @@
+{
+  "description": "Power-law fit of the prototype's 9 extremes (tests/fixtures/prototype-2026-12-05.json), computed in Google Sheets with LINEST and cell formulas, independent of src/modules/power-law/model. Values copied from the sheet's effectiveValue on 2026-12-06; refresh by hand if the fixture changes.",
+  "sheet": "https://docs.google.com/spreadsheets/d/1q4QqyjtXw06EvhClBf2Roy4S752gMJAYU8fTkqNkxt8/edit",
+  "exportedAt": "2026-12-06",
+  "regressions": {
+    "topSlope": 3.948436453689743,
+    "topIntercept": -22.34213394320634,
+    "bottomSlope": 5.0542520056943285,
+    "bottomIntercept": -33.5840236716398
+  },
+  "params": {
+    "nFair": 4.501344229692036,
+    "AFair": 7.174459311324765e-13,
+    "topP": 0.6564177390911745,
+    "topC": 137.4129258462943,
+    "botP": 0.47204113760300803
+  },
+  "botC": {
+    "latest": 61.467002198846785,
+    "ls": 50.08962747889105,
+    "blend0.5": 55.48746923751716
+  }
+}

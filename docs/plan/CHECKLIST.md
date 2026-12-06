@@ -51,8 +51,9 @@ Built from [DESIGN.md](DESIGN.md). Tick an item only once its **Done when** has 
 - [x] **2.5 Projections** (`model/project.ts`): offset ranges from confirmed cycles, a mean marker, and the prototype preset (+500/+830).
   Done when: the prototype preset reproduces 2029-09-02 and 2030-07-29, and measured offsets match RESEARCH §2.
   *Verified 2026-12-06: `tests/projections.test.ts` (4 tests). The prototype preset (params, +500/+830, its six assumed halvings now in `config/prototype.json`) reproduces all 12 of the prototype's projected markers, dates exactly and prices within $1. Measured offsets as of 2026-12-05: tops min/mean/max 371/494/546, bottoms 777/859.3/912 (RESEARCH §2). Live projections combine each forecast halving's range with the offset range (2028 top: 2029-08-21, range 2029-04-05…2029-10-27). Mutation-checked (first top per cycle instead of last).*
-- [ ] **2.6 Spreadsheet oracle**: a Google Sheet using LINEST for the top and bottom lines and both gap regressions from the 9 extremes; values exported to `tests/oracle/expected.json` with the sheet URL.
+- [x] **2.6 Spreadsheet oracle**: a Google Sheet using LINEST for the top and bottom lines and both gap regressions from the 9 extremes; values exported to `tests/oracle/expected.json` with the sheet URL.
   Done when: `oracle.test.ts` passes within 1e-9 and shares no code with `model/`.
+  *Verified 2026-12-06: sheet "Power-law fit oracle (bitcoin-site, prototype 2026-12-05)" in the operator's Drive (URL in `tests/oracle/expected.json`) computes every value with LINEST and cell formulas over the 9 typed extremes. `tests/oracle/oracle.test.ts` (8 tests) passes; largest relative difference 4.9e-14 (topC). The expected values come only from the sheet; the test imports `fit` solely as the subject under test. The sheet's botP (0.472041) matches our fit, not the prototype's 0.472033, which supports RESEARCH §3: the prototype's bottom difference comes from its own script.*
 
 ## Phase 3: Vintages and validation
 
