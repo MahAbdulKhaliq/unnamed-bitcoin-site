@@ -8,6 +8,7 @@ colors:
   ink-soft: "#52514e"
   ink-muted: "#6c6b66"
   hairline: "#e1e0d9"
+  plot: "#f4f3ef"
   range-bar: "#cfcdc4"
   caution: "#a86d0a"
   danger: "#b3261e"
@@ -18,6 +19,7 @@ colors:
   night-ink-soft: "#c3c2b7"
   night-ink-muted: "#898781"
   night-hairline: "#2c2c2a"
+  night-plot: "#232322"
   night-range-bar: "#55544f"
   night-caution: "#e0a640"
   night-danger: "#f2b8b5"
@@ -120,6 +122,7 @@ A warm neutral ground with a small, fixed data palette; the interface owns no ac
 - **Raised Paper** (paper-raised, night-raised): form fields and the chart tooltip, one step off the ground.
 - **Ink, Soft Ink, Muted Ink** (ink, ink-soft, ink-muted and night variants): body text; ledes, notes and the inactive nav; table headers, axis labels and underline colour.
 - **Hairline** (hairline, night-hairline): every divider, the chart grid and table rules.
+- **Plot Ground** (plot, night-plot): the panel behind the power-law chart, one step off the page so the plot reads as its own surface.
 - **Range Bar** (range-bar, night-range-bar): the p25–p75 bars on the percentile charts, quiet enough that the blue latest line reads first.
 - **Price Grey and Excluded Grey** (series-price, series-excluded): the price line between the bands, and excluded extremes.
 
@@ -167,11 +170,11 @@ Flat. Depth is one tonal step: raised paper behind inputs and the tooltip. Every
 - **Tooltip lift** (`box-shadow: 0 2px 8px rgba(0,0,0,.15)`): the chart tooltip only.
 
 ### Named Rules
-**The No Shading Rule.** Nothing on the chart is filled: no bands, no area shading, no boxes. A test probes four empty pixels to keep it that way.
+**The No Shading Rule.** Nothing on the chart is filled: no bands, no area shading, no boxes. A test probes four empty pixels to keep it that way. The one exception is candles: a down day's body is filled, because it marks one day's open-to-close move, not an area. Candles appear only when the reader switches them on and zooms in far enough.
 
 ## Shapes
 
-Small, calm corners: 6px on inputs, buttons, the stale notice and the tooltip; 2px on the focus ring. Rules are 1px hairlines; the one 2px line is the current-page underline in the nav. Chart markers carry the shape language of the data: filled circles for confirmed extremes, hollow for provisional or projected, triangles for the first breach, a bracketed whisker for a projected date range.
+Small, calm corners: 6px on inputs, buttons, the stale notice and the tooltip; 2px on the focus ring. Rules are 1px hairlines; the one 2px line is the current-page underline in the nav. Chart markers carry the shape language of the data: filled circles for confirmed extremes, hollow for provisional or projected, triangles for the first breach, a bracketed whisker for a projected date range, a hollow ring at the end of a dotted line for the live price, and (when switched on) daily candles: hollow body for an up day, filled for a down day, dashed while the day is still trading.
 
 ## Components
 
@@ -189,8 +192,16 @@ Small, calm corners: 6px on inputs, buttons, the stale notice and the tooltip; 2
 - **Style:** 13px, header row in muted ink with a hairline beneath; a total row (tfoot or tr.total) is weight 600 with a hairline above. No zebra striping, no cell borders.
 - **Narrow screens:** each table scrolls inside `.table-wrap`.
 
+### Chart panel
+- **Style:** the power-law plot sits on plot ground with a 1px hairline border and the 6px radius, reaching one spacing step past the column edges on desktop so the canvas keeps its width. Under 600px it is full-bleed, with no side border or radius.
+- **Zoom:** drag a box, Ctrl/⌘ + scroll at the cursor, middle-drag to pan, double-click to reset; two fingers on touch. A bare scroll still scrolls the page.
+
+### Under the chart
+- **Live status** (14px soft ink, polite live region): the live price and when it was checked, then where each daily close came from. If the check fails it says so, and the committed data stays.
+- **Hints** (12px muted): how to zoom (the mouse or touch wording, by `hover`), and, while candles are on but too narrow, "Zoom in to see candles". A **Reset zoom** button appears only while zoomed.
+
 ### Chart key
-- **Style:** a compact flowing key under the chart, three sentence-case groups (Price, Lines, Markers), each entry a small swatch of the real stroke or marker plus a 12px label.
+- **Style:** a compact flowing key under the chart, three sentence-case groups (Price, Lines, Markers), each entry a small swatch of the real stroke or marker plus a 12px label. Price includes the live-price entry, and the candle entry while candles are on.
 
 ### Percentile range chart (signature)
 - **Style:** one row per halving era plus "All days": a thin p5–p95 rule, a range-bar p25–p75 bar, an ink median tick, on a log axis. One blue line marks the latest value across all rows; the ratio chart adds a dashed 1× line. HTML/CSS, aria-hidden, with a text caption; the table beneath is the accessible data.
@@ -209,5 +220,5 @@ Small, calm corners: 6px on inputs, buttons, the stale notice and the tooltip; 2
 ### Don't:
 - **Don't** add an interface accent colour, gradients, or shadows beyond the tooltip's.
 - **Don't** shade or fill any area on the chart.
-- **Don't** use cards or boxed panels for content; use hairlines and space.
+- **Don't** use cards or boxed panels for content; use hairlines and space. The power-law chart's plot panel is the one exception.
 - **Don't** add uppercase eyebrow labels or kickers.

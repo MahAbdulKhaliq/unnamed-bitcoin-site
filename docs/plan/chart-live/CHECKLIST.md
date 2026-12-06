@@ -52,7 +52,8 @@ Build in order; tick an item only when its *Done when* is verified, with the evi
 
 ## L6 Finish
 
-- [ ] **L6.1 Look, docs**: screenshots (1280/375, light/dark, zoomed, candles); root `DESIGN.md` and verify feature files updated.
+- [x] **L6.1 Look, docs**: screenshots (1280/375, light/dark, zoomed, candles); root `DESIGN.md` and verify feature files updated.
   Done when: screenshots saved under `.claude/verify-evidence/chart-live/`; docs describe the built behaviour.
+  *Verified 2026-12-06: .claude/skills/verify/scripts/live-shots.mjs wrote 12 screenshots to .claude/verify-evidence/chart-live/ (live-{default,weeks-line,weeks-candles}-{1280,375}-{light,dark}.png) from the dev server with the real APIs; earlier zoom-*.png and panel shots are there too. Looked at weeks-candles 1280 light and 375 dark: hollow up and filled down bodies in zone grey, dashed partial Dec 6 candle, live ring, status line wraps cleanly at 375, key entries. Root DESIGN.md: plot / night-plot tokens, Plot Ground, Chart panel and Under the chart components, the candle exception to the No Shading Rule, the live-ring and candle shapes, the panel exception to boxed panels. Verify feature files: power-law-chart.md gains zoom, live and candles sub-features, the three specs, live-shots and the e2e routing gotcha; controls.md gains the candle toggle and display-toggle preset rule.*
 - [ ] **L6.2 Independent QA**: `qa-reviewer` against [QA.md](QA.md); findings fixed and re-checked.
   Done when: the reviewer's findings are fixed or recorded, and the re-check is green.
