@@ -1,12 +1,12 @@
 // The viewer's settings. They live in page memory and the URL query only; they never touch data.
-import type { Anchor, Params } from '../model/types.ts';
+import type { Anchor, Params, ViewParams } from '../model/types.ts';
 import { PERIODS, type CandlePeriod } from './candles.ts';
 
 /** Where projections come from: the measured halving offsets, or the prototype's fixed +500/+830 days. */
 export type ProjectionSource = 'measured' | 'prototype';
 
 export interface ViewState {
-  params: Params;
+  params: ViewParams;
   anchor: Anchor;
   projection: ProjectionSource;
   uncertainty: boolean;
@@ -18,7 +18,8 @@ export interface ViewState {
 
 export type CandleSize = 'auto' | CandlePeriod;
 
-export const PARAM_KEYS = ['nFair', 'AFair', 'topP', 'topC', 'botP', 'botC'] as const satisfies readonly (keyof Params)[];
+/** Every param the form and the URL carry. A link from before the slopes has no topS or botS and keeps the default's. */
+export const PARAM_KEYS = ['nFair', 'AFair', 'topP', 'topC', 'botP', 'botC', 'topS', 'botS'] as const satisfies readonly (keyof Params)[];
 
 export const anchorText = (a: Anchor) => (typeof a === 'string' ? a : `blend:${a.blend}`);
 
@@ -61,7 +62,7 @@ export function decodeView(query: string, defaults: ViewState): ViewState {
   const size = q.get('cs');
   const flag = (k: string, d: boolean) => (q.get(k) === '1' ? true : q.get(k) === '0' ? false : d);
   return {
-    params: Object.fromEntries(PARAM_KEYS.map((k) => [k, num(k)])) as unknown as Params,
+    params: Object.fromEntries(PARAM_KEYS.map((k) => [k, num(k)])) as unknown as ViewParams,
     anchor: parseAnchor(q.get('anchor')) ?? defaults.anchor,
     projection: projection === 'measured' || projection === 'prototype' ? projection : defaults.projection,
     uncertainty: flag('u', defaults.uncertainty),

@@ -110,7 +110,10 @@ export interface BuildContext {
 ```ts
 type Extreme = { kind: 'top'|'bottom'; date: string; price: number; basis: 'close'|'intraday';
                  status: 'confirmed'|'provisional'|'excluded'; source: 'detected'|'override' };
-type Params = { nFair: number; AFair: number; topP: number; topC: number; botP: number; botC: number };
+type FitParams = { nFair: number; AFair: number; topP: number; topC: number; botP: number; botC: number };
+// Owner change 2026-12-07 (standing S6): each gap gains a log slope, 0 when absent, so a line can be its own power law
+// (the Traditional preset, Bitbo's resistance). ln Top = ln Fair + topC·t^−topP + topS·ln t; ln Bottom = ln Fair − botC·t^−botP + botS·ln t.
+type Params = FitParams & { topS?: number; botS?: number };
 type Anchor = 'latest' | 'ls' | { blend: number };
 detectExtremes(prices: PriceRow[], halvingDates: UtcDate[], cfg: ExtremesConfig, asOf: UtcDate): Extreme[]
 fit(extremes: Extreme[], opts: { anchor: Anchor }): Params        // spec algorithm, RESEARCH §3

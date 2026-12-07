@@ -4,7 +4,8 @@ import { formatPrice } from '../../src/lib/chart/format.ts';
 import { bands } from '../../src/modules/power-law/model/bands.ts';
 import { datasets, open, parseTip, pixelOf, pointOf, tAt, tOfTitle } from './chart-page.ts';
 
-const KEYS = ['nFair', 'AFair', 'topP', 'topC', 'botP', 'botC'] as const;
+const FITTED = ['nFair', 'AFair', 'topP', 'topC', 'botP', 'botC'] as const;
+const KEYS = [...FITTED, 'topS', 'botS'] as const;
 const form = (page: Page) => page.getByRole('form', { name: 'Model settings' });
 const inputValues = (page: Page) => Promise.all(KEYS.map((k) => form(page).locator(`input[name=${k}]`).inputValue()));
 
@@ -57,7 +58,7 @@ test('the Prototype preset restores the prototype: fair $107,774 on 2026-12-05 a
   expect(new URL(page.url()).searchParams.get('projection')).toBe('prototype');
 });
 
-test('the Traditional preset draws Bitbo’s power law: fair 10^-17.016 x days^5.845, bands at 0.35x and 3.5x', async ({ page }) => {
+test('the Traditional preset draws Bitbo’s three power laws: fit 10^-17.016 t^5.845, support 0.35x, resistance 10^-13.369 t^5.029', async ({ page }) => {
   await open(page);
   await form(page).getByLabel('Preset').selectOption('traditional');
   await expect(form(page).getByLabel('Preset')).toHaveValue('traditional');
@@ -66,7 +67,10 @@ test('the Traditional preset draws Bitbo’s power law: fair 10^-17.016 x days^5
   const fair = 10 ** -17.016 * t ** 5.845;
   const tip = await tooltipOn(page, '2026-12-05');
   const row = (label: string) => tip.rows.find((r) => r.label === label)?.raw;
-  expect([row('Fair price'), row('Top line'), row('Bottom line')]).toEqual([formatPrice(fair), formatPrice(fair * 3.5), formatPrice(fair * 0.35)]);
+  // Resistance measured from Bitbo's chart: 10^3.647 x t^-0.816 times the fit line.
+  const resistance = 10 ** (-17.016 + 3.647) * t ** (5.845 - 0.816);
+  expect([row('Fair price'), row('Top line'), row('Bottom line')]).toEqual([formatPrice(fair), formatPrice(resistance), formatPrice(fair * 0.35)]);
+  expect(await inputValues(page)).toEqual(['5.845', String(10 ** -17.016), '0', String(Math.LN10 * 3.647), '0', String(Math.log(1 / 0.35)), '-0.816', '0']);
   // Its invariant warnings are hidden by design; an edit makes the view custom and brings them back.
   await expect(page.locator('#warnings')).toBeHidden();
   await form(page).locator('input[name=topC]').fill('1.3');
@@ -150,7 +154,14 @@ test('uncertainty draws dotted p5 and p95 lines with no fill, adds ranges to the
 
 test('the arrow keys nudge each param by 1% at any scale, and any typed value stays valid', async ({ page }) => {
   const data = await open(page);
-  for (const k of KEYS) {
+  // The slopes are 0 on the latest fit: a nudge from 0 is 0.01.
+  for (const k of ['topS', 'botS'] as const) {
+    const input = form(page).locator(`input[name=${k}]`);
+    expect(await input.inputValue()).toBe('0');
+    await input.press('ArrowUp');
+    expect(await input.inputValue()).toBe('0.01');
+  }
+  for (const k of FITTED) {
     const input = form(page).locator(`input[name=${k}]`);
     await input.press('ArrowUp');
     expect(Number(await input.inputValue()) / data.params[k], k).toBeCloseTo(1.01, 12);

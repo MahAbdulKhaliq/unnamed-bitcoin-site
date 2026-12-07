@@ -79,6 +79,20 @@ Your answers (2026-12-07) set the following:
   - with a live price.
 - **Independent QA:** the qa-reviewer runs against `docs/plan/standing/QA.md`, in the background. Then fix, re-check (sonnet, narrow) and commit each phase after `npm run gate`.
 
+### S6 Exact power-law lines (owner request 2026-12-07)
+Bitbo's chart (owner screenshot, 2026-12-07) has three straight power laws, measured from its pixels to within 2% (log10 residual at most 0.008):
+- fit: 10^-17.025 x t^5.848 (published 10^-17.016 x t^5.845; the preset keeps the published values);
+- support: 10^-17.480 x t^5.849, a constant 0.35x fair;
+- resistance: 10^-13.378 x t^5.032, a flatter line: about 25x fair in Jul 2010, 3.6x at the 2025 top, 2.2x in 2040.
+
+Our top line (fair x e^(topC t^-topP)) can come within 32% of that resistance at best, so each gap gains a log-slope term:
+- **ln Top = ln Fair + topC*t^-topP + topS*ln t; ln Bottom = ln Fair - botC*t^-botP + botS*ln t.**
+- With topP = 0 the top line is exactly 10^a x t^n, a = log10 AFair + topC/ln 10, n = nFair + topS. Traditional: topP 0, topC = ln 10 x 3.647, topS = -0.816 (Bitbo's resistance relative to its measured fit line); botP 0, botC = ln(1/0.35), botS 0.
+- `topS` and `botS` are optional in `Params` and read as 0 when absent, so the fit, the bootstrap, the vintages and the committed data keep their six numbers. The view's params always carry all eight (`ViewParams`).
+- Form: two more inputs, "Top gap slope" and "Bottom gap slope". URL: `topS` and `botS` join the param keys; a link without them reads 0, so every old link keeps its view.
+- Invariants: with a slope the gap's sign is not fixed for all t, so the crossing checks sample t up to 2100 and name the year a line meets fair. Traditional's warnings stay hidden (S5.4).
+- Standing: a day whose top line is not above its bottom line has no place in the band (`bandPosition` NaN, so no ranking).
+
 ## Critical files
 - **New:** `src/modules/power-law/model/standing.ts`, `src/modules/power-law/ui/standing.ts`, `src/modules/power-law/tests/standing.test.ts`, `tests/e2e/standing.spec.ts`
 - **Changed:** `src/modules/power-law/Page.astro`, `src/pages/index.astro`, `src/modules/registry.ts`, `astro.config.mjs`, and the e2e page lists

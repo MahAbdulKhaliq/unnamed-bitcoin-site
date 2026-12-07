@@ -52,3 +52,14 @@ Design: [DESIGN.md](DESIGN.md). QA: [QA.md](QA.md). Tick an item only once its "
 - [x] **S5.4 No warnings on Traditional** (`ui/Controls.ts`, `controls.spec`): owner request 2026-12-07.
   Done when: controls.spec shows #warnings hidden on Traditional, visible after an edit makes the view Custom, and hidden again on reselecting it; `npm run gate` passes.
   *Verified 2026-12-07: controls.spec shows #warnings hidden on Traditional, visible after typing topC 1.3 (Custom), hidden again on reselecting Traditional; npm run gate passed (playwright 111).*
+
+## S6 Exact power-law lines
+
+- [x] **S6.1 Slope terms in the model** (`model/types.ts`, `model/bands.ts`, `model/invariants.ts`, `model/standing.ts`, unit tests): `topS`/`botS` optional, read as 0; invariants sample the crossing when a slope is set; `bandPosition` is NaN where top <= bottom.
+  Done when: unit tests show topP 0 with topS gives exactly 10^a x t^n, absent slopes change nothing (golden master and existing tests pass), a slope that meets fair before 2100 warns with the year, and crossed lines give no ranking.
+  *Verified 2026-12-07: slopes.test (7 tests) shows topP 0 with topS gives 10^a x t^n to 1e-12, absent slopes leave fitted lines bit-identical, Traditional equals Bitbo's three lines, a slope meeting fair before 2100 warns with the year (2089 for Traditional's top, 2017 for a test bottom) and drops the convergence warning, and crossed lines give no ranking; FitParams keeps the fit and bootstrap at six numbers; all 288 unit tests pass, golden master included.*
+- [x] **S6.2 Form, URL and presets** (`ui/urlState.ts`, `ui/Controls.ts`, `Page.astro`, `config/traditional.json`, `urlState.test`, `controls.spec`): two inputs, `topS`/`botS` in the URL, Traditional's resistance from S6.
+  Done when: a link without `topS`/`botS` restores its old view; controls.spec checks Traditional's fair, resistance and support on a hovered day against 10^-17.016 t^5.845, 10^(log10 fair-A + 3.647) t^(5.845 - 0.816) and 0.35x fair; `npm run gate` passes; the chart matches the owner's screenshot (resistance above the 2011, 2013 and 2017 tops, close to the 2021 and 2025 tops).
+  *Verified 2026-12-07: urlState.test reads a six-param link with slopes 0 and round-trips topS=-0.816; controls.spec checks Traditional's eight inputs and its fair, resistance (10^-13.369 t^5.029) and support (0.35x) on 2026-12-05 from the published and measured formulas, and slopes nudging 0 to 0.01; npm run gate passed (playwright 111). On the preview the chart matches the owner's Bitbo screenshot (resistance touches the 2011, 2013, 2017 and 2025 tops, above the 2021 tops; support parallel under fair), warnings hidden, no overflow at 375 px; .claude/verify-evidence/traditional-exact.png.*
+- [ ] **S6.3 Docs and independent QA**: DESIGN and ARCHITECTURE model formula, QA rows, verify map; a qa-reviewer pass on S6.
+  Done when: the reviewer's findings are fixed and re-checked.

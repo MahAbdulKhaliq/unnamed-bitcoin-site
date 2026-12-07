@@ -1,6 +1,6 @@
 import { ols } from '../../../lib/stats/ols.ts';
 import { tOf } from '../../../lib/time.ts';
-import type { Anchor, Extreme, Params } from './types.ts';
+import type { Anchor, Extreme, FitParams } from './types.ts';
 
 const included = (extremes: readonly Extreme[], kind: Extreme['kind']) => extremes.filter((e) => e.kind === kind && e.status !== 'excluded');
 
@@ -13,7 +13,7 @@ export const hasEnoughCycles = (extremes: readonly Extreme[]): boolean => includ
  * 2. Each extreme's log gap to fair is regressed on ln t to give the gap exponent.
  * 3. topC is lowered until every top is on or above the top line; botC follows the anchor.
  */
-export function fit(extremes: readonly Extreme[], { anchor }: { anchor: Anchor }): Params {
+export function fit(extremes: readonly Extreme[], { anchor }: { anchor: Anchor }): FitParams {
   // Sorted so float summation, and therefore the fit, never depends on the input order.
   const points = (kind: Extreme['kind']) =>
     included(extremes, kind)

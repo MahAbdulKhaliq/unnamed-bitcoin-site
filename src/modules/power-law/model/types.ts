@@ -12,10 +12,12 @@ export interface Extreme {
 }
 
 /**
- * ln Fair = ln AFair + nFair·ln t; ln Top = ln Fair + topC·t^−topP; ln Bottom = ln Fair − botC·t^−botP,
- * with t in days since GENESIS.
+ * ln Fair = ln AFair + nFair·ln t; ln Top = ln Fair + topC·t^−topP + topS·ln t; ln Bottom = ln Fair − botC·t^−botP + botS·ln t,
+ * with t in days since GENESIS. The slopes are 0 when absent: the fit never sets them. With a gap exponent of 0 a slope
+ * makes that line its own power law, as in the Traditional preset.
  */
-export interface Params {
+/** The six numbers a fit produces. */
+export interface FitParams {
   nFair: number;
   AFair: number;
   topP: number;
@@ -23,6 +25,14 @@ export interface Params {
   botP: number;
   botC: number;
 }
+
+export interface Params extends FitParams {
+  topS?: number;
+  botS?: number;
+}
+
+/** Params with both slopes set: what a view, the form and the URL carry. */
+export type ViewParams = Required<Params>;
 
 /** How botC is set: through the latest low, the least-squares intercept, or a log-space blend (1 = latest, 0 = ls). */
 export type Anchor = 'latest' | 'ls' | { blend: number };

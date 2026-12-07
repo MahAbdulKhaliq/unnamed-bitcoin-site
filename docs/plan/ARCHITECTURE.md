@@ -85,7 +85,10 @@ export interface BuildContext {
 ```ts
 type Extreme = { kind: 'top'|'bottom'; date: string; price: number; basis: 'close'|'intraday';
                  status: 'confirmed'|'provisional'|'excluded'; source: 'detected'|'override' };
-type Params = { nFair: number; AFair: number; topP: number; topC: number; botP: number; botC: number };
+type FitParams = { nFair: number; AFair: number; topP: number; topC: number; botP: number; botC: number };
+// Owner change 2026-12-07 (standing S6): each gap gains a log slope, 0 when absent, so a line can be its own power law
+// (the Traditional preset, Bitbo's resistance). ln Top = ln Fair + topC·t^−topP + topS·ln t; ln Bottom = ln Fair − botC·t^−botP + botS·ln t.
+type Params = FitParams & { topS?: number; botS?: number };
 type Anchor = 'latest' | 'ls' | { blend: number };
 detectExtremes(prices: PriceRow[], halvingDates: UtcDate[], cfg: ExtremesConfig, asOf: UtcDate): Extreme[]
 fit(extremes: Extreme[], opts: { anchor: Anchor }): Params        // spec algorithm, RESEARCH §3
@@ -159,6 +162,7 @@ projectCycles(p, halvings: FutureHalving[], offsets): Projection[] // range = ha
 - 2026-12-05, phase 1: the cross-check window is the last 30 days. The first backfill counted every day as new and flagged 153 historical days (96 in 2011); the design intent was to judge newly published days only. **Accepted by the operator 2026-12-06**.
 - 2026-12-05, phase 1: Coin Metrics revisions of more than 3% to stored closes are flagged and stop the update until allow-listed. Found by phase 1 QA; **accepted by the operator 2026-12-05**.
 - 2026-12-06, phase 2: `checkInvariants` takes no t range. The gap term C·t^−p has the sign of C for every t > 0 and shrinks to 0 only when p > 0, so the crossing and convergence checks are exact for all t; the top check uses each top's own date. **Accepted by the operator 2026-12-06**.
+- 2026-12-07, standing S6 (owner): with a gap slope (topS or botS not 0) the gap's sign can change with t, so `checkInvariants` samples t monthly from 2010 to 2100 for the year a line meets fair, and the convergence check applies only without a slope.
 - 2026-12-06, phase 2: the provisional low is the lowest Bitstamp intraday low **inside the bottom window** (H+700 onward), not "since the cycle top". This is a behaviour change: a low between the cycle top and H+700 is ignored. On today's data both rules pick 2026-12-05. Chosen so provisional and confirmed bottoms use the same window. **Accepted by the operator 2026-12-06**.
 - 2026-12-06, phase 2: signatures. `detectExtremes` takes halving dates (`UtcDate[]`) instead of halving records; `measureOffsets(extremes, pastHalvings)` is new (it turns confirmed extremes into the offset ranges `projectCycles` needs, and throws when a kind has no confirmed extreme yet); `fit` rejects a blend outside 0…1. **Accepted by the operator 2026-12-06**.
 - 2026-12-06, phase 2: layout. `src/modules/power-law/config/prototype.json` holds the prototype's parameters, +500/+830 offsets and six assumed halving dates, shared by the golden master and the Prototype preset; `tests/fixtures/` holds the golden-master inputs. **Accepted by the operator 2026-12-06**.

@@ -30,7 +30,7 @@ const past = halvings.past.map((h) => parseUtcDate(h.date));
 const { extremes, params: latestParams } = latestFit(prices, past, asOf);
 const fixed = (days: number) => ({ min: days, mean: days, max: days });
 
-const latest: ViewState = { params: latestParams, anchor: 'latest', projection: 'measured', uncertainty: false, candles: false, candleSize: 'auto' };
+const latest: ViewState = { params: { ...latestParams, topS: 0, botS: 0 }, anchor: 'latest', projection: 'measured', uncertainty: false, candles: false, candleSize: 'auto' };
 const data: PowerLawChartData & { presets: Presets } = {
   prices: prices.map(([d, close]) => [tOf(parseUtcDate(d)), close]),
   halvings: past.map(tOf),
@@ -49,9 +49,9 @@ const data: PowerLawChartData & { presets: Presets } = {
   bootstrap: bootstrap.points,
   presets: {
     latest,
-    prototype: { params: prototype.params as Params, anchor: 'latest', projection: 'prototype', uncertainty: false, candles: false, candleSize: 'auto' },
+    prototype: { params: { ...(prototype.params as Params), topS: 0, botS: 0 }, anchor: 'latest', projection: 'prototype', uncertainty: false, candles: false, candleSize: 'auto' },
     // Bitbo's long-term power law with fixed bands at 0.35x and 3.5x fair (see config/traditional.json for the sources).
-    traditional: { params: traditional.params as Params, anchor: 'latest', projection: 'measured', uncertainty: false, candles: false, candleSize: 'auto' },
+    traditional: { params: traditional.params, anchor: 'latest', projection: 'measured', uncertainty: false, candles: false, candleSize: 'auto' },
   },
 };
 const low = extremes.find((e) => e.status === 'provisional' && e.kind === 'bottom');
@@ -63,6 +63,8 @@ const inputs: [keyof Params, string][] = [
   ['topC', 'Top gap coefficient'],
   ['botP', 'Bottom gap exponent'],
   ['botC', 'Bottom gap coefficient'],
+  ['topS', 'Top gap slope'],
+  ['botS', 'Bottom gap slope'],
 ];
 const { draws } = bootstrap;
 const validation = validationJson as unknown as ValidationReport & { modelAsOf: string };

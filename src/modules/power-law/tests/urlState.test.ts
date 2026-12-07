@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest';
-import type { Params } from '../model/types.ts';
+import type { ViewParams } from '../model/types.ts';
 import { decodeView, encodeView, sameView, type ViewState } from '../ui/urlState.ts';
 
-const params: Params = { nFair: 4.50134422969203, AFair: 7.174459311325224e-13, topP: 0.6564177390911788, topC: 137.4129258462951, botP: 0.4720332372096204, botC: 61.46273552497792 };
+const params: ViewParams = { nFair: 4.50134422969203, AFair: 7.174459311325224e-13, topP: 0.6564177390911788, topC: 137.4129258462951, botP: 0.4720332372096204, botC: 61.46273552497792, topS: 0, botS: 0 };
 const latest: ViewState = { params, anchor: 'latest', projection: 'measured', uncertainty: false, candles: false, candleSize: 'auto' };
 
 test('the default view has an empty query', () => {
@@ -51,4 +51,15 @@ test('sameView compares every field', () => {
   expect(sameView(latest, { ...latest, candleSize: 'month' })).toBe(false);
   expect(sameView(latest, { ...latest, anchor: 'ls' })).toBe(false);
   expect(sameView(latest, { ...latest, params: { ...params, botC: params.botC * (1 + 1e-15) } })).toBe(false);
+});
+
+test('a link from before the gap slopes keeps its view, and the slopes round-trip', () => {
+  // Written before topS and botS existed: the six params, no slopes.
+  const old = 'nFair=5&AFair=1e-17&topP=0.5&topC=40&botP=0.4&botC=20';
+  expect(decodeView(old, latest).params).toEqual({ nFair: 5, AFair: 1e-17, topP: 0.5, topC: 40, botP: 0.4, botC: 20, topS: 0, botS: 0 });
+  const v: ViewState = { ...latest, params: { ...params, topP: 0, topC: 8.397527834149285, topS: -0.816 } };
+  const q = encodeView(v, latest);
+  expect(q).toContain('topS=-0.816');
+  expect(q).toContain('botS=0');
+  expect(decodeView(q, latest)).toEqual(v);
 });

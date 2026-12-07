@@ -12,7 +12,8 @@ type Lines = ReturnType<typeof bands>;
 export const bandPosition = (price: number, t: number, line: Lines) => {
   const lo = Math.log(line.bottom(t));
   const hi = Math.log(line.top(t));
-  return Number.isFinite(lo) && Number.isFinite(hi) ? (Math.log(price) - lo) / (hi - lo) : NaN;
+  // With a gap slope the lines can cross; a day whose top is not above its bottom has no band either.
+  return Number.isFinite(lo) && Number.isFinite(hi) && hi > lo ? (Math.log(price) - lo) / (hi - lo) : NaN;
 };
 
 /** Below fair, a day is ranked by how many days sat higher in the band; at or above fair, by how many sat lower. */
