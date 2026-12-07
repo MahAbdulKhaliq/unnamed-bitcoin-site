@@ -124,4 +124,5 @@ Built from [DESIGN.md](DESIGN.md). Tick an item only once its **Done when** has 
 
 ## Hand-off
 
-- [ ] **H.1** All items ticked, and the `qa-reviewer` subagent has been run against [QA.md](QA.md), with its findings fixed and re-checked.
+- [x] **H.1** All items ticked, and the `qa-reviewer` subagent has been run against [QA.md](QA.md), with its findings fixed and re-checked.
+  *Verified 2026-12-07: the qa-reviewer ran every QA.md check (A1 to G3) against DESIGN.md and the owner-change plans (chart-live, standing): PASS WITH ISSUES, F2 not run by instruction (existing no-op runs cited). Its defects were fixed in 8929898: AFair=1e-300 blanked the chart (axis labels threw), NaN% in Where Bitcoin stands when a line is 0 or Infinity, absurd prices in warnings; `npm run gate` now also runs validate:data and the gen:types diff like CI; stale docs corrected. A narrow sonnet re-check passed all five, and CI run 47913693429 is green. Process finding acted on: four earlier commits had deployed with red CI (stale percentile a11y tests), so CI is now watched after every push.*
