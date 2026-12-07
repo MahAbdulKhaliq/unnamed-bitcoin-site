@@ -204,7 +204,7 @@ Small, calm corners: 6px on inputs, buttons, the stale notice and the tooltip; 2
 - **Style:** a compact flowing key under the chart, three sentence-case groups (Price, Lines, Markers), each entry a small swatch of the real stroke or marker plus a 12px label. Price includes the live-price entry, and the candle entry while candles are on.
 
 ### Where Bitcoin stands
-- **Style:** a section under the chart notes, above Model settings. An 18px headline ("Bitcoin is currently worse than **X%** of days", or "better" at or above fair) with the share in bold tabular figures, a 13px detail line, then two plain tables: by halving era, and the cycle bottoms (or tops) on the current lines with their share to now and up to then. It recomputes with every settings change and live check. It replaced the Percentile page and its range charts on 2026-12-07; `/percentile/` redirects here.
+- **Style:** a section under the chart notes, above Model settings. An 18px headline ("Based on this fit, Bitcoin is currently worse than **X%** of days", or "better" at or above fair) with the share in bold tabular figures, a 13px detail line, then two plain tables: by halving era, and the cycle bottoms (or tops) on the current lines with their share to now and up to then. It recomputes with every settings change and live check. It replaced the Percentile page and its range charts on 2026-12-07; `/percentile/` redirects here.
 
 ### Stale notice
 - **Style:** a caution-bordered box at the top of the page, 14px, shown only when the data is more than 3 days old.

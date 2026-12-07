@@ -74,21 +74,33 @@ describe('standing', () => {
 });
 
 describe('the lowest (highest) place since', () => {
-  // Log prices on a flat band: -0.5 is position 0.25, below fair; 0.5 is 0.75, above it.
+  // Log prices on a flat band: position = (lp + 1) / 2, so -0.5 is 0.25, below fair; 0.5 is 0.75, above it.
   const at = (pairs: [number, number][]) => pairs.map(([t, lp]) => [t, Math.exp(lp)] as const);
   const now = (t: number, lp: number) => ({ t, price: Math.exp(lp), source: 'close' as const });
-  const recordOf = (pairs: [number, number][], t: number, lp: number) => rank({ days: at([...pairs, [t, lp]]), halvings: [], extremes: [], params: flat, now: now(t, lp) }).record;
+  const recordOf = (pairs: [number, number][], t: number, lp: number) => {
+    const r = rank({ days: at([...pairs, [t, lp]]), halvings: [], extremes: [], params: flat, now: now(t, lp) }).record;
+    // Positions to 9 places, so the expectations can be written exactly.
+    const fix = (d: { date: string; position: number } | null) => d && { ...d, position: +d.position.toFixed(9) };
+    return r && { ...r, since: fix(r.since), deepest: fix(r.deepest) };
+  };
+  const day = (t: number, lp: number) => ({ date: dateOf(t), position: +((lp + 1) / 2).toFixed(9) });
 
   test('no day further out is a record over every day', () => {
-    expect(recordOf([[1, 0], [500, -0.2]], 900, -0.5)).toEqual({ since: null, apart: [] });
+    expect(recordOf([[1, 0], [500, -0.2]], 900, -0.5)).toEqual({ since: null, deepest: null, apart: [] });
   });
 
-  test('the day opening the longest stretch of a year or more, and the few days lower after it', () => {
+  test('the day opening the longest stretch of a year or more, the deepest day of the spell before it, and the few days lower after it', () => {
     // Lower than -0.5 on days 10 and 20, then nothing lower until days 898 and 899.
     const pairs: [number, number][] = [[10, -0.9], [20, -0.6], [400, 0], [898, -0.7], [899, -0.8]];
-    expect(recordOf(pairs, 900, -0.5)).toEqual({ since: dateOf(20), apart: [dateOf(898), dateOf(899)] });
+    expect(recordOf(pairs, 900, -0.5)).toEqual({ since: day(20, -0.6), deepest: day(10, -0.9), apart: [dateOf(898), dateOf(899)] });
     // With nothing lower after day 20, the stretch runs to today.
-    expect(recordOf(pairs.slice(0, 3), 900, -0.5)).toEqual({ since: dateOf(20), apart: [] });
+    expect(recordOf(pairs.slice(0, 3), 900, -0.5)).toEqual({ since: day(20, -0.6), deepest: day(10, -0.9), apart: [] });
+  });
+
+  test('the spell ends a year back with no day further out; no deepest day when the since day is it', () => {
+    // Day 10 is deepest overall, but 490 days pass before day 500, so the spell is days 500 and 600.
+    expect(recordOf([[10, -1.5], [500, -0.8], [600, -0.6]], 1200, -0.5)).toEqual({ since: day(600, -0.6), deepest: day(500, -0.8), apart: [] });
+    expect(recordOf([[10, -0.6], [20, -0.9], [400, 0]], 900, -0.5)).toEqual({ since: day(20, -0.9), deepest: null, apart: [] });
   });
 
   test('no record when the stretch is under a year or broken by too many days', () => {
@@ -97,8 +109,9 @@ describe('the lowest (highest) place since', () => {
     expect(recordOf([[10, -0.9], ...many], 900, -0.5)).toBeNull();
   });
 
-  test('above fair it is the highest place, and ties are not further out', () => {
-    expect(recordOf([[10, 0.9], [20, 0.5], [400, 0]], 900, 0.5)).toEqual({ since: dateOf(10), apart: [] });
+  test('above fair it is the highest place and the highest day of the spell; ties are not further out', () => {
+    expect(recordOf([[10, 0.9], [20, 0.5], [400, 0]], 900, 0.5)).toEqual({ since: day(10, 0.9), deepest: null, apart: [] });
+    expect(recordOf([[10, 0.95], [20, 0.6], [400, 0]], 900, 0.5)).toEqual({ since: day(20, 0.6), deepest: day(10, 0.95), apart: [] });
   });
 });
 

@@ -5,6 +5,8 @@ import type { Share, Standing } from '../model/standing.ts';
 
 const pct = ({ n, count }: Share) => (n ? `${((count / n) * 100).toFixed(1)}%` : 'n/a');
 const place = (x: number) => `${Math.round(x * 100)}%`;
+/** One decimal, where two places in a sentence could round to the same whole percent. */
+const place1 = (x: number) => `${(x * 100).toFixed(1)}%`;
 
 /** Where a band position sits, in words. */
 function placeWords(x: number): string {
@@ -61,7 +63,7 @@ export function renderStanding(headline: HTMLElement, root: HTMLElement, s: Stan
   const verb = below ? 'worse' : 'better';
   const Verb = below ? 'Worse' : 'Better';
 
-  say(s.now.side, [`Bitcoin is currently ${verb} than `, el('strong', pct(s.now), { 'data-share': '' }), ' of days.']);
+  say(s.now.side, [`Based on this fit, Bitcoin is currently ${verb} than `, el('strong', pct(s.now), { 'data-share': '' }), ' of days.']);
 
   const what = s.now.source === 'live' && live ? `live price at ${live.label(live.at)}` : `the ${formatDate(s.now.t)} close`;
   const detail = el(
@@ -77,15 +79,16 @@ export function renderStanding(headline: HTMLElement, root: HTMLElement, s: Stan
   const oneYear = r && new Set(r.apart.map((d) => d.slice(0, 4))).size === 1;
   const days = r?.apart.map((d, i, all) => (oneYear && i < all.length - 1 ? date(d).replace(/, \d{4}$/, '') : date(d))) ?? [];
   const apart = r && (days.length > 3 ? `${days.length} later days` : days.length === 3 ? `${days[0]}, ${days[1]} and ${days[2]}` : days.join(' and '));
-  const since =
-    r &&
-    el(
-      'p',
-      r.since === null
-        ? `No day since ${formatDate(tOf(s.now.from))} sat ${below ? 'lower' : 'higher'} in the band.`
-        : `${apart ? `Apart from ${apart}, the` : 'The'} ${below ? 'lowest' : 'highest'} place in the band since ${date(r.since)}.`,
-      { 'data-standing-since': '' },
-    );
+  // "Today's 7.7% is the lowest place in the band since Mar 24, 2017, when it sat at 6.5%. That earlier low spell went down
+  // to -9.8%, on Aug 24, 2015." The since day is often a shallow edge of the spell, so its depth is named too.
+  const sinceText = () => {
+    if (!r) return null;
+    if (r.since === null) return `No day since ${formatDate(tOf(s.now.from))} sat ${below ? 'lower' : 'higher'} in the band.`;
+    const head = `${apart ? `Apart from ${apart}, today's` : "Today's"} ${place1(s.now.position)} is the ${below ? 'lowest' : 'highest'} place in the band since ${date(r.since.date)}, when it sat at ${place1(r.since.position)}.`;
+    return r.deepest ? `${head} That earlier ${below ? 'low' : 'high'} spell went ${below ? 'down' : 'up'} to ${place1(r.deepest.position)}, on ${date(r.deepest.date)}.` : head;
+  };
+  const text = sinceText();
+  const since = text && el('p', text, { 'data-standing-since': '' });
 
   const eras = table(
     'standing-eras',

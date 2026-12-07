@@ -4,7 +4,7 @@ import halvingsJson from '../../data/chain/halvings.json' with { type: 'json' };
 import pricesJson from '../../data/prices/btc-usd.json' with { type: 'json' };
 import { formatDate, formatPrice } from '../../src/lib/chart/format.ts';
 import type { BtcHalvings, BtcUsdDaily } from '../../src/lib/data/types.ts';
-import { parseUtcDate, tOf } from '../../src/lib/time.ts';
+import { dateOf, parseUtcDate, tOf } from '../../src/lib/time.ts';
 import { latestFit } from '../../src/modules/power-law/model/latest.ts';
 import { standing, type Share, type Standing } from '../../src/modules/power-law/model/standing.ts';
 import type { Params } from '../../src/modules/power-law/model/types.ts';
@@ -47,14 +47,16 @@ const sinceText = (s: Standing) => {
   const oneYear = new Set(r.apart.map((d) => d.slice(0, 4))).size === 1;
   const dates = r.apart.map((d, i) => { const f = formatDate(tOf(d)); return oneYear && i < r.apart.length - 1 ? f.slice(0, f.lastIndexOf(",")) : f; });
   const apart = dates.length > 3 ? `${dates.length} later days` : dates.length === 3 ? `${dates[0]}, ${dates[1]} and ${dates[2]}` : dates.join(' and ');
-  return `${apart ? `Apart from ${apart}, the` : 'The'} ${below ? 'lowest' : 'highest'} place in the band since ${formatDate(tOf(r.since))}.`;
+  const p1 = (x: number) => `${(x * 100).toFixed(1)}%`;
+  const head = `${apart ? `Apart from ${apart}, today's` : "Today's"} ${p1(s.now.position)} is the ${below ? 'lowest' : 'highest'} place in the band since ${formatDate(tOf(r.since.date))}, when it sat at ${p1(r.since.position)}.`;
+  return r.deepest ? `${head} That earlier ${below ? 'low' : 'high'} spell went ${below ? 'down' : 'up'} to ${p1(r.deepest.position)}, on ${formatDate(tOf(r.deepest.date))}.` : head;
 };
 
 const check = async (page: Page, s: Standing) => {
   const got = await read(page);
   const below = s.now.side === 'below';
   expect(got.side).toBe(s.now.side);
-  expect(got.headline).toBe(`Bitcoin is currently ${below ? 'worse' : 'better'} than ${pct(s.now)} of days.`);
+  expect(got.headline).toBe(`Based on this fit, Bitcoin is currently ${below ? 'worse' : 'better'} than ${pct(s.now)} of days.`);
   expect(got.detail).toContain(`${s.now.count.toLocaleString('en-US')} of ${s.now.n.toLocaleString('en-US')} days since ${formatDate(tOf(s.now.from))} sat ${below ? 'higher' : 'lower'} in the band.`);
   expect(got.since).toBe(sinceText(s));
   expect(got.eras).toEqual([...s.eras, s.all].map((e) => [e.label, e.from, e.to, e.n.toLocaleString('en-US'), pct(e)]));
@@ -77,19 +79,28 @@ test('the default view ranks the last close on the latest fit, by era and agains
   };
   const x = at(last[0], last[1]);
   const higher = days.slice(0, -1).filter(([t, p]) => at(t, p) > x).length;
-  await expect(page.locator('#standing-headline')).toHaveText(`Bitcoin is currently worse than ${((higher / (days.length - 1)) * 100).toFixed(1)}% of days.`);
+  await expect(page.locator('#standing-headline')).toHaveText(`Based on this fit, Bitcoin is currently worse than ${((higher / (days.length - 1)) * 100).toFixed(1)}% of days.`);
   const got = await check(page, s);
   expect(got.detail).toContain(`At ${formatPrice(last[1])} (the ${formatDate(last[0])} close)`);
   expect(got.extremes.length).toBeGreaterThanOrEqual(3);
   // Independent of standing.ts: the record's day sat lower than today, and every day after it up to the first of the
-  // days set apart sat no lower, for a year or more.
+  // days set apart sat no lower, for a year or more. The deepest day is the lowest of the lower days running back from
+  // it with no year-long gap.
   if (s.record?.since) {
-    const ts = tOf(s.record.since);
+    const ts = tOf(s.record.since.date);
     const end = s.record.apart.length ? tOf(s.record.apart[0]!) : last[0];
-    expect(at(ts, days.find(([t]) => t === ts)![1])).toBeLessThan(x);
+    expect(s.record.since.position).toBeCloseTo(at(ts, days.find(([t]) => t === ts)![1]), 12);
+    expect(s.record.since.position).toBeLessThan(x);
     expect(days.filter(([t, p]) => t > ts && t < end && at(t, p) < x)).toEqual([]);
     expect(end - ts).toBeGreaterThanOrEqual(365);
     expect(days.slice(0, -1).filter(([t, p]) => t >= end && at(t, p) < x).length).toBe(s.record.apart.length);
+    const lower = days.filter(([t, p]) => t <= ts && at(t, p) < x);
+    let k = lower.length - 1;
+    while (k > 0 && lower[k]![0] - lower[k - 1]![0] < 365) k--;
+    const spell = lower.slice(k).map(([t, p]) => ({ t, x: at(t, p) }));
+    const deepest = spell.reduce((a, b) => (b.x < a.x ? b : a));
+    if (deepest.t === ts) expect(s.record.deepest).toBeNull();
+    else expect([s.record.deepest!.date, s.record.deepest!.position]).toEqual([dateOf(deepest.t), expect.closeTo(deepest.x, 12)]);
   }
 });
 
