@@ -38,6 +38,7 @@ export type Handle = {
   resetZoom(): void;
   zoomed(): boolean;
   candlesShown(): boolean;
+  candlePeriod(): 'day' | 'week' | 'month' | null;
 };
 
 /** Opens a power-law URL and waits for the chart; `params` is the latest fit, `prototype` the preset's. */

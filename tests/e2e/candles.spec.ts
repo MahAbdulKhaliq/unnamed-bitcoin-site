@@ -1,13 +1,16 @@
-// The candle toggle: Bitstamp daily candles in place of the close line, only where a day is at least 3 px wide.
+// The candle toggle: Bitstamp candles in place of the close line, daily, weekly or monthly, whichever is the finest
+// at least 3 px wide; green when the close is at or above the open, red below it.
 import { readFileSync } from 'node:fs';
 import { BITSTAMP_API, corsJson, expect, test, type Page } from './test.ts';
 import { open, parseTip, pointOf, tAt, type Handle } from './chart-page.ts';
 import { formatPrice } from '../../src/lib/chart/format.ts';
+import { COLORS } from '../../src/lib/chart/theme.ts';
+import { aggregate } from '../../src/modules/power-law/ui/candles.ts';
 
 const ohlc = JSON.parse(readFileSync(new URL('../../data/prices/btc-ohlc.json', import.meta.url), 'utf8')) as { rows: [string, number, number, number, number][] };
 const last = ohlc.rows.at(-1)!;
 const nextDay = new Date(Date.parse(`${last[0]}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
-const HINT = 'Zoom in to see candles: each day needs at least 3 px.';
+const HINT = 'Zoom in to see candles: even a monthly candle is under 3 px wide here.';
 
 const hook = <T>(page: Page, fn: (h: Handle, arg: number[]) => T, arg: number[] = []) =>
   page.evaluate(([src, a]) => new Function('h', 'a', `return (${src})(h, a)`)((window as unknown as { __powerLaw: Handle }).__powerLaw, a) as T, [fn.toString(), arg] as const);
@@ -36,32 +39,51 @@ test('the toggle writes c=1, shows the key entry and a hint, and leaves the defa
   await expect(page.locator('#candle-hint')).toHaveText(HINT);
 });
 
-test('zoomed to six weeks the candles are drawn in the zone colours; two years keeps the line and the hint', async ({ page }) => {
-  await open(page, 1280, '/power-law/?c=1');
-  await expect(page.locator('#candle-hint')).toHaveText(HINT);
-  await zoomTo(page, tAt(last[0]) - 730, tAt(last[0]));
-  expect(await shown(page)).toBe(false);
-  await expect(page.locator('#candle-hint')).toHaveText(HINT);
-
-  await zoomTo(page, tAt(last[0]) - 42, tAt(last[0]) + 2);
-  expect(await shown(page)).toBe(true);
-  await expect(page.locator('#candle-hint')).toBeHidden();
-  // A down day is a filled body: the pixel at its centre is the day's zone colour.
-  const down = ohlc.rows.slice(-40, -2).filter(([, o, , , c]) => c < o * 0.98)[0]!;
-  const t = tAt(down[0]);
-  const [rgb, zone] = await hook(
+/** The colour at the centre of a candle body spanning days [t0, t0 + days). */
+const bodyColour = async (page: Page, t0: number, days: number, o: number, c: number) => {
+  const rgb = await hook(
     page,
-    (h, [t, o, c]) => {
+    (h, [t0, days, o, c]) => {
       const k = h.chart.canvas.width / h.chart.canvas.getBoundingClientRect().width;
+      const x = (h.chart.scales.x!.getPixelForValue(t0! - 0.5) + h.chart.scales.x!.getPixelForValue(t0! + days! - 0.5)) / 2;
       const y = (h.chart.scales.y!.getPixelForValue(o!) + h.chart.scales.y!.getPixelForValue(c!)) / 2;
-      const px = h.chart.canvas.getContext('2d')!.getImageData(Math.round((Math.round(h.chart.scales.x!.getPixelForValue(t!)) + 0.5) * k), Math.round(y * k), 1, 1).data;
-      return [[px[0], px[1], px[2], px[3]], h.colourOn(t!)] as const;
+      const px = h.chart.canvas.getContext('2d')!.getImageData(Math.round((Math.round(x) + 0.5) * k), Math.round(y * k), 1, 1).data;
+      return [px[0]!, px[1]!, px[2]!, px[3]!];
     },
-    [t, down[1], down[4]],
+    [t0, days, o, c],
   );
   const hex = (n: number) => n.toString(16).padStart(2, '0');
-  expect(`#${hex(rgb[0]!)}${hex(rgb[1]!)}${hex(rgb[2]!)}`).toBe(zone);
-  expect(rgb[3]).toBe(255);
+  return { hex: `#${hex(rgb[0]!)}${hex(rgb[1]!)}${hex(rgb[2]!)}`, alpha: rgb[3] };
+};
+
+test('six weeks draws daily candles, green up and red down', async ({ page }) => {
+  await open(page, 1280, '/power-law/?c=1');
+  await expect(page.locator('#candle-hint')).toHaveText(HINT);
+  await zoomTo(page, tAt(last[0]) - 42, tAt(last[0]) + 2);
+  expect(await hook(page, (h) => h.candlePeriod())).toBe('day');
+  await expect(page.locator('#candle-hint')).toBeHidden();
+  const recent = ohlc.rows.slice(-40, -2);
+  const down = recent.find(([, o, , , c]) => c < o * 0.98)!;
+  const up = recent.find(([, o, , , c]) => c > o * 1.02)!;
+  expect(await bodyColour(page, tAt(down[0]), 1, down[1], down[4])).toEqual({ hex: COLORS.down, alpha: 255 });
+  expect(await bodyColour(page, tAt(up[0]), 1, up[1], up[4])).toEqual({ hex: COLORS.up, alpha: 255 });
+});
+
+test('two years draws weekly candles, with the week in the tooltip and a hint saying so', async ({ page }) => {
+  await open(page, 1280, '/power-law/?c=1');
+  await zoomTo(page, tAt(last[0]) - 730, tAt(last[0]) + 2);
+  expect(await hook(page, (h) => h.candlePeriod())).toBe('week');
+  await expect(page.locator('#candle-hint')).toHaveText('Weekly candles at this zoom; zoom in further for daily ones.');
+  const weeks = aggregate(ohlc.rows.map(([d, o, h, l, c]) => ({ t: tAt(d), o, h, l, c, partial: false })), 'week');
+  const week = weeks.at(-8)!;
+  expect(await bodyColour(page, week.t, 7, week.o, week.c)).toEqual({ hex: week.c >= week.o ? COLORS.up : COLORS.down, alpha: 255 });
+  // Hover the week's Wednesday: the rows are the whole week's open, high, low and close.
+  const close = JSON.parse(readFileSync(new URL('../../data/prices/btc-usd.json', import.meta.url), 'utf8')).rows.find((r: [string, number]) => tAt(r[0]) === week.t + 2)[1];
+  const at = await pointOf(page, week.t + 2, close);
+  await page.mouse.move(at.x, at.y);
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  const rows = Object.fromEntries(parseTip(await page.locator('#tt').innerText()).rows.map((r) => [r.label, r.raw]));
+  expect(rows).toMatchObject({ 'Bitstamp week open': formatPrice(week.o), 'Bitstamp week high': formatPrice(week.h), 'Bitstamp week low': formatPrice(week.l), 'Bitstamp week close': formatPrice(week.c) });
 });
 
 test("the tooltip gives a day's Bitstamp open, high, low and close; today's candle comes from Bitstamp, marked so far", async ({ page }) => {

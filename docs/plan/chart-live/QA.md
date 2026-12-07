@@ -27,7 +27,7 @@ For a reviewer with no memory of the build. Read [DESIGN.md](DESIGN.md) first. R
 | L4 | Polling every 60 s only while the tab is visible | live.spec |
 | L5 | Fit, extremes and validation unchanged by live data | compare the settings inputs before and after a routed new close |
 | C1 | Candle toggle in settings, `c=1` in the URL, off by default | candles.spec |
-| C2 | Candles only when at least 3 px wide; otherwise the line plus a hint; default view unchanged | candles.spec; zoom in and out by hand |
+| C2 | The finest of daily, weekly or monthly candles at least 3 px wide; otherwise the line plus a hint; default view unchanged; green up, red down | candles.spec, candles.test; zoom in and out by hand |
 | C3 | Tooltip shows Bitstamp O/H/L/C beside the Coin Metrics close | hover a known day, compare with `data/prices/btc-ohlc.json` |
 | C4 | OHLC data committed from Bitstamp only, schema-valid; prices file v2 has no `low` | schema tests; read both files' headers |
 | A1 | axe clean in light, dark and stale; no overflow at 375 px | a11y.spec |

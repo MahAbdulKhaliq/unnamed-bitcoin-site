@@ -15,6 +15,7 @@ import { projectCycles, type FutureHalving, type OffsetRange } from '../model/pr
 import type { BootstrapReport } from '../model/bootstrap.ts';
 import type { Extreme } from '../model/types.ts';
 import { breaches, priceZones, type Zone } from '../model/zones.ts';
+import { aggregate, isUp, PERIODS, slotOf, type Bar, type CandlePeriod, type ChartCandle } from './candles.ts';
 import type { ProjectionSource, ViewState } from './urlState.ts';
 
 export interface PowerLawChartData {
@@ -32,16 +33,8 @@ export interface PowerLawChartData {
 /** What the viewer controls. */
 export type ChartView = Pick<ViewState, 'params' | 'projection' | 'uncertainty' | 'candles'>;
 
-/** One Bitstamp day at t; `partial` while the day is still trading. */
-export interface ChartCandle {
-  t: number;
-  o: number;
-  h: number;
-  l: number;
-  c: number;
-  partial: boolean;
-}
-/** Candles are drawn only when a day is at least this wide in pixels; wider views keep the close line. */
+export type { ChartCandle } from './candles.ts';
+/** A candle is drawn only at least this wide in pixels: zoomed out, days merge into weeks, then months, then the close line. */
 export const CANDLE_MIN_PX = 3;
 
 const ZONE_COLOR: Record<Zone, string> = { early: COLORS.price, between: COLORS.price, above: COLORS.top, below: COLORS.bottom };
@@ -123,7 +116,7 @@ export function createPowerLawChart(
   tip: HTMLElement,
   data: PowerLawChartData,
   initial: ChartView,
-  opts: { onZoom?: (zoomed: boolean) => void; onCandles?: (shown: boolean) => void } = {},
+  opts: { onZoom?: (zoomed: boolean) => void; onCandles?: (period: CandlePeriod | null) => void } = {},
 ) {
   let theme = readTheme();
   const firstFit = Math.min(...data.extremes.filter((e) => e.status !== 'excluded').map((e) => tOf(e.date)));
@@ -141,30 +134,31 @@ export function createPowerLawChart(
   /** The zoomed view, or null for the default one (the whole axis, price fitted by Chart.js). */
   let range: Range | null = null;
   const xSpan = () => range?.x ?? FULL_X;
-  /** Bitstamp candles by t, once loaded, and whether they are drawn now (switched on and wide enough). */
-  let candles = new Map<number, ChartCandle>();
-  let candlesOn = false;
+  /** Bitstamp's daily candles by t, once loaded, and the same merged into weeks and months, with each day's bar. */
+  let daily = new Map<number, ChartCandle>();
+  let bars = {} as Record<CandlePeriod, { list: Bar[]; byDay: Map<number, Bar> }>;
   /** The last candle day. */
   let candleEnd = -Infinity;
-  /** The pixel width of the narrowest visible candle day: the last one, since days narrow to the right on a log axis. */
-  const dayPx = () => {
+  /** The candles drawn now (switched on and wide enough), or null for the close line. */
+  let period: CandlePeriod | null = null;
+  /** The pixel width of the last visible slot of a period: the narrowest, since time narrows to the right on a log axis. */
+  const slotPx = (p: CandlePeriod) => {
     const [a, b] = xSpan();
-    const last = Math.min(b, candleEnd + 0.5);
+    const [start, days] = slotOf(Math.min(Math.floor(b), candleEnd), p);
     const { left, right } = chart.chartArea;
-    return ((right - left) * Math.log(last / (last - 1))) / Math.log(b / a);
+    return ((right - left) * Math.log((start + days - 0.5) / (start - 0.5))) / Math.log(b / a);
   };
-  const wantCandles = () => view.candles && candles.size > 0 && dayPx() >= CANDLE_MIN_PX;
-  const zoneColorAt = (t: number) => {
-    const i = Math.round(t - priceT[0]!);
-    return priceT[i] === t ? ZONE_COLOR[s.zones[i]!] : COLORS.price;
-  };
+  /** The finest period whose candles are wide enough to read, if candles are on. */
+  const pickPeriod = () => (view.candles && daily.size > 0 ? (PERIODS.find((p) => slotPx(p) >= CANDLE_MIN_PX) ?? null) : null);
+  const candleColor = (k: Bar) => (isUp(k) ? COLORS.up : COLORS.down);
+  const barsIn = ([a, b]: Span) => (period ? bars[period].list.filter((k) => k.t + k.days - 0.5 >= a && k.t - 0.5 <= b) : []);
 
   /** A price span that shows everything drawn inside a time span, with a little room above and below. */
   const fitY = ([a, b]: Span): Span => {
     const ys: number[] = [];
     for (const [t, y] of all.prices) if (t >= a && t <= b) ys.push(y);
     if (live && live.t >= a && live.t <= b) ys.push(live.price);
-    if (candlesOn) for (const k of candles.values()) if (k.t >= a && k.t <= b) ys.push(k.h, k.l);
+    for (const k of barsIn([a, b])) ys.push(k.h, k.l);
     for (const l of LINES) ys.push(s.line[l.key](a), s.line[l.key](b));
     for (const m of s.markers) for (const pt of m.pts) if (pt.t >= a && pt.t <= b) ys.push(pt.price);
     const [lo, hi] = [Math.min(...ys), Math.max(...ys)];
@@ -180,7 +174,7 @@ export function createPowerLawChart(
       pointRadius: 0,
       borderColor: COLORS.price,
       // Where candles are drawn they stand in for the line; a close with no candle (a live close Bitstamp lacks) keeps it.
-      segment: { borderColor: (c) => (candlesOn && candles.has(c.p1.parsed.x ?? NaN) ? 'rgba(0,0,0,0)' : ZONE_COLOR[s.zones[c.p1DataIndex]!]) },
+      segment: { borderColor: (c) => (period && daily.has(c.p1.parsed.x ?? NaN) ? 'rgba(0,0,0,0)' : ZONE_COLOR[s.zones[c.p1DataIndex]!]) },
     },
     // The live price: a hollow point, linked to the last close by a dotted line (it is not a close yet).
     ...(live
@@ -254,11 +248,13 @@ export function createPowerLawChart(
     const rows: [string, string, number][] = [];
     if (i >= 0) rows.push(['BTC price', ZONE_COLOR[s.zones[i]!], all.prices[i]![1]]);
     if (live && Math.floor(live.t) === t) rows.push(['Live price', COLORS.price, live.price]);
-    const k = candlesOn ? candles.get(t) : undefined;
+    const k = period ? bars[period].byDay.get(t) : undefined;
     if (k) {
+      // A merged candle names its slot ("Bitstamp week open"), so its values are not read as the hovered day's.
+      const name = period === 'day' ? 'Bitstamp' : `Bitstamp ${period}`;
       const sofar = k.partial ? ' (so far)' : '';
-      const color = zoneColorAt(t);
-      rows.push(['Bitstamp open', color, k.o], [`Bitstamp high${sofar}`, color, k.h], [`Bitstamp low${sofar}`, color, k.l], [`Bitstamp close${sofar}`, color, k.c]);
+      const color = candleColor(k);
+      rows.push([`${name} open`, color, k.o], [`${name} high${sofar}`, color, k.h], [`${name} low${sofar}`, color, k.l], [`${name} close${sofar}`, color, k.c]);
     }
     for (const l of LINES) rows.push([l.label, l.color, s.line[l.key](t)]);
     for (const m of s.markers) for (const pt of m.pts) if (Math.round(pt.t) === Math.round(t)) rows.push([m.label, m.color, pt.price]);
@@ -271,29 +267,28 @@ export function createPowerLawChart(
     return `<div class="tt-title">${formatDate(t)}</div>${body}`;
   };
 
-  // Daily candles under the lines and markers: a wick from high to low, a body from open to close, in the day's zone
-  // colour. An up day is hollow, a down day filled; the day still trading has a dashed outline.
+  // Candles under the lines and markers: a wick from high to low and a filled body from open to close, green when the
+  // close is at or above the open and red below it. A candle still trading has a dashed, hollow body.
   const candlePlugin: Plugin<'line'> = {
     id: 'powerLawCandles',
     beforeDatasetsDraw(chart) {
-      if (!candlesOn) return;
+      if (!period) return;
       const { ctx } = chart;
       const x = chart.scales.x!;
       const y = chart.scales.y!;
       const { left, top, right, bottom } = chart.chartArea;
-      const [a, b] = [x.min - 1, x.max + 1];
       ctx.save();
       ctx.beginPath();
       ctx.rect(left, top, right - left, bottom - top);
       ctx.clip();
       ctx.lineWidth = 1;
-      for (const k of candles.values()) {
-        if (k.t < a || k.t > b) continue;
-        const px = Math.round(x.getPixelForValue(k.t)) + 0.5;
-        const w = Math.max(1, Math.floor((x.getPixelForValue(k.t + 0.5) - x.getPixelForValue(k.t - 0.5)) * 0.7));
+      for (const k of barsIn([x.min, x.max])) {
+        const [x0, x1] = [x.getPixelForValue(k.t - 0.5), x.getPixelForValue(k.t + k.days - 0.5)];
+        const px = Math.round((x0 + x1) / 2) + 0.5;
+        const w = Math.max(1, Math.floor((x1 - x0) * 0.7));
         const [yo, yc, yh, yl] = [k.o, k.c, k.h, k.l].map((v) => y.getPixelForValue(v)) as [number, number, number, number];
         const [bodyTop, bodyBottom] = [Math.min(yo, yc), Math.max(yo, yc)];
-        const color = zoneColorAt(k.t);
+        const color = candleColor(k);
         ctx.strokeStyle = color;
         ctx.fillStyle = color;
         ctx.setLineDash(k.partial ? [2, 2] : []);
@@ -305,8 +300,8 @@ export function createPowerLawChart(
         ctx.stroke();
         const bx = Math.round(px - w / 2) + 0.5;
         const h = Math.max(1, bodyBottom - bodyTop);
-        if (k.c < k.o) ctx.fillRect(bx - 0.5, bodyTop, w, h);
-        else ctx.strokeRect(bx, bodyTop, w - 1, h);
+        if (k.partial) ctx.strokeRect(bx, bodyTop, w - 1, h);
+        else ctx.fillRect(bx - 0.5, bodyTop, w, h);
       }
       ctx.restore();
     },
@@ -391,8 +386,8 @@ export function createPowerLawChart(
       // touchmove keeps a dragging finger moving the tooltip: the browser cancels the pointer once the page pans.
       events: ['pointermove', 'pointerdown', 'pointerleave', 'touchmove'],
       plugins: { legend: { display: false }, tooltip: { enabled: false } },
-      // A resize changes a day's width: candles may now fit, or no longer.
-      onResize: () => setTimeout(() => wantCandles() !== candlesOn && refresh()),
+      // A resize changes a candle's width: a finer or coarser period may now fit.
+      onResize: () => setTimeout(() => pickPeriod() !== period && refresh()),
       scales: {
         x: {
           ...axis,
@@ -434,12 +429,12 @@ export function createPowerLawChart(
   };
   /** Rebuilds the datasets for the current state and redraws. */
   function refresh() {
-    const was = candlesOn;
-    candlesOn = wantCandles();
+    const was = period;
+    period = pickPeriod();
     chart.data.datasets = datasets();
     applyRange();
     chart.update('none');
-    if (was !== candlesOn || view.candles) opts.onCandles?.(candlesOn);
+    if (was !== period || view.candles) opts.onCandles?.(period);
   }
   /** Shows a range; the whole time axis with a fitted price axis is the default view. */
   function setRange(next: Range | null) {
@@ -487,12 +482,22 @@ export function createPowerLawChart(
     },
     /** Bitstamp's daily candles: the committed file plus any fetched live. Drawn while switched on and wide enough. */
     setCandles(rows: ChartCandle[]) {
-      candles = new Map(rows.map((k) => [k.t, k]));
-      candleEnd = Math.max(-Infinity, ...rows.map((k) => k.t));
+      daily = new Map(rows.map((k) => [k.t, k]));
+      candleEnd = Math.max(-Infinity, ...daily.keys());
+      bars = Object.fromEntries(
+        PERIODS.map((p) => {
+          const list = aggregate([...daily.values()], p);
+          const byDay = new Map<number, Bar>();
+          for (const k of list) for (let d = 0; d < k.days; d++) byDay.set(k.t + d, k);
+          return [p, { list, byDay }];
+        }),
+      ) as typeof bars;
       refresh();
     },
     /** Whether candles are drawn now. */
-    candlesShown: () => candlesOn,
+    candlesShown: () => period !== null,
+    /** The period of the candles drawn now, or null. */
+    candlePeriod: () => period,
     zoomed: () => range !== null,
     /** The marker labels drawn last, in canvas pixels, for checks. */
     labels: () => placed,

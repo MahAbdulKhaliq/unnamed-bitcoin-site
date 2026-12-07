@@ -66,7 +66,7 @@ const legend = [
     { kind: 'line', color: COLORS.price, text: 'Between the lines (and before 2013)' },
     { kind: 'line', color: COLORS.bottom, text: 'Close below the bottom line' },
     { kind: 'live', color: COLORS.price, text: 'Live price since the last close (dotted, hollow point)' },
-    { kind: 'candle', color: COLORS.price, text: 'Bitstamp daily candle: wick high to low, body open to close; hollow up, filled down', id: 'key-candle' },
+    { kind: 'candle', color: COLORS.up, alt: COLORS.down, text: 'Bitstamp candle (daily, weekly or monthly to fit the zoom): wick high to low, body open to close; green closed up, red closed down', id: 'key-candle' },
   ] },
   { group: 'Lines', items: [
     { kind: 'line', color: COLORS.top, text: 'Top' },
@@ -94,8 +94,8 @@ const legend = [
     .chip.dash::after { border-top-style:dashed; }
     .chip.dot::after, .chip.ring::after { content:""; position:absolute; left:3px; top:0; width:10px; height:10px; border-radius:50%; border:2px solid currentColor; box-sizing:border-box; }
     .chip.dot::after { background:currentColor; }
-    .chip.candle::before { content:""; position:absolute; left:7px; top:-2px; height:14px; border-left:1px solid currentColor; }
-    .chip.candle::after { content:""; position:absolute; left:4px; top:2px; width:7px; height:6px; border:1px solid currentColor; background:var(--bg); }
+    .chip.candle::before { content:""; position:absolute; left:2px; top:0; width:5px; height:8px; background:currentColor; }
+    .chip.candle::after { content:""; position:absolute; left:9px; top:2px; width:5px; height:8px; background:var(--alt); }
     .chip.live { width:22px; }
     .chip.live::before { content:""; position:absolute; left:0; right:9px; top:4px; border-top:2px dotted currentColor; }
     .chip.live::after { content:""; position:absolute; right:0; top:0; width:10px; height:10px; border-radius:50%; border:2px solid currentColor; box-sizing:border-box; }
@@ -146,7 +146,7 @@ const legend = [
     {legend.map((g) => (
       <div>
         <h2>{g.group}</h2>
-        <ul>{g.items.map((i) => <li id={'id' in i ? i.id : undefined} hidden={'id' in i}><span class={`chip ${i.kind}`} style={`color:${i.color}`} aria-hidden="true"></span>{i.text}</li>)}</ul>
+        <ul>{g.items.map((i) => <li id={'id' in i ? i.id : undefined} hidden={'id' in i}><span class={`chip ${i.kind}`} style={`color:${i.color}${'alt' in i ? `;--alt:${i.alt}` : ''}`} aria-hidden="true"></span>{i.text}</li>)}</ul>
       </div>
     ))}
   </div>
@@ -187,7 +187,7 @@ const legend = [
     import { createPowerLawChart, type PowerLawChart, type PowerLawChartData } from './ui/PowerLawChart.ts';
     import type { ViewState } from './ui/urlState.ts';
     import { candlesUrl, parseCandles, startLive, statusText, tAtMs } from './ui/live.ts';
-    import type { ChartCandle } from './ui/PowerLawChart.ts';
+    import type { CandlePeriod, ChartCandle } from './ui/candles.ts';
     import { parseUtcDate, tOf } from '../../lib/time.ts';
     const data = JSON.parse(document.getElementById('pl-data')!.textContent!) as PowerLawChartData & { presets: { latest: ViewState; prototype: ViewState } };
     let chart: PowerLawChart | undefined;
@@ -200,12 +200,20 @@ const legend = [
     const candleKey = document.getElementById('key-candle')!;
     let candlesWanted = false;
     let candleState: 'idle' | 'loading' | 'ready' | 'error' = 'idle';
-    let candlesShown = false;
+    let candlePeriod: CandlePeriod | null = null;
     let candleFile: Promise<{ lastDate: string; rows: ChartCandle[] }> | undefined;
     const candleAt = (d: string, o: number, h: number, l: number, c: number, partial = false): ChartCandle => ({ t: tOf(parseUtcDate(d)), o, h, l, c, partial });
     const showCandleHint = () => {
       candleKey.hidden = !candlesWanted;
-      const text = !candlesWanted || candlesShown ? '' : candleState === 'error' ? 'Candles are unavailable right now; showing daily closes.' : candleState === 'ready' ? 'Zoom in to see candles: each day needs at least 3 px.' : 'Loading candles…';
+      const text = !candlesWanted || candlePeriod === 'day'
+        ? ''
+        : candlePeriod
+          ? `${candlePeriod === 'week' ? 'Weekly' : 'Monthly'} candles at this zoom; zoom in further for daily ones.`
+          : candleState === 'error'
+            ? 'Candles are unavailable right now; showing daily closes.'
+            : candleState === 'ready'
+              ? 'Zoom in to see candles: even a monthly candle is under 3 px wide here.'
+              : 'Loading candles…';
       candleHint.textContent = text;
       candleHint.hidden = text === '';
     };
@@ -233,8 +241,8 @@ const legend = [
       }
       showCandleHint();
     }
-    const onCandles = (shown: boolean) => {
-      candlesShown = shown;
+    const onCandles = (period: CandlePeriod | null) => {
+      candlePeriod = period;
       showCandleHint();
     };
     mountControls({
