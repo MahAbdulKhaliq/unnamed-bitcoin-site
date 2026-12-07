@@ -34,7 +34,7 @@ export interface PowerLawChartData {
 export type ChartView = Pick<ViewState, 'params' | 'projection' | 'uncertainty' | 'candles'>;
 
 export type { ChartCandle } from './candles.ts';
-/** A candle is drawn only at least this wide in pixels: zoomed out, days merge into weeks, then months, then the close line. */
+/** Days or weeks are drawn only at least this wide in pixels: zoomed out, they merge into weeks, then months (however narrow). */
 export const CANDLE_MIN_PX = 3;
 
 const ZONE_COLOR: Record<Zone, string> = { early: COLORS.price, between: COLORS.price, above: COLORS.top, below: COLORS.bottom };
@@ -148,8 +148,8 @@ export function createPowerLawChart(
     const { left, right } = chart.chartArea;
     return ((right - left) * Math.log((start + days - 0.5) / (start - 0.5))) / Math.log(b / a);
   };
-  /** The finest period whose candles are wide enough to read, if candles are on. */
-  const pickPeriod = () => (view.candles && daily.size > 0 ? (PERIODS.find((p) => slotPx(p) >= CANDLE_MIN_PX) ?? null) : null);
+  /** If candles are on: the finest period whose candles are wide enough to read, else months however narrow. */
+  const pickPeriod = () => (view.candles && daily.size > 0 ? (PERIODS.find((p) => slotPx(p) >= CANDLE_MIN_PX) ?? 'month') : null);
   const candleColor = (k: Bar) => (isUp(k) ? COLORS.up : COLORS.down);
   const barsIn = ([a, b]: Span) => (period ? bars[period].list.filter((k) => k.t + k.days - 0.5 >= a && k.t - 0.5 <= b) : []);
 

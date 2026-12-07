@@ -1,5 +1,5 @@
-// The candle toggle: Bitstamp candles in place of the close line, daily, weekly or monthly, whichever is the finest
-// at least 3 px wide; green when the close is at or above the open, red below it.
+// The candle toggle: Bitstamp candles in place of the close line, daily or weekly where at least 3 px wide and monthly
+// otherwise (the default view included); green when the close is at or above the open, red below it.
 import { readFileSync } from 'node:fs';
 import { BITSTAMP_API, corsJson, expect, test, type Page } from './test.ts';
 import { open, parseTip, pointOf, tAt, type Handle } from './chart-page.ts';
@@ -10,7 +10,7 @@ import { aggregate } from '../../src/modules/power-law/ui/candles.ts';
 const ohlc = JSON.parse(readFileSync(new URL('../../data/prices/btc-ohlc.json', import.meta.url), 'utf8')) as { rows: [string, number, number, number, number][] };
 const last = ohlc.rows.at(-1)!;
 const nextDay = new Date(Date.parse(`${last[0]}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
-const HINT = 'Zoom in to see candles: even a monthly candle is under 3 px wide here.';
+const HINT = 'Monthly candles at this zoom; zoom in further for daily ones.';
 
 const hook = <T>(page: Page, fn: (h: Handle, arg: number[]) => T, arg: number[] = []) =>
   page.evaluate(([src, a]) => new Function('h', 'a', `return (${src})(h, a)`)((window as unknown as { __powerLaw: Handle }).__powerLaw, a) as T, [fn.toString(), arg] as const);
@@ -18,7 +18,7 @@ const zoomTo = (page: Page, from: number, to: number) => hook(page, (h, [a, b]) 
 const shown = (page: Page) => hook(page, (h) => h.candlesShown());
 const png = (page: Page) => hook(page, (h) => h.chart.canvas.toDataURL());
 
-test('the toggle writes c=1, shows the key entry and a hint, and leaves the default view drawn exactly as before', async ({ page }) => {
+test('the toggle writes c=1 and draws monthly candles in the default view; switching it off restores the chart exactly', async ({ page }) => {
   await open(page);
   const plain = await png(page);
   const toggle = page.getByLabel('Candles (Bitstamp OHLC)');
@@ -27,12 +27,18 @@ test('the toggle writes c=1, shows the key entry and a hint, and leaves the defa
   expect(new URL(page.url()).searchParams.get('c')).toBe('1');
   await expect(page.locator('#candle-hint')).toHaveText(HINT);
   await expect(page.locator('#key-candle')).toBeVisible();
-  expect(await shown(page)).toBe(false);
-  expect(await png(page)).toBe(plain);
+  expect(await hook(page, (h) => h.candlePeriod())).toBe('month');
+  expect(await png(page)).not.toBe(plain);
+  // An early month is wide on the log axis: its body is solid in its direction's colour.
+  const months = aggregate(ohlc.rows.map(([d, o, h, l, c]) => ({ t: tAt(d), o, h, l, c, partial: false })), 'month');
+  const big = months.find((m) => m.t >= tAt('2013-01-01') && Math.abs(Math.log(m.c / m.o)) > 0.3)!;
+  expect(await bodyColour(page, big.t, big.days, big.o, big.c)).toEqual({ hex: big.c >= big.o ? COLORS.up : COLORS.down, alpha: 255 });
   await toggle.uncheck();
   expect(new URL(page.url()).search).toBe('');
   await expect(page.locator('#candle-hint')).toBeHidden();
   await expect(page.locator('#key-candle')).toBeHidden();
+  expect(await shown(page)).toBe(false);
+  expect(await png(page)).toBe(plain);
 
   await open(page, 1280, '/power-law/?c=1');
   await expect(toggle).toBeChecked();

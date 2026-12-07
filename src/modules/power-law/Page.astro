@@ -211,9 +211,7 @@ const legend = [
           ? `${candlePeriod === 'week' ? 'Weekly' : 'Monthly'} candles at this zoom; zoom in further for daily ones.`
           : candleState === 'error'
             ? 'Candles are unavailable right now; showing daily closes.'
-            : candleState === 'ready'
-              ? 'Zoom in to see candles: even a monthly candle is under 3 px wide here.'
-              : 'Loading candles…';
+            : 'Loading candles…';
       candleHint.textContent = text;
       candleHint.hidden = text === '';
     };
