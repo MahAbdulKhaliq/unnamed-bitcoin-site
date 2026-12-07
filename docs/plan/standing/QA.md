@@ -24,11 +24,10 @@ For a reviewer with no memory of the build. Read [DESIGN.md](DESIGN.md) first. R
 | R9 | The home page's power-law entry gives the headline sentence for the last close | home.spec |
 | R10 | Accessibility and layout: axe clean; no page overflow at 375 px; tables scroll inside their wrapper | a11y.spec, layout.spec; screenshots |
 | R11 | Chart rules and page contract unchanged (tooltip by date, ticks, no shading, zones, dash patterns, ids and data-* hooks) | chart-rules.spec and the rest of the suite |
-
 | R12 | Each gap has a log-slope term (topS, botS; 0 when absent). With topP 0 the top line is exactly 10^a x t^n | properties or bands unit test; controls.spec on Traditional |
-| R13 | Traditional matches Bitbo's three lines: fit 10^-17.016 t^5.845, support 0.35x fair, resistance 10^(3.647) x fair-A x t^(5.845 - 0.816) | controls.spec; compare the chart with charts.bitbo.io/long-term-power-law (resistance clears the 2011-2017 tops, near the 2021 and 2025 tops) |
+| R13 | Traditional matches Bitbo's three lines: fit 10^-17.016 t^5.845, support 0.35x fair, resistance 10^(3.647) x fair-A x t^(5.845 - 0.816) | controls.spec; compare the chart with charts.bitbo.io/long-term-power-law: closes over the resistance line at the tops are 2011 1.02, Dec 2013 1.14, 2017 0.97, 2021 0.64 and 0.54, 2025 0.26, as on Bitbo's chart (the early tops touch or poke through it; the later ones fall well short) |
 | R14 | Old links (no topS/botS) restore exactly; new links carry the slopes | urlState.test; open an old link by hand |
-| R15 | A slope that makes a line meet fair before 2100 warns with the year (except on Traditional, whose warnings are hidden); crossed lines give no ranking, never NaN | invariants unit test; type topS = -1 by hand |
+| R15 | A slope that makes a line meet fair before 2100 warns with the year (except on Traditional, whose warnings are hidden); lines across fair or each other on any day give no ranking, never NaN | invariants unit test; type topS = -1 by hand |
 
 ## Edge cases to try
 
@@ -52,3 +51,8 @@ For a reviewer with no memory of the build. Read [DESIGN.md](DESIGN.md) first. R
 | R9 | | |
 | R10 | | |
 | R11 | | |
+| R7a | | |
+| R12 | | |
+| R13 | | |
+| R14 | | |
+| R15 | | |

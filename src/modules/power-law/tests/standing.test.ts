@@ -98,9 +98,19 @@ describe('the lowest (highest) place since', () => {
   });
 
   test('the spell ends a year back with no day further out; no deepest day when the since day is it', () => {
-    // Day 10 is deepest overall, but 490 days pass before day 500, so the spell is days 500 and 600.
-    expect(recordOf([[10, -1.5], [500, -0.8], [600, -0.6]], 1200, -0.5)).toEqual({ since: day(600, -0.6), deepest: day(500, -0.8), apart: [] });
+    // Twelve days 490..500 and 600 rule out the stretch after day 10, so the record is the stretch after day 600. Its
+    // spell runs back over days 490..600, not to day 10, 480 days earlier: the deepest is day 495.
+    const spell = Array.from({ length: 11 }, (_, i): [number, number] => [490 + i, i === 5 ? -0.8 : -0.55]);
+    expect(recordOf([[10, -1.5], ...spell, [600, -0.6]], 1200, -0.5)).toEqual({ since: day(600, -0.6), deepest: day(495, -0.8), apart: [] });
     expect(recordOf([[10, -0.6], [20, -0.9], [400, 0]], 900, -0.5)).toEqual({ since: day(20, -0.9), deepest: null, apart: [] });
+  });
+
+  test('the earliest stretch of a year that at most 10 days follow wins, the strongest claim', () => {
+    // After day 10, 490 days with nothing lower; days 500 and 600 come after it, so it is "since day 10, apart from two".
+    expect(recordOf([[10, -1.5], [500, -0.8], [600, -0.6]], 1200, -0.5)).toEqual({ since: day(10, -1.5), deepest: null, apart: [dateOf(500), dateOf(600)] });
+    // The longest stretch (days 10 to 800) is followed by twelve lower days, so a later, shorter one is used rather than none.
+    const many = Array.from({ length: 11 }, (_, i): [number, number] => [800 + i, -0.9]);
+    expect(recordOf([[10, -0.9], ...many, [1200, -0.6]], 1600, -0.5)).toEqual({ since: day(810, -0.9), deepest: null, apart: [dateOf(1200)] });
   });
 
   test('only a few recent days further out: no earlier day, with those days set apart', () => {

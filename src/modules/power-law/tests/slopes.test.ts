@@ -66,3 +66,12 @@ test('lines that cross on the data days give no ranking instead of a band turned
   const p: Params = { ...base, topC: 0.1, topS: -0.5 };
   expect(standing({ days, halvings: [], extremes: [], params: p, now: { t, price: 7000, source: 'close' } })).toBeNull();
 });
+
+test('a top line pulled under fair on any data day gives no ranking, even while it stays above the bottom line', () => {
+  // topC 1 with slope -0.15 meets fair at ln t = 6.7, t = 786 days (2011); 2020 is well past it, the bottom far below.
+  const t = tOf(parseUtcDate('2020-01-01'));
+  const p: Params = { ...base, topC: 1, topS: -0.15, botC: 5 };
+  const line = bands(p);
+  expect(line.top(t) < line.fair(t) && line.top(t) > line.bottom(t)).toBe(true);
+  expect(standing({ days: [[t, 7000]], halvings: [], extremes: [], params: p, now: { t, price: 7000, source: 'close' } })).toBeNull();
+});

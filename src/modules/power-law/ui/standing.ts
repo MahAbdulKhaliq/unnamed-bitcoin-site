@@ -3,9 +3,15 @@ import { formatDate, formatPrice } from '../../../lib/chart/format.ts';
 import { tOf, type UtcDate } from '../../../lib/time.ts';
 import type { Share, Standing } from '../model/standing.ts';
 
-const pct = ({ n, count }: Share) => (n ? `${((count / n) * 100).toFixed(1)}%` : 'n/a');
+/** One decimal, but never "100.0%" unless every day counts: 5,983 of 5,985 reads 99.9%, which is still true. */
+export const pct = ({ n, count }: Share) => (n ? `${count < n ? Math.min((count / n) * 100, 99.9).toFixed(1) : '100.0'}%` : 'n/a');
 const place = (x: number) => `${Math.round(x * 100)}%`;
-/** One decimal, where two places in a sentence could round to the same whole percent. */
+/** Two places in one sentence, with as many decimals as it takes (from one, up to four) for them to read differently. */
+export const placePair = (a: number, b: number): [string, string] => {
+  let d = 1;
+  while (d < 4 && (a * 100).toFixed(d) === (b * 100).toFixed(d)) d++;
+  return [`${(a * 100).toFixed(d)}%`, `${(b * 100).toFixed(d)}%`];
+};
 const place1 = (x: number) => `${(x * 100).toFixed(1)}%`;
 
 /** Where a band position sits, in words. */
@@ -84,7 +90,8 @@ export function renderStanding(headline: HTMLElement, root: HTMLElement, s: Stan
   const sinceText = () => {
     if (!r) return null;
     if (r.since === null) return `${apart ? `Apart from ${apart}, no` : 'No'} day since ${formatDate(tOf(s.now.from))} sat ${below ? 'lower' : 'higher'} in the band.`;
-    const head = `${apart ? `Apart from ${apart}, today's` : "Today's"} ${place1(s.now.position)} is the ${below ? 'lowest' : 'highest'} place in the band since ${date(r.since.date)}, when it sat at ${place1(r.since.position)}.`;
+    const [today, then] = placePair(s.now.position, r.since.position);
+    const head = `${apart ? `Apart from ${apart}, today's` : "Today's"} ${today} is the ${below ? 'lowest' : 'highest'} place in the band since ${date(r.since.date)}, when it sat at ${then}.`;
     return r.deepest ? `${head} That earlier ${below ? 'low' : 'high'} spell went ${below ? 'down' : 'up'} to ${place1(r.deepest.position)}, on ${date(r.deepest.date)}.` : head;
   };
   const text = sinceText();

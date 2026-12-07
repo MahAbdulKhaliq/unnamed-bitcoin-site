@@ -21,7 +21,7 @@ const days = prices.map(([d, c]) => [tOf(parseUtcDate(d)), c] as const);
 const last = days.at(-1)!;
 const expected = (p: Params, now: { t: number; price: number; source: 'live' | 'close' } = { t: last[0], price: last[1], source: 'close' }) =>
   rank({ days, halvings: halvings.map(tOf), extremes, params: p, now });
-const pct = ({ n, count }: Share) => `${((count / n) * 100).toFixed(1)}%`;
+const pct = ({ n, count }: Share) => `${count < n ? Math.min((count / n) * 100, 99.9).toFixed(1) : '100.0'}%`;
 
 /** The page's figures, read as text. */
 async function read(page: Page) {
@@ -49,7 +49,10 @@ const sinceText = (s: Standing) => {
   const apart = dates.length > 3 ? `${dates.length} later days` : dates.length === 3 ? `${dates[0]}, ${dates[1]} and ${dates[2]}` : dates.join(' and ');
   if (r.since === null) return `${apart ? `Apart from ${apart}, no` : 'No'} day since ${formatDate(tOf(s.now.from))} sat ${below ? 'lower' : 'higher'} in the band.`;
   const p1 = (x: number) => `${(x * 100).toFixed(1)}%`;
-  const head = `${apart ? `Apart from ${apart}, today's` : "Today's"} ${p1(s.now.position)} is the ${below ? 'lowest' : 'highest'} place in the band since ${formatDate(tOf(r.since.date))}, when it sat at ${p1(r.since.position)}.`;
+  // As many decimals as it takes for the two places to differ.
+  let d = 1;
+  while (d < 4 && (s.now.position * 100).toFixed(d) === (r.since.position * 100).toFixed(d)) d++;
+  const head = `${apart ? `Apart from ${apart}, today's` : "Today's"} ${(s.now.position * 100).toFixed(d)}% is the ${below ? 'lowest' : 'highest'} place in the band since ${formatDate(tOf(r.since.date))}, when it sat at ${(r.since.position * 100).toFixed(d)}%.`;
   return r.deepest ? `${head} That earlier ${below ? 'low' : 'high'} spell went ${below ? 'down' : 'up'} to ${p1(r.deepest.position)}, on ${formatDate(tOf(r.deepest.date))}.` : head;
 };
 

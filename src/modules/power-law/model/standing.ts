@@ -48,10 +48,10 @@ export interface StandingExtreme {
 }
 
 /**
- * "The lowest place in the band since Jan 12, 2017" (highest, above fair). `since` is the day that opens the longest
- * stretch, a year or more, with no day further out than today; null when that stretch opens with the data. `apart` are the
- * few days after that stretch that were further out. The stretch would be too short or too broken to say anything below
- * a year or past MAX_APART days, and then the record is null.
+ * "The lowest place in the band since Jan 12, 2017" (highest, above fair). `since` is the day that opens the earliest
+ * stretch, a year or more with no day further out than today, after which at most MAX_APART days were further out: the
+ * strongest claim the days allow. Null when that stretch opens with the data. `apart` are the days after the stretch that
+ * were further out. With no such stretch the record is null.
  *
  * The `since` day is often a shallow edge of an earlier spell further out (Mar 2017 against the 2015-16 low), so the
  * record also gives that spell's deepest day: the spell runs back from `since` over days further out than today, until
@@ -73,19 +73,18 @@ const MAX_APART = 10;
  */
 function findRecord(beyond: readonly (readonly [number, number])[], startT: number, nowT: number, side: Side): StandingRecord | null {
   if (!beyond.length) return { since: null, deepest: null, apart: [] };
-  let best = -1;
-  let gap = beyond[0]![0] - startT;
-  beyond.forEach(([t], i) => {
-    const g = (beyond[i + 1]?.[0] ?? nowT) - t;
-    if (g >= gap) [best, gap] = [i, g];
-  });
+  // Stretch i runs from beyond[i] (or the start of the data, i = -1) to the next day further out (or today).
+  const gapAfter = (i: number) => (beyond[i + 1]?.[0] ?? nowT) - (i < 0 ? startT : beyond[i]![0]);
+  let best = Math.max(-1, beyond.length - 1 - MAX_APART);
+  while (best < beyond.length && gapAfter(best) < MIN_GAP_DAYS) best++;
+  if (best === beyond.length) return null;
   const apart = beyond.slice(best + 1);
-  if (gap < MIN_GAP_DAYS || apart.length > MAX_APART) return null;
   if (best < 0) return { since: null, deepest: null, apart: apart.map(([t]) => dateOf(t)) };
   let first = best;
   while (first > 0 && beyond[first]![0] - beyond[first - 1]![0] < MIN_GAP_DAYS) first--;
   const further = (a: number, b: number) => (side === 'below' ? a < b : a > b);
-  const deep = beyond.slice(first, best + 1).reduce((a, b) => (further(b[1], a[1]) ? b : a));
+  // From the since day back, so a tie keeps the since day: only a strictly deeper day is named.
+  const deep = beyond.slice(first, best + 1).reduceRight((a, b) => (further(b[1], a[1]) ? b : a));
   const at = ([t, position]: readonly [number, number]) => ({ date: dateOf(t), position });
   return { since: at(beyond[best]!), deepest: deep === beyond[best] ? null : at(deep), apart: apart.map(([t]) => dateOf(t)) };
 }
@@ -110,7 +109,7 @@ export interface StandingInput {
   now: { t: number; price: number; source: 'live' | 'close' };
 }
 
-/** The band exists only when fair is positive and the top line is above fair and the bottom line below it at every t. */
+/** Without gap slopes, the band exists at every t exactly when fair is positive and both gap coefficients are. */
 export const hasBand = (p: Params) => p.AFair > 0 && p.topC > 0 && p.botC > 0;
 
 /** Null when the settings give no band (see `hasBand`), or lines too extreme to place a day in: the page then says so. */
@@ -121,6 +120,10 @@ export function standing({ days, halvings, extremes, params, now }: StandingInpu
   const x = bandPosition(now.price, now.t, line);
   // A line can still overflow or underflow to 0 or Infinity for extreme exponents or coefficients.
   if (!Number.isFinite(x) || !pos.every(Number.isFinite)) return null;
+  // A gap slope can carry a line across fair: rank only when the top line is above fair and the bottom line below it on
+  // every day, today included, as the page's message promises.
+  const apartFromFair = (t: number) => line.top(t) > line.fair(t) && line.fair(t) > line.bottom(t);
+  if (!apartFromFair(now.t) || !days.every(([t]) => apartFromFair(t))) return null;
   const side: Side = now.price >= line.fair(now.t) ? 'above' : 'below';
   // The ranked day is never compared with itself.
   const others = (keep: (t: number) => boolean, skip: number) => pos.filter((_, i) => days[i]![0] !== skip && keep(days[i]![0]));
