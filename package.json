@@ -14,6 +14,7 @@
     "depcruise": "depcruise src pipeline --config .dependency-cruiser.cjs",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "gate": "node pipeline/gate.ts",
     "gen:types": "node pipeline/gen-types.ts",
     "data:update": "node pipeline/cli.ts update",
     "validate:data": "node pipeline/cli.ts validate",
