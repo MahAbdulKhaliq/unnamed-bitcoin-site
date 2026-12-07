@@ -100,8 +100,9 @@ Built from [DESIGN.md](DESIGN.md). Tick an item only once its **Done when** has 
 
 ## Phase 5: Daily automation live
 
-- [ ] **5.1 Real `data-update.yml`**: schedule `17 1 * * *` plus `17 7 * * *`; update, validate, build hooks, test; commit if changed; deploy hook; failure exits.
+- [x] **5.1 Real `data-update.yml`**: schedule `17 1 * * *` plus `17 7 * * *`; update, validate, build hooks, test; commit if changed; deploy hook; failure exits.
   Done when: one real run commits and deploys, and an immediate re-run is a no-op.
+  *Verified 2026-12-07: the scheduled 07:17 UTC run (47794844723, started 09:55 UTC: GitHub ran it 2 h 38 min late) updated prices to 2026-12-06, ran the build hooks (power-law unchanged) and tests, committed a98174d and called the deploy hook, all green. An immediate manual re-run (47907832487, 20:08 UTC) said "No data change; nothing to commit." and left main unchanged. The 01:17 UTC run of the same day never started; GitHub drops scheduled runs under load, which is why the 07:17 retry exists.*
 - [x] **5.2 Failure paths**: Coin Metrics down (env flag `FORCE_FAIL=coinmetrics`), both sources down, hook failing.
   Done when: each produces the behaviour documented in DESIGN.md (checked by a test or a dry run).
   *Verified 2026-12-06: `pipeline/force-fail.test.ts` (5 tests) drives `updatePrices` through `FORCE_FAIL`: Coin Metrics down writes the new days as `bitstamp` and a normal run replaces them; both down throws "All price sources failed" and leaves the file byte-identical; Bitstamp alone down keeps closes from Coin Metrics and the stored lows; an unknown name is rejected. Dry runs against the live sources: `FORCE_FAIL=coinmetrics` exits 0 with the warning; `coinmetrics,bitstamp` exits 1 with `data/` untouched; a typo exits 1. The hook step's `curl -fsS` against a bad hook URL exits 22, so the step fails after the commit step has pushed. The workflow exposes the same switch as the `force_fail` dispatch input.*
