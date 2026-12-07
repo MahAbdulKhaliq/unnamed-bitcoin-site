@@ -2,6 +2,7 @@
 import { corsJson, expect, LIVE_API, test, type Page } from './test.ts';
 import halvingsJson from '../../data/chain/halvings.json' with { type: 'json' };
 import pricesJson from '../../data/prices/btc-usd.json' with { type: 'json' };
+import traditional from '../../src/modules/power-law/config/traditional.json' with { type: 'json' };
 import { formatDate, formatPrice } from '../../src/lib/chart/format.ts';
 import type { BtcHalvings, BtcUsdDaily } from '../../src/lib/data/types.ts';
 import { dateOf, parseUtcDate, tOf } from '../../src/lib/time.ts';
@@ -43,10 +44,10 @@ const sinceText = (s: Standing) => {
   const r = s.record;
   if (!r) return null;
   const below = s.now.side === 'below';
-  if (r.since === null) return `No day since ${formatDate(tOf(s.now.from))} sat ${below ? 'lower' : 'higher'} in the band.`;
   const oneYear = new Set(r.apart.map((d) => d.slice(0, 4))).size === 1;
   const dates = r.apart.map((d, i) => { const f = formatDate(tOf(d)); return oneYear && i < r.apart.length - 1 ? f.slice(0, f.lastIndexOf(",")) : f; });
   const apart = dates.length > 3 ? `${dates.length} later days` : dates.length === 3 ? `${dates[0]}, ${dates[1]} and ${dates[2]}` : dates.join(' and ');
+  if (r.since === null) return `${apart ? `Apart from ${apart}, no` : 'No'} day since ${formatDate(tOf(s.now.from))} sat ${below ? 'lower' : 'higher'} in the band.`;
   const p1 = (x: number) => `${(x * 100).toFixed(1)}%`;
   const head = `${apart ? `Apart from ${apart}, today's` : "Today's"} ${p1(s.now.position)} is the ${below ? 'lowest' : 'highest'} place in the band since ${formatDate(tOf(r.since.date))}, when it sat at ${p1(r.since.position)}.`;
   return r.deepest ? `${head} That earlier ${below ? 'low' : 'high'} spell went ${below ? 'down' : 'up'} to ${p1(r.deepest.position)}, on ${formatDate(tOf(r.deepest.date))}.` : head;
@@ -191,4 +192,12 @@ test('extreme typed settings keep the chart drawn and the readout free of NaN', 
   await expect(page.locator('#standing-headline')).toHaveAttribute('data-standing-headline', 'none');
   await expect(page.locator('#standing')).not.toContainText(/NaN|Infinity/);
   expect(errors).toEqual([]);
+});
+
+test('the Traditional preset is ranked on its own lines, and a few recent days lower still give the since line', async ({ page }) => {
+  await page.goto('/power-law/');
+  await page.locator('select[name=preset]').selectOption('traditional');
+  const s = expected(traditional.params as Params);
+  await expect(page.locator('#standing-headline')).toHaveText(`Based on this fit, Bitcoin is currently ${s.now.side === 'below' ? 'worse' : 'better'} than ${pct(s.now)} of days.`);
+  await check(page, s);
 });

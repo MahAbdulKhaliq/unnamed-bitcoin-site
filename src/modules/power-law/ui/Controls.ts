@@ -4,13 +4,17 @@ import { checkInvariants } from '../model/invariants.ts';
 import type { Extreme } from '../model/types.ts';
 import { ANCHORS, anchorText, decodeView, encodeView, PARAM_KEYS, sameView, type CandleSize, type ViewState } from './urlState.ts';
 
+/** The presets, in the order the select lists them. */
+export const PRESETS = ['latest', 'prototype', 'traditional'] as const;
+export type Presets = Record<(typeof PRESETS)[number], ViewState>;
+
 export interface ControlsOptions {
   form: HTMLFormElement;
   /** Where invariant violations are listed. They are warnings: the typed values are drawn as they are. */
   warnings: HTMLElement;
   /** Shown while the uncertainty lines are on. */
   uncertaintyNote: HTMLElement;
-  presets: { latest: ViewState; prototype: ViewState };
+  presets: Presets;
   extremes: Extreme[];
   onChange: (v: ViewState) => void;
 }
@@ -26,7 +30,7 @@ export function mountControls({ form, warnings, uncertaintyNote, presets, extrem
 
   /** The display toggles are not part of a preset: picking one keeps them, and they never make a view "custom". */
   const display = (v: ViewState) => ({ uncertainty: v.uncertainty, candles: v.candles, candleSize: v.candleSize });
-  const presetOf = (v: ViewState) => (['latest', 'prototype'] as const).find((k) => sameView(v, { ...presets[k], ...display(v) })) ?? 'custom';
+  const presetOf = (v: ViewState) => PRESETS.find((k) => sameView(v, { ...presets[k], ...display(v) })) ?? 'custom';
 
   /** Shows `v` everywhere except the input being typed into, writes the URL, and redraws. */
   function show(v: ViewState, typing?: HTMLInputElement) {
@@ -73,7 +77,8 @@ export function mountControls({ form, warnings, uncertaintyNote, presets, extrem
     show({ ...view, anchor: a, params: { ...view.params, botC: fit(extremes, { anchor: a }).botC } });
   });
   preset.addEventListener('change', () => {
-    if (preset.value === 'latest' || preset.value === 'prototype') show({ ...presets[preset.value], ...display(view) });
+    const name = PRESETS.find((k) => k === preset.value);
+    if (name) show({ ...presets[name], ...display(view) });
   });
   uncertainty.addEventListener('change', () => show({ ...view, uncertainty: uncertainty.checked }));
   candles.addEventListener('change', () => show({ ...view, candles: candles.checked }));

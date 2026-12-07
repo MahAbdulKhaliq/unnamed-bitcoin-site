@@ -1,0 +1,11 @@
+{
+  "description": "The Traditional preset (owner request 2026-12-07): Bitbo's long-term power law (https://charts.bitbo.io/long-term-power-law/), fair = 10^-17.016 x (days since 2009-01-03)^5.845, as quoted from Bitbo's page text in search results (Bitbo blocks automated fetches). The support and resistance lines are fixed multiples of fair, 0.35x and 3.5x, from one snapshot of Bitbo's live values (fair about $171,695, support about $60,920, resistance about $600,793); Bitbo may fit them separately. A gap exponent of 0 makes the gap constant: botC = ln(1/0.35), topC = ln(3.5).",
+  "params": {
+    "nFair": 5.845,
+    "AFair": 9.638290236239745e-18,
+    "topP": 0,
+    "topC": 1.252762968495368,
+    "botP": 0,
+    "botC": 1.0498221244986778
+  }
+}

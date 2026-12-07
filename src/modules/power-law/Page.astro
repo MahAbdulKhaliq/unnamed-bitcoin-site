@@ -9,6 +9,7 @@ import bootstrapJson from '../../../data/modules/power-law/bootstrap.json';
 import validationJson from '../../../data/modules/power-law/validation.json';
 import pricesJson from '../../../data/prices/btc-usd.json';
 import prototype from './config/prototype.json';
+import traditional from './config/traditional.json';
 import type { BootstrapReport } from './model/bootstrap.ts';
 import { latestFit } from './model/latest.ts';
 import { measureOffsets } from './model/project.ts';
@@ -17,6 +18,7 @@ import type { ValidationReport } from './model/validation.ts';
 import { factorFromLog } from './ui/reportFormat.ts';
 import { statusText } from './ui/live.ts';
 import type { PowerLawChartData } from './ui/PowerLawChart.ts';
+import type { Presets } from './ui/Controls.ts';
 import type { ViewState } from './ui/urlState.ts';
 
 const prices = (pricesJson as BtcUsdDaily).rows;
@@ -29,7 +31,7 @@ const { extremes, params: latestParams } = latestFit(prices, past, asOf);
 const fixed = (days: number) => ({ min: days, mean: days, max: days });
 
 const latest: ViewState = { params: latestParams, anchor: 'latest', projection: 'measured', uncertainty: false, candles: false, candleSize: 'auto' };
-const data: PowerLawChartData & { presets: { latest: ViewState; prototype: ViewState } } = {
+const data: PowerLawChartData & { presets: Presets } = {
   prices: prices.map(([d, close]) => [tOf(parseUtcDate(d)), close]),
   halvings: past.map(tOf),
   extremes,
@@ -45,7 +47,12 @@ const data: PowerLawChartData & { presets: { latest: ViewState; prototype: ViewS
     },
   },
   bootstrap: bootstrap.points,
-  presets: { latest, prototype: { params: prototype.params as Params, anchor: 'latest', projection: 'prototype', uncertainty: false, candles: false, candleSize: 'auto' } },
+  presets: {
+    latest,
+    prototype: { params: prototype.params as Params, anchor: 'latest', projection: 'prototype', uncertainty: false, candles: false, candleSize: 'auto' },
+    // Bitbo's long-term power law with fixed bands at 0.35x and 3.5x fair (see config/traditional.json for the sources).
+    traditional: { params: traditional.params as Params, anchor: 'latest', projection: 'measured', uncertainty: false, candles: false, candleSize: 'auto' },
+  },
 };
 const low = extremes.find((e) => e.status === 'provisional' && e.kind === 'bottom');
 const money = (p: number) => `$${Math.round(p).toLocaleString('en-US')}`;
@@ -172,6 +179,7 @@ const legend = [
         <select name="preset">
           <option value="latest">Latest fit</option>
           <option value="prototype">Prototype (5 Dec 2026)</option>
+          <option value="traditional">Traditional (Bitbo, 0.35x to 3.5x)</option>
           <option value="custom" disabled>Custom</option>
         </select>
       </label>
@@ -201,7 +209,7 @@ const legend = [
   </form>
   <script type="application/json" id="pl-data" set:html={JSON.stringify(data)} />
   <script>
-    import { mountControls } from './ui/Controls.ts';
+    import { mountControls, type Presets } from './ui/Controls.ts';
     import { createPowerLawChart, type PowerLawChart, type PowerLawChartData } from './ui/PowerLawChart.ts';
     import type { ViewState } from './ui/urlState.ts';
     import { candlesUrl, parseCandles, startLive, statusText, tAtMs, utcTime } from './ui/live.ts';
@@ -209,7 +217,7 @@ const legend = [
     import { renderStanding } from './ui/standing.ts';
     import type { CandlePeriod, ChartCandle } from './ui/candles.ts';
     import { parseUtcDate, tOf } from '../../lib/time.ts';
-    const data = JSON.parse(document.getElementById('pl-data')!.textContent!) as PowerLawChartData & { presets: { latest: ViewState; prototype: ViewState } };
+    const data = JSON.parse(document.getElementById('pl-data')!.textContent!) as PowerLawChartData & { presets: Presets };
     let chart: PowerLawChart | undefined;
     const zoomReset = document.getElementById('zoom-reset') as HTMLButtonElement;
     zoomReset.addEventListener('click', () => chart?.resetZoom());

@@ -48,7 +48,7 @@ export interface StandingExtreme {
 
 /**
  * "The lowest place in the band since Jan 12, 2017" (highest, above fair). `since` is the day that opens the longest
- * stretch, a year or more, with no day further out than today; null when no day at all was further out. `apart` are the
+ * stretch, a year or more, with no day further out than today; null when that stretch opens with the data. `apart` are the
  * few days after that stretch that were further out. The stretch would be too short or too broken to say anything below
  * a year or past MAX_APART days, and then the record is null.
  *
@@ -65,17 +65,22 @@ export interface StandingRecord {
 const MIN_GAP_DAYS = 365;
 const MAX_APART = 10;
 
-/** `beyond` are the days further out than today, `[t, position]`, oldest first. */
-function findRecord(beyond: readonly (readonly [number, number])[], nowT: number, side: Side): StandingRecord | null {
+/**
+ * `beyond` are the days further out than today, `[t, position]`, oldest first; `startT` is the first day of the data.
+ * The stretch from the start of the data to the first such day counts too: with only a few recent days further out,
+ * `since` is null ("no day since Jul 18, 2010") and those days are `apart`.
+ */
+function findRecord(beyond: readonly (readonly [number, number])[], startT: number, nowT: number, side: Side): StandingRecord | null {
   if (!beyond.length) return { since: null, deepest: null, apart: [] };
   let best = -1;
-  let gap = 0;
+  let gap = beyond[0]![0] - startT;
   beyond.forEach(([t], i) => {
     const g = (beyond[i + 1]?.[0] ?? nowT) - t;
     if (g >= gap) [best, gap] = [i, g];
   });
   const apart = beyond.slice(best + 1);
   if (gap < MIN_GAP_DAYS || apart.length > MAX_APART) return null;
+  if (best < 0) return { since: null, deepest: null, apart: apart.map(([t]) => dateOf(t)) };
   let first = best;
   while (first > 0 && beyond[first]![0] - beyond[first - 1]![0] < MIN_GAP_DAYS) first--;
   const further = (a: number, b: number) => (side === 'below' ? a < b : a > b);
@@ -152,5 +157,5 @@ export function standing({ days, halvings, extremes, params, now }: StandingInpu
   const all = span('All days', () => true)!;
   // Further out than today: lower in the band below fair, higher above it. Days are oldest first, so these are too.
   const beyond = days.flatMap(([t], i) => (t !== self && (side === 'below' ? pos[i]! < x : pos[i]! > x) ? [[t, pos[i]!] as const] : []));
-  return { now: { ...now, position: x, side, from: all.from, n: all.n, count: all.count }, record: findRecord(beyond, now.t, side), eras, all, extremes: ranked };
+  return { now: { ...now, position: x, side, from: all.from, n: all.n, count: all.count }, record: findRecord(beyond, days[0]![0], now.t, side), eras, all, extremes: ranked };
 }

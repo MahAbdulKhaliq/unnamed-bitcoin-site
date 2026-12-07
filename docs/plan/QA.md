@@ -48,7 +48,7 @@ A standalone guide for checking the build against [DESIGN.md](DESIGN.md) and [PR
 
 ## E. Page behaviour (on the deployed site and locally)
 
-1. `/power-law/` opens on the **latest fit**. The "Prototype (5 Dec 2026)" preset gives the reference values from C.3 (read them from the tooltip or the info panel).
+1. `/power-law/` opens on the **latest fit**. The "Prototype (5 Dec 2026)" preset gives the reference values from C.3 (read them from the tooltip or the info panel). The "Traditional" preset gives fair = 10^-17.016 x t^5.845 (t = days since 2009-01-03), top 3.5x and bottom 0.35x fair, on any hovered day (controls.spec).
 2. **Tooltip rule:**
    - hover 2017-12-16: one row each for BTC price ($19,641 or the close on that date), the top line, fair and the bottom line, plus the cycle-top marker, with no duplicates;
    - hover a date between curve samples (e.g. 2020-07-25): the line values equal the formulas at that date within 0.5%;

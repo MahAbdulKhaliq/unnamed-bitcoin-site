@@ -46,7 +46,7 @@ export async function open(page: Page, width = 1280, path = '/power-law/'): Prom
   await page.setViewportSize({ width, height: 900 });
   await page.goto(path);
   await page.waitForFunction(() => 'chart' in ((window as { __powerLaw?: object }).__powerLaw ?? {}));
-  const raw = JSON.parse((await page.locator('#pl-data').textContent())!) as Omit<PageData, 'params' | 'prototype'> & { presets: Record<'latest' | 'prototype', { params: Params }> };
+  const raw = JSON.parse((await page.locator('#pl-data').textContent())!) as Omit<PageData, 'params' | 'prototype'> & { presets: Record<'latest' | 'prototype' | 'traditional', { params: Params }> };
   return { ...raw, params: raw.presets.latest.params, prototype: raw.presets.prototype.params };
 }
 

@@ -83,7 +83,7 @@ export function renderStanding(headline: HTMLElement, root: HTMLElement, s: Stan
   // to -9.8%, on Aug 24, 2015." The since day is often a shallow edge of the spell, so its depth is named too.
   const sinceText = () => {
     if (!r) return null;
-    if (r.since === null) return `No day since ${formatDate(tOf(s.now.from))} sat ${below ? 'lower' : 'higher'} in the band.`;
+    if (r.since === null) return `${apart ? `Apart from ${apart}, no` : 'No'} day since ${formatDate(tOf(s.now.from))} sat ${below ? 'lower' : 'higher'} in the band.`;
     const head = `${apart ? `Apart from ${apart}, today's` : "Today's"} ${place1(s.now.position)} is the ${below ? 'lowest' : 'highest'} place in the band since ${date(r.since.date)}, when it sat at ${place1(r.since.position)}.`;
     return r.deepest ? `${head} That earlier ${below ? 'low' : 'high'} spell went ${below ? 'down' : 'up'} to ${place1(r.deepest.position)}, on ${date(r.deepest.date)}.` : head;
   };

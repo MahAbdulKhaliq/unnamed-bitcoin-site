@@ -103,6 +103,10 @@ describe('the lowest (highest) place since', () => {
     expect(recordOf([[10, -0.6], [20, -0.9], [400, 0]], 900, -0.5)).toEqual({ since: day(20, -0.9), deepest: null, apart: [] });
   });
 
+  test('only a few recent days further out: no earlier day, with those days set apart', () => {
+    expect(recordOf([[1, 0], [500, -0.2], [898, -0.9], [899, -0.7]], 900, -0.5)).toEqual({ since: null, deepest: null, apart: [dateOf(898), dateOf(899)] });
+  });
+
   test('no record when the stretch is under a year or broken by too many days', () => {
     expect(recordOf([[600, -0.9], [700, 0]], 900, -0.5)).toBeNull();
     const many = Array.from({ length: 11 }, (_, i): [number, number] => [880 + i, -0.9]);

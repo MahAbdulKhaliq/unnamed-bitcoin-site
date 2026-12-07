@@ -57,6 +57,22 @@ test('the Prototype preset restores the prototype: fair $107,774 on 2026-12-05 a
   expect(new URL(page.url()).searchParams.get('projection')).toBe('prototype');
 });
 
+test('the Traditional preset draws Bitbo’s power law: fair 10^-17.016 x days^5.845, bands at 0.35x and 3.5x', async ({ page }) => {
+  await open(page);
+  await form(page).getByLabel('Preset').selectOption('traditional');
+  await expect(form(page).getByLabel('Preset')).toHaveValue('traditional');
+  // Written out from the published formula, not from the preset's params.
+  const t = tAt('2026-12-05');
+  const fair = 10 ** -17.016 * t ** 5.845;
+  const tip = await tooltipOn(page, '2026-12-05');
+  const row = (label: string) => tip.rows.find((r) => r.label === label)?.raw;
+  expect([row('Fair price'), row('Top line'), row('Bottom line')]).toEqual([formatPrice(fair), formatPrice(fair * 3.5), formatPrice(fair * 0.35)]);
+  // The headline follows the preset, and Reset goes back to the latest fit.
+  await expect(page.locator('#standing-headline')).toContainText('Based on this fit');
+  await page.getByRole('button', { name: 'Reset' }).click();
+  await expect(form(page).getByLabel('Preset')).toHaveValue('latest');
+});
+
 test('a URL round-trip restores the exact view', async ({ page, context }) => {
   await open(page);
   await form(page).locator('input[name=topC]').fill('123.45678901234567');
