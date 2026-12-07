@@ -1,0 +1,127 @@
+# Redesign: Ephemeris (dark research almanac)
+
+Owner decisions, 2026-12-07:
+- **Name:** rename the site to "Unnamed Bitcoin Site". The name is the only joke; the copy stays plain.
+- **World:** after three rounds the owner chose **Ephemeris**, and the site is dark. The chart must look professional, at the level of a charting site like TradingView. The page is research-first, and everything it shows today stays.
+- **Power-law page order:** chart and readout side by side, then Model settings directly under the chart, then Notes on the chart, then By halving era. Cycle bottoms follow.
+- **Settings:** the candle toggle and candle size stay. The fitted numbers are grouped in one compartment each for Fair, Top line and Bottom line.
+- **About page:** new, linking back to the owner's portfolio (https://mahabdulkhaliq.github.io/).
+- **Where the work happens:** on a local branch (`redesign/ephemeris`), tested locally. Nothing is pushed or deployed until the owner has looked at it.
+- **Home page:** a live summary, with today's standing and a small chart that link into the power-law page.
+- **Must not feel:** playful, sparse, or built on unfamiliar controls.
+
+The direction contract (thesis, palette, first viewport) is in `.impeccable/surfaces/src-modules-power-law-page-astro.md`. This file is the build plan.
+
+## What stays exactly as it is
+- **Chart rules:**
+  - the tooltip matches every series by date;
+  - x ticks are years on 1 January;
+  - no shaded areas;
+  - the price line is coloured by zone;
+  - the dash patterns are unchanged;
+  - `window.__powerLaw`, `#pl-data` and `#tt` keep working.
+- **Controls:** every control keeps its name, label text, behaviour and URL state. The labels are Preset, Bottom anchor, Show uncertainty (p5 to p95), Candles (Bitstamp OHLC), Candle size, Reset, and the eight parameter labels. Only their grouping and styling change.
+- **Figures and wording:**
+  - "Based on this fit, …";
+  - "fitted envelope, not a forecast";
+  - the footer credits and "Not financial advice";
+  - noindex.
+- **Accessibility:** WCAG 2.1 AA (axe), keyboard-operable controls, and no page overflow at 375 px outside scrolling tables.
+- **Unchanged parts:** the data, the model and the tests of numbers.
+
+## D1 Shell and tokens (all pages)
+- **Dark only:**
+  - `color-scheme: dark`; the light tokens are removed.
+  - Ground #0f1216, panel #141920, seam #252d36, ink #dfe4ea, secondary ink #b9c2cc and muted #8693a1. The muted colour must reach 4.5:1 on both the ground and the panel; adjust it if a check fails.
+  - The owner change replaces "light and dark follow the system".
+- **Top bar:**
+  - site name "Unnamed Bitcoin Site";
+  - page links (Home, Power-law bands, Validation, About);
+  - on the power-law page, the live price in amber with its time. Elsewhere it shows the last close.
+  - The bar is sticky and 48 px tall.
+- **Titles:** `<title>` reads "Unnamed Bitcoin Site" on home and "<Page> · Unnamed Bitcoin Site" elsewhere.
+- **Panel:** a section with a 1px seam border and a 4px radius on the panel colour. Its header strip carries the section number (§n, muted), the title and an optional right-aligned note. There are no shadows.
+- **Type and figures:** a system sans; tabular figures in tables, inputs, tags and the readout. The scale stays 12, 13, 14, 16, 18 and 22 px, with 26 px for the readout headline.
+- **Amber #f2b134:** reserved for today. It is used for the live or last price in the top bar, today's axis tag and guide line, the headline share, the gauge tick and the active index entry. Nothing else uses it.
+- **Footer and staleness:** the footer keeps its text. The stale notice becomes a panel with a warning border.
+- **Wide pages:** the max width rises from 1200 to 1440 px.
+
+## D2 Power-law page layout
+- **Desktop grid** (≥1100 px):
+  - Left column, 200 px: the section index. It is sticky under the top bar.
+  - Main area:
+    - §1 Power-law bands (chart panel, 2/3) beside §2 Where Bitcoin stands (readout panel, 1/3);
+    - §3 Model settings, full width;
+    - §4 Notes on the chart, 2/3, beside §5 By halving era, 1/3;
+    - §6 Cycle bottoms (or tops) on these lines, full width, with the method note;
+    - a validation link panel.
+- **Section index:**
+  - Each entry is a link to its panel with a live key figure:
+    - §1 the fit date;
+    - §2 "worse/better than X%", in amber;
+    - §3 the preset name;
+    - §4 "provisional low" when there is one;
+    - §5 the number of eras;
+    - §6 the number of extremes;
+    - Validation, typical misses.
+  - Its nav landmark is "Sections".
+  - Below 1100 px it becomes a horizontal scrolling strip under the top bar.
+- **Readout (§2):**
+  - the headline sentence (unchanged text);
+  - a band gauge (bottom line 0% → top line 100%, with a tick at today's place, clamped visually to the ends, with labels);
+  - the since line;
+  - the detail line;
+  - the method note.
+- **Tables move out:** `renderStanding` takes a second container. The era table goes to §5, and the cycle table goes to §6 with its heading.
+- **Model settings (§3):**
+  - A first row: Preset, Bottom anchor, Show uncertainty, Candles, Candle size, Reset.
+  - Then three `fieldset` compartments with legends: **Fair** (exponent, coefficient), **Top line** (gap exponent, gap coefficient, gap slope) and **Bottom line** (gap exponent, gap coefficient, gap slope).
+  - The warnings list sits under the compartments.
+  - The input names and labels are unchanged; the `<code>` key stays under each label.
+- **Under the chart:** the live status, candle hint, zoom hint and Reset zoom stay. The legend sits in the chart panel's foot.
+- **Phones (375 px):**
+  - The panels stack: chart, readout, settings, notes, eras, cycles.
+  - The compartments stack.
+  - The chart panel keeps its 436 px height.
+
+## D3 Chart finish
+- **Colours:** COLORS are retuned for the dark plot (#11161c):
+  - price grey;
+  - top orange, fair green, bottom blue;
+  - excluded grey;
+  - candle up and down green and red.
+  - Each needs at least 3:1 against the plot. `theme.ts` stays the one place they live.
+- **Right price axis:** the y axis moves to the right side.
+- **Axis price tags:** a plugin draws filled tags on the right axis for the top, fair and bottom lines at the latest day, plus today's price in amber.
+  - Each tag shows its formatted price, in dark text on the line colour.
+  - When tags would overlap, they stack and keep their order.
+  - Tags are drawn outside the plot area, so the no-shading rule (no fill inside the plot) holds.
+  - A dotted amber guide runs across the plot at today's price.
+- **Crosshair:** a date label sits on the x axis and a price label on the y axis at the cursor. They are drawn on the canvas in the crosshair colour with dark text, and show only while the tooltip shows.
+- **Gridlines:** quieter on the dark plot, using the seam colour.
+
+## D4 Other pages
+- **Home:**
+  - The h1 is "Unnamed Bitcoin Site", plus the one-paragraph lede.
+  - A live summary panel holds the headline share from `standing()` at the last close, today's close, fair and place in the band, and a small static SVG chart. The chart shows the closes since 2013 and the three lines on log axes, with no fill, and links to /power-law/.
+  - The module list stays (`li[data-module]`, `[data-figure]`).
+- **Validation:** the same shell. Each scheme is a numbered panel; the tables are unchanged in content and keep their data hooks.
+- **About:** /about/ in the same shell.
+  - It covers what the site is, a portfolio project kept as a personal study, and how it is built (static Astro, daily data update, tested model).
+  - It links to the portfolio and carries the footer disclaimer.
+  - The copy is plain and goes to the owner for approval.
+  - About appears in the nav but is not in the module registry.
+
+## Tests that change (owner decisions)
+- layout.spec "light and dark mode follow the system setting" → "the site is dark in either system setting".
+- chart-drawing.spec "a light/dark switch recolours the axes" → "axis ticks use the theme's muted colour".
+- home.spec h1 → "Unnamed Bitcoin Site".
+- New checks:
+  - the settings compartments group the right inputs;
+  - the section index links to every panel and its §2 figure matches the headline;
+  - axis tags show the top, fair and bottom at the latest day and today's price;
+  - /about/ links to the portfolio and is in the nav;
+  - home has the summary chart linking to /power-law/.
+
+## Out of scope
+New data or model changes, a light theme, pushing or deploying, and the CAGR or other future modules.
