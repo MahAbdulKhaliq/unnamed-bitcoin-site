@@ -28,6 +28,8 @@ const statics = await Promise.all([
   run('depcruise', 'npm run -s depcruise'),
   run('vitest', 'npm test'),
   run('check', 'npm run -s check'),
+  run('data', 'npm run -s validate:data'),
+  run('types', 'npm run -s gen:types && git diff --exit-code src/lib/data/types.ts'),
 ]);
 if (!report(statics)) process.exit(1);
 const e2e = await run('playwright', 'npx playwright test');

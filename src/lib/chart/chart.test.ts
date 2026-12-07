@@ -31,6 +31,14 @@ test('price axis labels only powers of ten', () => {
   expect(formatPriceTick(1_000_000)).toBe('$1,000,000');
   expect(formatPriceTick(2000)).toBeNull();
   expect(formatPriceTick(50)).toBeNull();
+  // Extreme typed settings stretch the axis far past real prices: labels stay short and never throw.
+  expect(formatPriceTick(1e-6)).toBe('$0.000001');
+  expect(formatPriceTick(1e-7)).toBe('$1e-7');
+  expect(formatPriceTick(1e-300)).toBe('$1e-300');
+  expect(formatPriceTick(1e20)).toBe('$1e+20');
+  expect(formatPrice(1.234e40)).toBe('$1.23e+40');
+  expect(formatPrice(Infinity)).toBe('n/a');
+  expect(formatPrice(NaN)).toBe('n/a');
 });
 
 test('dates read as UTC calendar days', () => {

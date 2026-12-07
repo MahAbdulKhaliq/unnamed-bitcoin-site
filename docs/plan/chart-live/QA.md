@@ -40,7 +40,7 @@ For a reviewer with no memory of the build. Read [DESIGN.md](DESIGN.md) first. R
 - Zoom then switch light/dark: colours follow, range holds.
 - Live API returns nothing new: no new points, status line still shows the check time.
 - Live API returns a close below the bottom line: the line turns blue there; the fit does not change.
-- Candles on at the full view: no candles drawn, hint shown, probes still empty.
+- Candles on at the full view: monthly candles drawn (owner change L7.2), hint "Monthly candles at this zoom; zoom in further for daily ones."; switching candles off restores the plain chart exactly.
 - Candles on with the live API down: committed candles show; no partial candle.
 
 ## Results

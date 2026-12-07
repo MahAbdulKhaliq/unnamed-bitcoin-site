@@ -111,7 +111,7 @@ test('a live price newer than the last close is what gets ranked, and the detail
 test('settings with no band say so instead of showing NaN or Infinity', async ({ page }) => {
   await page.goto('/power-law/');
   await page.locator('input[name=topC]').fill('-1');
-  await expect(page.locator('#standing-headline')).toHaveText('No ranking with these settings: the top and bottom lines must sit either side of a positive fair price.');
+  await expect(page.locator('#standing-headline')).toHaveText('No ranking with these settings: the top and bottom lines must sit either side of a positive fair price, at prices a computer can hold.');
   await expect(page.locator('#standing-headline')).toHaveAttribute('data-standing-headline', 'none');
   await expect(page.locator('#standing-body')).toBeEmpty();
   await expect(page.locator('#standing')).not.toContainText(/NaN|Infinity/);
@@ -134,4 +134,26 @@ test('only the headline is a live region, and an unchanged figure is not rewritt
     return h.firstChild === before;
   });
   expect(same).toBe(true);
+});
+
+test('extreme typed settings keep the chart drawn and the readout free of NaN', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  // A fair coefficient this small once threw from the price axis labels and left the canvas blank.
+  await page.goto('/power-law/?AFair=1e-300');
+  await page.waitForFunction(() => (window as unknown as { __powerLaw?: unknown }).__powerLaw);
+  const painted = await page.evaluate(() => {
+    const c = document.querySelector<HTMLCanvasElement>('#chart canvas')!;
+    const px = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data;
+    let n = 0;
+    for (let i = 3; i < px.length; i += 4) if (px[i]! > 0) n++;
+    return n;
+  });
+  expect(painted).toBeGreaterThan(1000);
+  await expect(page.locator('#standing')).not.toContainText(/NaN|Infinity/);
+  // A bottom exponent that sends the bottom line to 0 gives no ranking rather than NaN%.
+  await page.goto('/power-law/?botP=-5');
+  await expect(page.locator('#standing-headline')).toHaveAttribute('data-standing-headline', 'none');
+  await expect(page.locator('#standing')).not.toContainText(/NaN|Infinity/);
+  expect(errors).toEqual([]);
 });

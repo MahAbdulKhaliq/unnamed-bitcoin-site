@@ -126,7 +126,7 @@ projectCycles(p, halvings: FutureHalving[], offsets): Projection[] // range = ha
 - Prices: dates sorted and unique, no gaps from 2010-07-18 on, every value above 0.
 - Outliers: a day whose log return exceeds 0.2 in absolute value and reverses by more than 0.2 the next day fails, except days on an allow-list (the 5 historical ones found in research). Log returns, not percentages: a plain ±20% rule would also fail 2011-08-06 and the 2015-01-14 cycle bottom.
 - A cross-check trip fails the whole price update (nothing is written) until the day is fixed upstream or added to the allow-list.
-- Stale Bitstamp days with zero volume are not used for lows before 2015.
+- Stale Bitstamp days with zero volume are not used for lows before 2015. *(No longer applies: since chart-live L1 the model uses closes only and the price file keeps no lows.)*
 
 **Vintages:** `vintages/<year>.json` is `{schemaVersion, dataset, year, vintages}`, where `vintages` is an append-only array of `{asOf, kind:'live'|'reconstructed', anchor, params, extremes}`. An entry is appended only when anchor, params or extremes differ from the latest stored one; no vintage exists before the fit has 2 tops and 2 bottoms (2018-06-09 on the real data). "What the model said on date D" is the latest entry with `asOf` ≤ D.
 

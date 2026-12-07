@@ -74,10 +74,10 @@ Written in our own code, with no plugin. Our range drives the scales and ticks d
   - The latest 1-minute `ReferenceRateUSD`, drawn as a hollow "Live price" point at the current time, linked to the last close by a dotted segment. The tooltip shows it.
 - **Polling:** every 60 s while the tab is visible, backing off on errors. If a fetch fails, the committed data stays and the status line says so.
 - **Fit unchanged:** the fit, extremes, projections and validation stay as built; the note says "fit as of …".
-- **The daily job and its redeploy stay as they are** (once a day, only when a close is new). They keep the fits, validation and percentile page current. No timestamp commits.
+- **The daily job and its redeploy stay as they are** (once a day, only when a close is new). They keep the fits, validation and percentile page current (the percentile page was retired on 2026-12-07; see [../standing/DESIGN.md](../standing/DESIGN.md)). No timestamp commits.
 - **Status line under the chart:** "Live price $46,251 at 22:25 UTC (Coin Metrics reference rate; checked 22:26). Daily closes to Dec 6: Dec 5 from the site's data (updated Dec 6, 03:05 UTC), Dec 6 fetched live." On failure: "Live price unavailable; data to Dec 5 (updated …)."
 - **Refactor `PowerLawChart.ts`:** `priceT`, `lastData` and `zones` are read from the current data, not captured at creation, so appended closes and the live point flow through the tooltip, zones and dashes.
-- **Scope:** the home and percentile pages stay build-time.
+- **Scope:** the home and percentile pages stay build-time. *(Owner change, 2026-12-07)* the percentile page is retired; its readout on /power-law/ is computed in the browser.
 - **Tests:**
   - A shared Playwright fixture routes the Coin Metrics URLs. The default is a fixed "no new data" response, so the existing specs stay deterministic.
   - New specs cover a new close, the live point and tooltip, a failure message, and polling paused when hidden.

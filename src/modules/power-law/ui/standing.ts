@@ -53,7 +53,7 @@ export function renderStanding(headline: HTMLElement, root: HTMLElement, s: Stan
     headline.replaceChildren(...next.childNodes);
   };
   if (!s) {
-    say('none', ['No ranking with these settings: the top and bottom lines must sit either side of a positive fair price.']);
+    say('none', ['No ranking with these settings: the top and bottom lines must sit either side of a positive fair price, at prices a computer can hold.']);
     root.replaceChildren();
     return;
   }

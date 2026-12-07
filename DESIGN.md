@@ -156,11 +156,11 @@ A warm neutral ground with a small, fixed data palette; the interface owns no ac
 
 ## Layout
 
-A single centred column, max 1200px, padded 16px (8px under 600px). Reading text holds a 72ch measure; charts and the settings grid use the full column. The percentile range charts and their tables cap at 880px so a row's bar and its numbers stay close.
+A single centred column, max 1200px, padded 16px (8px under 600px). Reading text holds a 72ch measure; charts and the settings grid use the full column. Tables scroll sideways inside their own wrapper. (The percentile range charts, which capped at 880px, went with the Percentile page on 2026-12-07.)
 
 Spacing follows a 4px scale (4, 8, 12, 16, 24, 32). Table cells keep a tighter 3px by 14px padding for dense numeric rows. 32px separates sections, 16–24px separates blocks within one, 4–8px ties a heading or label to its content.
 
-Responsive behaviour changes the content, not the layout: under 960px the chart uses smaller markers, shorter projection labels and fewer year ticks; under 600px the percentile axes drop alternate ticks; tables scroll sideways inside their own wrapper, and nothing else may overflow at 375px.
+Responsive behaviour changes the content, not the layout: under 960px the chart uses smaller markers, shorter projection labels and fewer year ticks; tables scroll sideways inside their own wrapper, and nothing else may overflow at 375px.
 
 ## Elevation & Depth
 

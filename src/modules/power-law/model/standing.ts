@@ -5,10 +5,14 @@ import type { Extreme, Params } from './types.ts';
 
 type Lines = ReturnType<typeof bands>;
 
-/** 0 on the bottom line, 1 on the top line, linear in log price between them (and beyond them outside). */
+/**
+ * 0 on the bottom line, 1 on the top line, linear in log price between them (and beyond them outside). NaN when a
+ * line is 0 or Infinity in floating point, as extreme typed settings can make it: there is no band to place a price in.
+ */
 export const bandPosition = (price: number, t: number, line: Lines) => {
   const lo = Math.log(line.bottom(t));
-  return (Math.log(price) - lo) / (Math.log(line.top(t)) - lo);
+  const hi = Math.log(line.top(t));
+  return Number.isFinite(lo) && Number.isFinite(hi) ? (Math.log(price) - lo) / (hi - lo) : NaN;
 };
 
 /** Below fair, a day is ranked by how many days sat higher in the band; at or above fair, by how many sat lower. */
@@ -64,12 +68,14 @@ export interface StandingInput {
 /** The band exists only when fair is positive and the top line is above fair and the bottom line below it at every t. */
 export const hasBand = (p: Params) => p.AFair > 0 && p.topC > 0 && p.botC > 0;
 
-/** Null when the settings give no band (see `hasBand`): the page then says so instead of ranking. */
+/** Null when the settings give no band (see `hasBand`), or lines too extreme to place a day in: the page then says so. */
 export function standing({ days, halvings, extremes, params, now }: StandingInput): Standing | null {
   if (!hasBand(params)) return null;
   const line = bands(params);
   const pos = days.map(([t, p]) => bandPosition(p, t, line));
   const x = bandPosition(now.price, now.t, line);
+  // A line can still overflow or underflow to 0 or Infinity for extreme exponents or coefficients.
+  if (!Number.isFinite(x) || !pos.every(Number.isFinite)) return null;
   const side: Side = now.price >= line.fair(now.t) ? 'above' : 'below';
   // The ranked day is never compared with itself.
   const others = (keep: (t: number) => boolean, skip: number) => pos.filter((_, i) => days[i]![0] !== skip && keep(days[i]![0]));

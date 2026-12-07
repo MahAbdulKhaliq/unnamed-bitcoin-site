@@ -2,7 +2,7 @@
 
 A standalone guide for checking the build against [DESIGN.md](DESIGN.md) and [PROMPT.md](PROMPT.md). It assumes no memory of the build session. Run each check, record the result in the table at the end, and report every gap, including checks you couldn't run and why.
 
-**Setup:** Windows with Node 20+ (no Python or jq; use `node -e` for JSON). Clone the repo, then `npm ci`. You need the deployed URL (in the README or DESIGN.md §0.6) for the live checks.
+**Setup:** Windows with Node 22+ (`package.json` engines) (no Python or jq; use `node -e` for JSON). Clone the repo, then `npm ci`. You need the deployed URL (in the README or DESIGN.md §0.6) for the live checks.
 
 ## A. Build and tooling
 
@@ -20,7 +20,7 @@ A standalone guide for checking the build against [DESIGN.md](DESIGN.md) and [PR
    - any rows sourced from Bitstamp are marked.
 3. **Idempotency:** run `npm run data:update` twice. After the second run, `git status --porcelain data/` must be empty.
 4. **Contract failures:** copy the price file, then inject in turn: a removed day, two swapped rows, a duplicate date, a single-day ×2 spike, and `schemaVersion: 999`. Validation must fail for each with a clear message. (The project's tests may already do this; confirm they exist and actually assert the failure.)
-5. **Fallback:** run the update with Coin Metrics forced to fail (`FORCE_FAIL=coinmetrics`, added in CHECKLIST 5.2; until then, check the outage unit test in `pipeline/steps/update-prices.test.ts`). The new rows must be marked `bitstamp`, and a normal run afterwards must replace them.
+5. **Fallback:** run the update with Coin Metrics forced to fail (`FORCE_FAIL=coinmetrics`, CHECKLIST 5.2; the outage unit tests in `pipeline/steps/update-prices.test.ts` and `pipeline/force-fail.test.ts` cover it too). The new rows must be marked `bitstamp`, and a normal run afterwards must replace them.
 5a. **Halvings outage:** `FORCE_FAIL=mempool npm run data:update` exits 0 with a "kept the stored file" warning, prices still update, and halvings.json is unchanged. The unit test in `pipeline/steps/update-halvings.test.ts` shows the run failing once the kept forecast is over 7 days old. Restore with `git checkout -- data`.
 6. **Cross-check:** inject a 6% difference between sources on a recent day. The update must flag it.
 7. `data/chain/halvings.json`: block 210,000 is 2012-11-28, 420,000 is 2016-07-09, 630,000 is 2020-05-11, 840,000 is 2024-04-20. The 1,050,000 estimate is in April 2028 and carries a stated ± range.
@@ -43,7 +43,7 @@ A standalone guide for checking the build against [DESIGN.md](DESIGN.md) and [PR
    - refit each using only data up to its `asOf` (via the project's script or `load(asOf)`);
    - the stored params must match exactly;
    - also confirm that the extreme windows depend only on halving dates.
-4. The provisional low is marked `provisional` and `intraday`, and it changes when a new lower Bitstamp low arrives (test or fixture).
+4. The provisional low is marked `provisional` with basis `close` (the lowest daily close in the open bottom window, since chart-live L1), and it changes when a lower close arrives (`run-modules.test.ts`).
 5. Vintages: a re-run on unchanged data appends no entry, and "the model on date D" returns the latest entry with `asOf` ≤ D.
 
 ## E. Page behaviour (on the deployed site and locally)

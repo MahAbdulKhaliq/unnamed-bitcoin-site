@@ -109,8 +109,9 @@ describe('real data', () => {
 });
 
 test('settings without a band give no ranking instead of NaN or Infinity', () => {
-  const days = [[1, 1] as const];
-  const now = { t: 1, price: 1, source: 'close' as const };
-  for (const p of [{ ...flat, topC: -1 }, { ...flat, botC: 0 }, { ...flat, AFair: -1 }]) expect(standing({ days, halvings: [], extremes: [], params: p, now })).toBeNull();
+  const days = [[10, 1] as const];
+  const now = { t: 10, price: 1, source: 'close' as const };
+  // botC 1e6 underflows the bottom line to 0; a top exponent of -800 overflows the top line.
+  for (const p of [{ ...flat, topC: -1 }, { ...flat, botC: 0 }, { ...flat, AFair: -1 }, { ...flat, botC: 1e6 }, { ...flat, topC: 1, topP: -800 }]) expect(standing({ days, halvings: [], extremes: [], params: p, now })).toBeNull();
   expect(standing({ days, halvings: [], extremes: [], params: flat, now })).not.toBeNull();
 });
