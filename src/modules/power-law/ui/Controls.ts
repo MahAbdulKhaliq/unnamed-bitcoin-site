@@ -46,7 +46,7 @@ export function mountControls({ form, warnings, uncertaintyNote, presets, extrem
     warnings.replaceChildren(...problems.map((p) => Object.assign(document.createElement('li'), { textContent: p.message })));
     warnings.hidden = problems.length === 0;
     const q = encodeView(v, presets.latest);
-    history.replaceState(null, '', q ? `?${q}` : location.pathname);
+    history.replaceState(null, '', `${q ? `?${q}` : location.pathname}${location.hash}`);
     onChange(v);
   }
 

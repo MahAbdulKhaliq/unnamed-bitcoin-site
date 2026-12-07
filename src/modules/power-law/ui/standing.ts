@@ -40,13 +40,28 @@ function table(name: string, head: [string, boolean][], rows: { cells: string[];
 /** The time of a live price, for the detail line ("live price at Dec 7, 06:39 UTC"). */
 export type LiveLabel = (ms: number) => string;
 
-export function renderStanding(root: HTMLElement, s: Standing, live: { at: number; label: LiveLabel } | null) {
+/**
+ * Fills the section. `headline` is the live region: it is touched only when its text changes, so a screen reader
+ * hears a new figure, not every minute's refresh.
+ */
+export function renderStanding(headline: HTMLElement, root: HTMLElement, s: Standing | null, live: { at: number; label: LiveLabel } | null) {
+  const say = (side: string, nodes: (Node | string)[]) => {
+    const next = el('p');
+    next.append(...nodes);
+    if (headline.dataset.standingHeadline === side && headline.textContent === next.textContent) return;
+    headline.dataset.standingHeadline = side;
+    headline.replaceChildren(...next.childNodes);
+  };
+  if (!s) {
+    say('none', ['No ranking with these settings: the top and bottom lines must sit either side of a positive fair price.']);
+    root.replaceChildren();
+    return;
+  }
   const below = s.now.side === 'below';
   const verb = below ? 'worse' : 'better';
   const Verb = below ? 'Worse' : 'Better';
 
-  const headline = el('p', undefined, { class: 'standing-headline', 'data-standing-headline': s.now.side });
-  headline.append(`Bitcoin is currently ${verb} than `, el('strong', pct(s.now), { 'data-share': '' }), ' of days.');
+  say(s.now.side, [`Bitcoin is currently ${verb} than `, el('strong', pct(s.now), { 'data-share': '' }), ' of days.']);
 
   const what = s.now.source === 'live' && live ? `live price at ${live.label(live.at)}` : `the ${formatDate(s.now.t)} close`;
   const detail = el(
@@ -73,7 +88,6 @@ export function renderStanding(root: HTMLElement, s: Standing, live: { at: numbe
   );
 
   root.replaceChildren(
-    headline,
     detail,
     el('h3', 'By halving era'),
     eras,

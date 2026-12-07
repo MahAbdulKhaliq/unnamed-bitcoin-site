@@ -17,8 +17,8 @@ test('each live module has a block with its link, summary and a dated figure tha
   const pl = (await page.locator('li[data-module="power-law"] [data-figure]').innerText());
   // The power-law page ranks the same last close (the e2e fixture serves no live price), so the share matches its headline.
   await page.goto('/power-law/');
-  const share = await page.locator('[data-standing-headline] [data-share]').innerText();
+  const share = await page.locator('#standing-headline [data-share]').innerText();
   const date = (await page.locator('[data-standing-detail]').innerText()).match(/\(the (\w{3} \d+, \d{4}) close\)/)![1]!;
-  const verb = (await page.locator('[data-standing-headline]').getAttribute('data-standing-headline')) === 'below' ? 'worse' : 'better';
+  const verb = (await page.locator('#standing-headline').getAttribute('data-standing-headline')) === 'below' ? 'worse' : 'better';
   expect(pl).toMatch(new RegExp(`^On ${date} the close of \\$[\\d,]+ is \\d+\\.\\d\\d× the fair price of \\$[\\d,]+, ${verb} than ${share.replace('.', '\\.')} of days\\.$`));
 });

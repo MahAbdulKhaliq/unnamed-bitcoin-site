@@ -7,6 +7,9 @@ import { latestFit } from '../model/latest.ts';
 import { bandPosition, standing } from '../model/standing.ts';
 import type { Extreme, Params } from '../model/types.ts';
 
+/** standing() for settings that have a band, where it always returns a result. */
+const rank = (...a: Parameters<typeof standing>) => standing(...a)!;
+
 const d = parseUtcDate;
 // Fair is e^0 * t^0 = 1 everywhere; the top line is e^1 and the bottom line e^-1 at every t.
 const flat: Params = { nFair: 0, AFair: 1, topP: 0, topC: 1, botP: 0, botC: 1 };
@@ -27,7 +30,7 @@ describe('standing', () => {
   const days = [-0.8, -0.4, 0, 0.4, 0.8, -0.4].map((lp, i) => [i + 1, Math.exp(lp)] as const);
 
   test('below fair counts the days higher in the band; the ranked close is left out and ties count as neither', () => {
-    const s = standing({ days, halvings: [], extremes: [], params: flat, now: { t: 6, price: days[5]![1], source: 'close' } });
+    const s = rank({ days, halvings: [], extremes: [], params: flat, now: { t: 6, price: days[5]![1], source: 'close' } });
     expect(s.now.side).toBe('below');
     expect(s.now.position).toBeCloseTo(0.3, 9);
     // Others: 0.1, 0.3, 0.5, 0.7, 0.9. Higher: 3. The tie at t = 2 is neither.
@@ -35,22 +38,22 @@ describe('standing', () => {
   });
 
   test('at or above fair counts the days lower in the band; a live price is compared with every close', () => {
-    const s = standing({ days, halvings: [], extremes: [], params: flat, now: { t: 7, price: Math.exp(0.4), source: 'live' } });
+    const s = rank({ days, halvings: [], extremes: [], params: flat, now: { t: 7, price: Math.exp(0.4), source: 'live' } });
     expect(s.now.side).toBe('above');
     // All six: 0.1, 0.3, 0.5, 0.7, 0.9, 0.3. Lower than 0.7: 4.
     expect({ n: s.now.n, count: s.now.count }).toEqual({ n: 6, count: 4 });
-    expect(standing({ days, halvings: [], extremes: [], params: flat, now: { t: 7, price: 1, source: 'live' } }).now.side).toBe('above');
+    expect(rank({ days, halvings: [], extremes: [], params: flat, now: { t: 7, price: 1, source: 'live' } }).now.side).toBe('above');
   });
 
   test('extremes on today\'s side, never excluded ones, ranked to now and as things stood then', () => {
     const extremes = [ext('bottom', dateOf(2), Math.exp(-0.4)), ext('bottom', dateOf(1), Math.exp(-0.8), 'excluded'), ext('top', dateOf(5), Math.exp(0.8))];
-    const s = standing({ days, halvings: [], extremes, params: flat, now: { t: 6, price: days[5]![1], source: 'close' } });
+    const s = rank({ days, halvings: [], extremes, params: flat, now: { t: 6, price: days[5]![1], source: 'close' } });
     expect(s.extremes.map((e) => e.date)).toEqual([dateOf(2)]);
     const [b] = s.extremes;
     // Position 0.3. To now, others are 0.1, 0.5, 0.7, 0.9, 0.3: 3 higher. Then, only t = 1 (0.1): 0 higher.
     expect(b!.toNow).toEqual({ n: 5, count: 3 });
     expect(b!.toThen).toEqual({ n: 1, count: 0 });
-    const up = standing({ days, halvings: [], extremes, params: flat, now: { t: 7, price: 2, source: 'live' } });
+    const up = rank({ days, halvings: [], extremes, params: flat, now: { t: 7, price: 2, source: 'live' } });
     expect(up.extremes.map((e) => e.date)).toEqual([dateOf(5)]);
     // Position 0.9 above fair: to now, the other five are all lower; then, the four before it are.
     expect(up.extremes[0]!.toNow).toEqual({ n: 5, count: 5 });
@@ -58,7 +61,7 @@ describe('standing', () => {
   });
 
   test('eras split on halving days, the halving day opening the new era', () => {
-    const s = standing({ days, halvings: [3, 5], extremes: [], params: flat, now: { t: 6, price: days[5]![1], source: 'close' } });
+    const s = rank({ days, halvings: [3, 5], extremes: [], params: flat, now: { t: 6, price: days[5]![1], source: 'close' } });
     expect(s.eras.map((e) => [e.from, e.to, e.n])).toEqual([
       [s.all.from, '2009-01-05', 2],
       ['2009-01-06', '2009-01-07', 2],
@@ -78,7 +81,7 @@ describe('real data', () => {
   const { params, extremes } = latestFit(prices, halvings, asOf);
   const days = prices.map(([date, c]) => [tOf(d(date)), c] as const);
   const last = days.at(-1)!;
-  const s = standing({ days, halvings: halvings.map(tOf), extremes, params, now: { t: last[0], price: last[1], source: 'close' } });
+  const s = rank({ days, halvings: halvings.map(tOf), extremes, params, now: { t: last[0], price: last[1], source: 'close' } });
 
   test('the latest close and the 2022 bottom, recomputed directly from the line formulas', () => {
     // Independent of standing.ts: the band position written out from the fitted params.
@@ -103,4 +106,11 @@ describe('real data', () => {
     expect(row.toThen).toEqual({ n: days.filter(([t]) => t < t22).length, count: days.filter(([t, p]) => t < t22 && at(t, p) > y).length });
     expect(s.eras.reduce((k, e) => k + e.n, 0)).toBe(s.all.n);
   });
+});
+
+test('settings without a band give no ranking instead of NaN or Infinity', () => {
+  const days = [[1, 1] as const];
+  const now = { t: 1, price: 1, source: 'close' as const };
+  for (const p of [{ ...flat, topC: -1 }, { ...flat, botC: 0 }, { ...flat, AFair: -1 }]) expect(standing({ days, halvings: [], extremes: [], params: p, now })).toBeNull();
+  expect(standing({ days, halvings: [], extremes: [], params: flat, now })).not.toBeNull();
 });

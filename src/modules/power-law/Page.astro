@@ -161,7 +161,8 @@ const legend = [
   </div>
   <section class="standing" id="standing" aria-labelledby="standing-h">
     <h2 id="standing-h">Where Bitcoin stands</h2>
-    <div id="standing-body" aria-live="polite"></div>
+    <p class="standing-headline" id="standing-headline" data-standing-headline aria-live="polite"></p>
+    <div id="standing-body"></div>
     <p class="note">Each day is placed between the bottom line (0%) and the top line (100%) on the log scale, using the model settings below. Below the fair price, today is ranked by how many days sat higher; at or above it, by how many sat lower. Lines before December 2013 extend the fit backwards. These figures describe past prices and are not a forecast.</p>
   </section>
   <h2>Model settings</h2>
@@ -265,6 +266,8 @@ const legend = [
     };
     // Where Bitcoin stands: recomputed for every settings change and every live check.
     const standingBody = document.getElementById('standing-body')!;
+    const standingHeadline = document.getElementById('standing-headline')!;
+    let standingShown = false;
     let standingView: ViewState | undefined;
     let standingCloses: [number, number][] = [];
     let standingRate: { at: number; t: number; price: number } | null = null;
@@ -275,7 +278,10 @@ const legend = [
       const last = days.at(-1)!;
       const live = standingRate && standingRate.t > last[0] ? standingRate : null;
       const now = live ? { t: live.t, price: live.price, source: 'live' as const } : { t: last[0], price: last[1], source: 'close' as const };
-      renderStanding(standingBody, standing({ days, halvings: data.halvings, extremes: data.extremes, params: standingView.params, now }), live && { at: live.at, label: utcTime });
+      renderStanding(standingHeadline, standingBody, standing({ days, halvings: data.halvings, extremes: data.extremes, params: standingView.params, now }), live && { at: live.at, label: utcTime });
+      // The section fills in after load and the chart above it sizes itself, so a link to it scrolls once it is drawn.
+      if (!standingShown && location.hash === '#standing') requestAnimationFrame(() => document.getElementById('standing')!.scrollIntoView());
+      standingShown = true;
     };
     mountControls({
       form: document.getElementById('controls') as HTMLFormElement,

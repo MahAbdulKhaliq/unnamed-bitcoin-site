@@ -61,7 +61,12 @@ export interface StandingInput {
   now: { t: number; price: number; source: 'live' | 'close' };
 }
 
-export function standing({ days, halvings, extremes, params, now }: StandingInput): Standing {
+/** The band exists only when fair is positive and the top line is above fair and the bottom line below it at every t. */
+export const hasBand = (p: Params) => p.AFair > 0 && p.topC > 0 && p.botC > 0;
+
+/** Null when the settings give no band (see `hasBand`): the page then says so instead of ranking. */
+export function standing({ days, halvings, extremes, params, now }: StandingInput): Standing | null {
+  if (!hasBand(params)) return null;
   const line = bands(params);
   const pos = days.map(([t, p]) => bandPosition(p, t, line));
   const x = bandPosition(now.price, now.t, line);

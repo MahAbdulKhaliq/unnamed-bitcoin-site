@@ -18,7 +18,8 @@ const close = prices.at(-1)![1];
 const fair = bands(params).fair(t);
 const on = formatDate(t);
 const days = prices.map(([d, c]) => [tOf(parseUtcDate(d)), c] as const);
-const { now } = standing({ days, halvings: halvings.map(tOf), extremes, params, now: { t, price: close, source: 'close' } });
+// The latest fit always has a band (its coefficients are positive), so standing() returns a result.
+const { now } = standing({ days, halvings: halvings.map(tOf), extremes, params, now: { t, price: close, source: 'close' } })!;
 const share = `${((now.count / now.n) * 100).toFixed(1)}%`;
 
 /** One line of current data per module, keyed by module id. A module without one shows only its summary. */

@@ -10,13 +10,16 @@ import { standing, type Share, type Standing } from '../../src/modules/power-law
 import type { Params } from '../../src/modules/power-law/model/types.ts';
 import { tAtMs } from '../../src/modules/power-law/ui/live.ts';
 
+/** standing() for settings that have a band, where it always returns a result. */
+const rank = (...a: Parameters<typeof standing>) => standing(...a)!;
+
 const prices = (pricesJson as BtcUsdDaily).rows;
 const halvings = (halvingsJson as BtcHalvings).past.map((h) => parseUtcDate(h.date));
 const { params, extremes } = latestFit(prices, halvings, parseUtcDate(prices.at(-1)![0]));
 const days = prices.map(([d, c]) => [tOf(parseUtcDate(d)), c] as const);
 const last = days.at(-1)!;
 const expected = (p: Params, now: { t: number; price: number; source: 'live' | 'close' } = { t: last[0], price: last[1], source: 'close' }) =>
-  standing({ days, halvings: halvings.map(tOf), extremes, params: p, now });
+  rank({ days, halvings: halvings.map(tOf), extremes, params: p, now });
 const pct = ({ n, count }: Share) => `${((count / n) * 100).toFixed(1)}%`;
 
 /** The page's figures, read as text. */
@@ -25,8 +28,8 @@ async function read(page: Page) {
   const rows = async (name: string) =>
     body.locator(`[data-table=${name}] tbody tr`).evaluateAll((trs) => trs.map((tr) => [...tr.querySelectorAll('td')].map((td) => td.textContent)));
   return {
-    side: await body.locator('[data-standing-headline]').getAttribute('data-standing-headline'),
-    headline: await body.locator('[data-standing-headline]').innerText(),
+    side: await page.locator('#standing-headline').getAttribute('data-standing-headline'),
+    headline: await page.locator('#standing-headline').innerText(),
     detail: await body.locator('[data-standing-detail]').innerText(),
     extremesTitle: await body.locator('[data-standing-extremes]').innerText(),
     eras: await rows('standing-eras'),
@@ -52,6 +55,15 @@ test('the default view ranks the last close on the latest fit, by era and agains
   await page.goto('/power-law/');
   const s = expected(params);
   expect(s.now.side).toBe('below');
+  // Independent of standing.ts: the band position written out from the fitted params, so the page is not graded by its own code.
+  const at = (t: number, p: number) => {
+    const lnFair = Math.log(params.AFair) + params.nFair * Math.log(t);
+    const lo = lnFair - params.botC * t ** -params.botP;
+    return (Math.log(p) - lo) / (lnFair + params.topC * t ** -params.topP - lo);
+  };
+  const x = at(last[0], last[1]);
+  const higher = days.slice(0, -1).filter(([t, p]) => at(t, p) > x).length;
+  await expect(page.locator('#standing-headline')).toHaveText(`Bitcoin is currently worse than ${((higher / (days.length - 1)) * 100).toFixed(1)}% of days.`);
   const got = await check(page, s);
   expect(got.detail).toContain(`At ${formatPrice(last[1])} (the ${formatDate(last[0])} close)`);
   expect(got.extremes.length).toBeGreaterThanOrEqual(3);
@@ -64,7 +76,7 @@ test('the figures follow the settings: a lower fair line puts today above fair, 
   await nFair.fill('4.3');
   const s = expected({ ...params, nFair: 4.3 });
   expect(s.now.side).toBe('above');
-  await expect(page.locator('[data-standing-headline]')).toHaveAttribute('data-standing-headline', 'above');
+  await expect(page.locator('#standing-headline')).toHaveAttribute('data-standing-headline', 'above');
   const got = await check(page, s);
   expect(got.headline).not.toBe(before.headline);
   // Back to the latest fit: the original figures return.
@@ -74,8 +86,13 @@ test('the figures follow the settings: a lower fair line puts today above fair, 
 
 test('the old Percentile page sends readers to this section', async ({ page }) => {
   await page.goto('/percentile/');
-  await expect(page).toHaveURL(/\/power-law\/#standing$/);
-  await expect(page.locator('#standing')).toBeVisible();
+  await page.waitForURL(/\/power-law\//);
+  await expect(page.locator('#standing-headline')).not.toBeEmpty();
+  // The settings write the URL on load: the fragment must survive that, and the section must be on screen.
+  await page.waitForTimeout(500);
+  expect(new URL(page.url()).hash).toBe('#standing');
+  await expect(page.locator('#standing-h')).toBeInViewport();
+  expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0);
 });
 
 test('a live price newer than the last close is what gets ranked, and the detail says so', async ({ page }) => {
@@ -89,4 +106,32 @@ test('a live price newer than the last close is what gets ranked, and the detail
   await expect(page.locator('[data-standing-detail]')).toContainText('live price at');
   const got = await check(page, expected(params, { t: tAtMs(rate.at), price: rate.price, source: 'live' }));
   expect(got.detail).toContain(`At ${formatPrice(rate.price)} (live price at`);
+});
+
+test('settings with no band say so instead of showing NaN or Infinity', async ({ page }) => {
+  await page.goto('/power-law/');
+  await page.locator('input[name=topC]').fill('-1');
+  await expect(page.locator('#standing-headline')).toHaveText('No ranking with these settings: the top and bottom lines must sit either side of a positive fair price.');
+  await expect(page.locator('#standing-headline')).toHaveAttribute('data-standing-headline', 'none');
+  await expect(page.locator('#standing-body')).toBeEmpty();
+  await expect(page.locator('#standing')).not.toContainText(/NaN|Infinity/);
+  await page.locator('input[name=topC]').fill(String(params.topC));
+  await check(page, expected(params));
+});
+
+test('only the headline is a live region, and an unchanged figure is not rewritten', async ({ page }) => {
+  await page.goto('/power-law/');
+  await expect(page.locator('#standing-headline')).toHaveAttribute('aria-live', 'polite');
+  await expect(page.locator('#standing-body')).not.toHaveAttribute('aria-live', /.*/);
+  // Re-run the same settings: the headline's text node must be the same one, so a screen reader hears nothing.
+  const same = await page.evaluate(async () => {
+    const h = document.getElementById('standing-headline')!;
+    const before = h.firstChild;
+    const input = document.querySelector<HTMLInputElement>('input[name=nFair]')!;
+    input.value = input.value;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    await new Promise((r) => requestAnimationFrame(r));
+    return h.firstChild === before;
+  });
+  expect(same).toBe(true);
 });
