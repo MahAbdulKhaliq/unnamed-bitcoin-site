@@ -2,7 +2,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from './test.ts';
 
-const PAGES = ['/', '/power-law/', '/power-law/validation/', '/power-law/?u=1&topC=-20', '/percentile/'];
+const PAGES = ['/', '/power-law/', '/power-law/validation/', '/power-law/?u=1&topC=-20'];
 
 for (const colorScheme of ['light', 'dark'] as const) {
   test.describe(`${colorScheme} mode`, () => {

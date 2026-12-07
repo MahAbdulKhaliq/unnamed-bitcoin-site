@@ -1,0 +1,104 @@
+// Where a price stands against every past day, measured by its place between the bottom and top lines.
+import { dateOf, tOf, type UtcDate } from '../../../lib/time.ts';
+import { bands } from './bands.ts';
+import type { Extreme, Params } from './types.ts';
+
+type Lines = ReturnType<typeof bands>;
+
+/** 0 on the bottom line, 1 on the top line, linear in log price between them (and beyond them outside). */
+export const bandPosition = (price: number, t: number, line: Lines) => {
+  const lo = Math.log(line.bottom(t));
+  return (Math.log(price) - lo) / (Math.log(line.top(t)) - lo);
+};
+
+/** Below fair, a day is ranked by how many days sat higher in the band; at or above fair, by how many sat lower. */
+export type Side = 'below' | 'above';
+
+/** How many of `others` are strictly worse (higher) or better (lower) than `x`, as the side's wording counts. */
+export interface Share {
+  n: number;
+  count: number;
+}
+
+const share = (others: readonly number[], x: number, side: Side): Share => ({
+  n: others.length,
+  count: others.filter((v) => (side === 'below' ? v > x : v < x)).length,
+});
+
+export interface StandingEra extends Share {
+  label: string;
+  from: UtcDate;
+  to: UtcDate;
+}
+
+export interface StandingExtreme {
+  date: UtcDate;
+  price: number;
+  status: Extreme['status'];
+  position: number;
+  /** Against every other day to the latest. */
+  toNow: Share;
+  /** Against the days before it: as things stood then. */
+  toThen: Share;
+}
+
+export interface Standing {
+  now: { t: number; price: number; source: 'live' | 'close'; position: number; side: Side; from: UtcDate } & Share;
+  eras: StandingEra[];
+  all: StandingEra;
+  /** Cycle bottoms when today is below fair, tops when at or above. */
+  extremes: StandingExtreme[];
+}
+
+export interface StandingInput {
+  /** Daily closes `[t, close]`, oldest first: committed plus any fetched live. */
+  days: readonly (readonly [number, number])[];
+  /** Halving days, as t. */
+  halvings: readonly number[];
+  extremes: readonly Extreme[];
+  params: Params;
+  /** What is ranked: the live price, or the last close (a day in `days`). */
+  now: { t: number; price: number; source: 'live' | 'close' };
+}
+
+export function standing({ days, halvings, extremes, params, now }: StandingInput): Standing {
+  const line = bands(params);
+  const pos = days.map(([t, p]) => bandPosition(p, t, line));
+  const x = bandPosition(now.price, now.t, line);
+  const side: Side = now.price >= line.fair(now.t) ? 'above' : 'below';
+  // The ranked day is never compared with itself.
+  const others = (keep: (t: number) => boolean, skip: number) => pos.filter((_, i) => days[i]![0] !== skip && keep(days[i]![0]));
+  const self = now.source === 'close' ? now.t : NaN;
+
+  const span = (label: string, keep: (t: number) => boolean): StandingEra | null => {
+    const ts = days.map(([t]) => t).filter(keep);
+    if (!ts.length) return null;
+    return { label, from: dateOf(ts[0]!), to: dateOf(ts.at(-1)!), ...share(others(keep, self), x, side) };
+  };
+  // The halving day opens the new era; the first era opens with the data and the last runs to now.
+  const bounds = [...halvings].sort((a, b) => a - b);
+  const eras = bounds
+    .map((_, k) => k)
+    .concat(bounds.length)
+    .map((k) => {
+      const lo = bounds[k - 1];
+      const hi = bounds[k];
+      const keep = (t: number) => (lo === undefined || t >= lo) && (hi === undefined || t < hi);
+      const first = days.find(([t]) => keep(t));
+      const label = `${dateOf(lo ?? first?.[0] ?? 0).slice(0, 4)} to ${hi === undefined ? 'now' : dateOf(hi).slice(0, 4)}`;
+      return span(label, keep);
+    })
+    .filter((e): e is StandingEra => e !== null);
+
+  const kind = side === 'below' ? 'bottom' : 'top';
+  const ranked = extremes
+    .filter((e) => e.kind === kind && e.status !== 'excluded')
+    .map((e) => {
+      const t = tOf(e.date);
+      const p = bandPosition(e.price, t, line);
+      return { date: e.date, price: e.price, status: e.status, position: p, toNow: share(others(() => true, t), p, side), toThen: share(others((d) => d < t, t), p, side) };
+    });
+
+  const all = span('All days', () => true)!;
+  return { now: { ...now, position: x, side, from: all.from, n: all.n, count: all.count }, eras, all, extremes: ranked };
+}

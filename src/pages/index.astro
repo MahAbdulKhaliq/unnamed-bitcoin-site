@@ -6,23 +6,24 @@ import type { BtcHalvings, BtcUsdDaily } from '../lib/data/types.ts';
 import { parseUtcDate, tOf } from '../lib/time.ts';
 import halvingsJson from '../../data/chain/halvings.json';
 import pricesJson from '../../data/prices/btc-usd.json';
-import { percentileReport } from '../modules/percentile/public.ts';
-import { bands, latestFit } from '../modules/power-law/public.ts';
+import { bands, latestFit, standing } from '../modules/power-law/public.ts';
 import { navModules } from '../modules/registry.ts';
 
 const prices = (pricesJson as BtcUsdDaily).rows;
 const halvings = (halvingsJson as BtcHalvings).past.map((h) => parseUtcDate(h.date));
 const asOf = parseUtcDate(prices.at(-1)![0]);
-const { params } = latestFit(prices, halvings, asOf);
-const report = percentileReport(prices, halvings, bands(params).fair);
-const { latest } = report;
-const on = formatDate(tOf(asOf));
-const below = report.close.all.position;
+const { params, extremes } = latestFit(prices, halvings, asOf);
+const t = tOf(asOf);
+const close = prices.at(-1)![1];
+const fair = bands(params).fair(t);
+const on = formatDate(t);
+const days = prices.map(([d, c]) => [tOf(parseUtcDate(d)), c] as const);
+const { now } = standing({ days, halvings: halvings.map(tOf), extremes, params, now: { t, price: close, source: 'close' } });
+const share = `${((now.count / now.n) * 100).toFixed(1)}%`;
 
 /** One line of current data per module, keyed by module id. A module without one shows only its summary. */
 const figures: Record<string, string> = {
-  'power-law': `On ${on} the close of ${formatPrice(latest.close)} is ${latest.ratio.toFixed(2)}× the fair price of ${formatPrice(latest.fair)}.`,
-  percentile: `On ${on}, ${((below.below / below.n) * 100).toFixed(1)}% of ${below.n.toLocaleString('en-US')} daily closes were below the latest close.`,
+  'power-law': `On ${on} the close of ${formatPrice(close)} is ${(close / fair).toFixed(2)}× the fair price of ${formatPrice(fair)}, ${now.side === 'below' ? 'worse' : 'better'} than ${share} of days.`,
 };
 ---
 <Base title="Bitcoin research">
@@ -36,7 +37,7 @@ const figures: Record<string, string> = {
     .modules .figure { color: var(--text); font-variant-numeric: tabular-nums; }
   </style>
   <h1>Bitcoin research</h1>
-  <p class="lede">A personal study of Bitcoin's price history. It fits power-law lines to past cycles and ranks the latest close against every day since 2010. The site updates after each daily close. The fits are tested out of sample, and they are not forecasts.</p>
+  <p class="lede">A personal study of Bitcoin's price history. It fits power-law lines to past cycles and ranks the latest price against every day since 2010. The site updates after each daily close. The fits are tested out of sample, and they are not forecasts.</p>
   <ul class="modules">
     {navModules().map((m) => (
       <li data-module={m.id}>

@@ -1,0 +1,108 @@
+# Plan: "Where Bitcoin stands" on the power-law page; retire the Percentile page
+
+## Context
+
+The Percentile page ranks the latest close by raw price and by ratio to fair, at build time, on a page of its own. You asked for the percentile to live on the power-law page instead, calculated live, and measured against the chart's own lines.
+
+Your answers (2026-12-07) set the following:
+
+- **The measure** is the price's place between the bottom line (0%) and the top line (100%), on the log scale, ranked against every past day.
+- **Below fair**, the readout says "Bitcoin is currently worse than X% of days". X is the share of days that sat higher in the band.
+- **Above fair**, it says "Bitcoin is currently better than X% of days". X is the share of days that sat lower.
+- **Cycle extremes** on the side of fair that today is on are ranked the same way: bottoms when below fair, tops when above. Each gets two figures:
+  - against every day up to now;
+  - against only the days before it, as things stood then.
+- **Halving eras:** an overall figure plus one row per halving era.
+- **Raw-close percentiles** are dropped.
+- **The Percentile page goes.**
+
+"Dynamic" means the readout follows the model settings (params, anchor, preset) and the live price, recomputed in the browser.
+
+## Approach
+
+### S1 Model (pure, unit-tested)
+**New `src/modules/power-law/model/standing.ts`:**
+
+- `bandPosition(price, t, line)` = (ln p − ln bottom(t)) / (ln top(t) − ln bottom(t)), using `bands(params)` from `model/bands.ts`. The fair line need not be the midpoint, so the side comes from `price >= fair(t)`.
+- `standing({ days, halvings, extremes, params, now })`:
+  - `days` are the daily closes `[t, close][]`, committed plus any fetched live.
+  - `now` is `{ t, price, source: 'live' | 'close' }`.
+  - It returns:
+    - `now`: position, side, `share` and `n`. The share counts strictly worse days (higher position) when below fair, or strictly better days (lower) when above. The day being ranked is never in its own comparison set, so a close compares against the other days and a live price against every close.
+    - `eras`: one row per halving era, plus "All days". Each row has its label, from/to, n and the share for today with the same wording direction. This moves the era split from `percentile/model/percentile.ts` `byEra`; the `Position` counting moves with it.
+    - `extremes`: the confirmed and provisional extremes of the matching kind, never excluded ones. Each has its date, close and position, plus two shares:
+      - `toNow`, against every other day to the latest;
+      - `toThen`, against the days before its date.
+- **Unit tests in `tests/standing.test.ts`:**
+  - position 0 on the bottom line, 1 on the top, 0.5 at the log midpoint;
+  - the share direction flips at fair;
+  - ties are counted as neither;
+  - `toThen` ignores later days;
+  - era split at halving days;
+  - real-data pins (for example the 2022 bottom against the latest fit), computed independently in the test.
+
+### S2 The readout on the power-law page
+- **Placement:** a `<section id="standing" aria-labelledby>` directly under the chart notes, above Model settings, headed "Where Bitcoin stands". It holds:
+  - **Headline** (`data-standing-headline`): "Bitcoin is currently worse than **X%** of days." or "…better than **X%** of days."
+  - **Detail line:** "At $P (live price, 06:39 UTC | the Dec 6 close), it sits Y% of the way from the bottom line to the top line, below fair. N of M days since Jul 18, 2010 sat higher."
+  - **"By halving era" table:** era, days, and "Today is worse/better than" as a share.
+  - **"Cycle bottoms on these lines" table** ("Cycle tops…" when above fair): date, close, place in band, "Worse than, of days to now", "Worse than, of days up to then". The provisional row is marked provisional.
+  - **A note:** the lines before Dec 2013 extend the fit backwards; the figures follow the settings above and the live price; they describe past prices and are not a forecast.
+- **`src/modules/power-law/ui/standing.ts`:** `renderStanding(el, result)`. It builds the DOM with `textContent` only, and formats with `formatPrice`/`formatDate` from `src/lib/chart/format.ts`.
+- **Wiring in `Page.astro`:** a `refreshStanding()` uses the current view (from `onChange`) plus the live closes and rate (from `startLive.onUpdate`), so it runs on every settings change and every live check. `now` is the live rate when newer than the last close, else the last close.
+- **Styles:** reuse the validation page's `.table-wrap` and table styles and `.note`. Tables scroll inside `.table-wrap` at 375 px, with no page overflow.
+
+### S3 Retire the Percentile page
+- **Delete:**
+  - `src/modules/percentile/**`, including `rangeChart`;
+  - `src/pages/percentile/index.astro`;
+  - `tests/e2e/percentile.spec.ts`;
+  - `.claude/skills/verify/features/percentile.md`.
+- **Edit:**
+  - drop `percentile` from `src/modules/registry.ts`;
+  - drop the percentile figure from `src/pages/index.astro`.
+- **Redirect:** add `redirects: { '/percentile/': '/power-law/#standing' }` in `astro.config.mjs`. Static output writes a meta-refresh page, so old links still land.
+- **Home page:** the power-law figure gains the headline sentence, computed at build with `standing()` on the latest fit and last close.
+- **Tests:** update the page lists in `layout.spec`, `a11y.spec` and `staleness.spec`, and `home.spec`'s percentile check. The redirect gets one check.
+- **Cleanup:** remove `lib/stats/quantile.ts` only if nothing else imports it (depcruise and knip-style grep).
+
+### S4 Docs, evidence, QA
+- **Plan files:** `docs/plan/standing/{DESIGN,CHECKLIST,QA}.md`, per the global flow.
+- **Notes elsewhere:**
+  - a short "owner change" note in `docs/plan/DESIGN.md` and `ARCHITECTURE.md`, where module 2 is described;
+  - the root `DESIGN.md` page list;
+  - the verify feature map (`power-law-chart.md` gains the standing section, `README.md` index).
+- **Screenshots** at 1280 and 375 px, light and dark:
+  - the default view;
+  - a settings change that flips today above fair (for example a lower `nFair`);
+  - with a live price.
+- **Independent QA:** the qa-reviewer runs against `docs/plan/standing/QA.md`, in the background. Then fix, re-check (sonnet, narrow) and commit each phase after `npm run gate`.
+
+## Critical files
+- **New:** `src/modules/power-law/model/standing.ts`, `src/modules/power-law/ui/standing.ts`, `src/modules/power-law/tests/standing.test.ts`, `tests/e2e/standing.spec.ts`
+- **Changed:** `src/modules/power-law/Page.astro`, `src/pages/index.astro`, `src/modules/registry.ts`, `astro.config.mjs`, and the e2e page lists
+- **Removed:** `src/modules/percentile/`, `src/pages/percentile/`
+- **Reused:**
+  - `bands()` from `model/bands.ts`;
+  - the `byEra` logic from `percentile/model/percentile.ts` (moved);
+  - `formatPrice`/`formatDate`;
+  - the live state from `ui/live.ts`;
+  - the e2e Coin Metrics route fixture in `tests/e2e/test.ts`.
+
+## Kept
+- **Chart and page contract:** the chart rules and the page contract (ids, data-* hooks, dataset labels).
+- **Accessibility:** axe clean, and no overflow at 375 px.
+- **Validation page:** unchanged.
+- **Data:** no new data files.
+- **Restrictions:** never commit .claude/ or .env*.
+
+## Verification
+1. `npm run gate` per phase. It covers tsc, lint, depcruise, vitest, astro check and Playwright.
+2. **`standing.spec`:**
+   - the default view's headline, detail and tables match `standing()` computed in the test from the committed data;
+   - typing a param changes the figures;
+   - a routed live rate becomes "now" and the detail says "live price";
+   - a view above fair says "better than" and lists cycle tops;
+   - `/percentile/` lands on `/power-law/#standing`.
+3. **By hand** in the verify preview with the real APIs: the figures move when the live price updates and when settings change.
+4. **Independent QA:** `Run QA: follow docs/plan/standing/QA.md against docs/plan/standing/DESIGN.md and report every gap.`

@@ -1,0 +1,38 @@
+# "Where Bitcoin stands" checklist
+
+Design: [DESIGN.md](DESIGN.md). QA: [QA.md](QA.md). Tick an item only once its "Done when" is verified, with a dated note.
+
+## S1 Model
+
+- [x] **S1.1 Band position and standing** (`src/modules/power-law/model/standing.ts`, `src/modules/power-law/tests/standing.test.ts`): `bandPosition`, `standing()` with `now`, `eras` and `extremes` (`toNow`, `toThen`); the era split and position counting move here from the percentile module.
+  Done when: standing.test passes, covering position 0/0.5/1 at bottom, log midpoint and top; the share direction flips at fair; ties count as neither; the ranked day is left out of its own set; `toThen` ignores later days; eras split on halving days; a real-data pin for the 2022 bottom computed independently in the test.
+  *Verified 2026-12-07: standing.test 6 passed (positions 0/0.5/1/1.5 on exact flat lines; share flips at fair; ties neither; the ranked close left out; toThen ignores later days; eras split on halving days; latest close and 2022 bottom pinned against the line formulas written out in the test).*
+
+## S2 The readout
+
+- [x] **S2.1 Section and renderer** (`src/modules/power-law/ui/standing.ts`, `Page.astro`): "Where Bitcoin stands" under the chart notes with headline, detail line, era table, cycle-extremes table and note.
+  Done when: standing.spec checks the default view's headline, detail and both tables against `standing()` computed in the test from the committed data.
+  *Verified 2026-12-07: standing.spec 'the default view ranks the last close…' checks headline, detail, era rows and cycle-bottom rows against standing() computed from the committed data; screenshots at 1280 and 375, light and dark, show the section with no page overflow.*
+- [x] **S2.2 Follows settings and the live price** (`Page.astro` wiring): recomputed on every settings change and every live check; a live rate newer than the last close is "now".
+  Done when: standing.spec shows a typed param changing the figures, a routed live rate named "live price" in the detail, and an above-fair view saying "better than" with cycle tops listed.
+  *Verified 2026-12-07: standing.spec shows nFair 4.3 turning the headline to 'better than' with cycle tops listed and Reset restoring the figures, and a routed live rate ranked with 'live price at' in the detail; by hand on the preview the real Coin Metrics rate ($47,773) was ranked.*
+
+## S3 Retire the Percentile page
+
+- [x] **S3.1 Remove the page and module, redirect old links** (`src/modules/percentile/`, `src/pages/percentile/`, `registry.ts`, `astro.config.mjs`, e2e page lists): `/percentile/` redirects to `/power-law/#standing`.
+  Done when: the nav lists only Power-law bands, `/percentile/` lands on `/power-law/#standing` in standing.spec, and layout, a11y and staleness specs pass over the remaining pages.
+  *Verified 2026-12-07: src/modules/percentile, src/pages/percentile and percentile.spec removed; registry lists power-law only; astro redirect '/percentile/' to '/power-law/#standing' checked in standing.spec; layout, a11y and staleness specs pass over the three remaining pages (gate: playwright 106 passed).*
+- [x] **S3.2 Home figure** (`src/pages/index.astro`, `home.spec`): the power-law entry adds the headline sentence for the last close on the latest fit.
+  Done when: home.spec checks the sentence against `standing()` computed in the test.
+  *Verified 2026-12-07: the home power-law figure adds 'worse/better than X% of days' from standing() at build; home.spec matches it against the power-law page's headline share and date.*
+
+## S4 Finish
+
+- [x] **S4.1 Docs and verify map** (`docs/plan/DESIGN.md`, `docs/plan/ARCHITECTURE.md`, root `DESIGN.md`, `.claude/skills/verify/features/`): the percentile module is recorded as retired and the readout is described.
+  Done when: `grep -rn "/percentile/" src docs DESIGN.md .claude/skills/verify` shows only the redirect and history notes.
+  *Verified 2026-12-07: grep for /percentile/ in src, docs and the verify skill shows only the redirect, retirement notes and history (main CHECKLIST 6.1, chart-live and standing plans); root DESIGN.md, docs/plan/DESIGN.md and QA.md, and the verify feature map updated.*
+- [x] **S4.2 Evidence** (`.claude/skills/verify/scripts/standing-shots.mjs`): screenshots at 1280 and 375 px, light and dark, default view, an above-fair view, and with a live price.
+  Done when: the screenshots show the section readable with no page overflow, and `npm run gate` passes.
+  *Verified 2026-12-07: standing-shots.mjs on the final build captured default and above-fair views at 1280 and 375 px, light and dark, ranking the real live price ($47,680, 20:05 UTC); overflow=false in all eight; npm run gate passed (playwright 106).*
+- [ ] **S4.3 Independent QA**: the qa-reviewer runs against [QA.md](QA.md); its findings are fixed and re-checked.
+  Done when: the re-check reports no open findings.

@@ -1,0 +1,106 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, test } from 'vitest';
+import type { BtcHalvings, BtcUsdDaily } from '../../../lib/data/types.ts';
+import { dateOf, parseUtcDate, tOf } from '../../../lib/time.ts';
+import { bands } from '../model/bands.ts';
+import { latestFit } from '../model/latest.ts';
+import { bandPosition, standing } from '../model/standing.ts';
+import type { Extreme, Params } from '../model/types.ts';
+
+const d = parseUtcDate;
+// Fair is e^0 * t^0 = 1 everywhere; the top line is e^1 and the bottom line e^-1 at every t.
+const flat: Params = { nFair: 0, AFair: 1, topP: 0, topC: 1, botP: 0, botC: 1 };
+const ext = (kind: Extreme['kind'], date: string, price: number, status: Extreme['status'] = 'confirmed'): Extreme => ({ kind, date: d(date), price, basis: 'close', status, source: 'detected' });
+
+describe('bandPosition', () => {
+  const line = bands(flat);
+  test('0 on the bottom line, 1 on the top, 0.5 at the log midpoint, linear in log price beyond', () => {
+    expect(bandPosition(Math.E ** -1, 100, line)).toBeCloseTo(0, 9);
+    expect(bandPosition(Math.E, 100, line)).toBeCloseTo(1, 9);
+    expect(bandPosition(1, 100, line)).toBeCloseTo(0.5, 9);
+    expect(bandPosition(Math.E ** 2, 100, line)).toBeCloseTo(1.5, 9);
+  });
+});
+
+describe('standing', () => {
+  // Days t = 1..6 with log prices -0.8, -0.4, 0, 0.4, 0.8, -0.4: positions 0.1, 0.3, 0.5, 0.7, 0.9, 0.3.
+  const days = [-0.8, -0.4, 0, 0.4, 0.8, -0.4].map((lp, i) => [i + 1, Math.exp(lp)] as const);
+
+  test('below fair counts the days higher in the band; the ranked close is left out and ties count as neither', () => {
+    const s = standing({ days, halvings: [], extremes: [], params: flat, now: { t: 6, price: days[5]![1], source: 'close' } });
+    expect(s.now.side).toBe('below');
+    expect(s.now.position).toBeCloseTo(0.3, 9);
+    // Others: 0.1, 0.3, 0.5, 0.7, 0.9. Higher: 3. The tie at t = 2 is neither.
+    expect({ n: s.now.n, count: s.now.count }).toEqual({ n: 5, count: 3 });
+  });
+
+  test('at or above fair counts the days lower in the band; a live price is compared with every close', () => {
+    const s = standing({ days, halvings: [], extremes: [], params: flat, now: { t: 7, price: Math.exp(0.4), source: 'live' } });
+    expect(s.now.side).toBe('above');
+    // All six: 0.1, 0.3, 0.5, 0.7, 0.9, 0.3. Lower than 0.7: 4.
+    expect({ n: s.now.n, count: s.now.count }).toEqual({ n: 6, count: 4 });
+    expect(standing({ days, halvings: [], extremes: [], params: flat, now: { t: 7, price: 1, source: 'live' } }).now.side).toBe('above');
+  });
+
+  test('extremes on today\'s side, never excluded ones, ranked to now and as things stood then', () => {
+    const extremes = [ext('bottom', dateOf(2), Math.exp(-0.4)), ext('bottom', dateOf(1), Math.exp(-0.8), 'excluded'), ext('top', dateOf(5), Math.exp(0.8))];
+    const s = standing({ days, halvings: [], extremes, params: flat, now: { t: 6, price: days[5]![1], source: 'close' } });
+    expect(s.extremes.map((e) => e.date)).toEqual([dateOf(2)]);
+    const [b] = s.extremes;
+    // Position 0.3. To now, others are 0.1, 0.5, 0.7, 0.9, 0.3: 3 higher. Then, only t = 1 (0.1): 0 higher.
+    expect(b!.toNow).toEqual({ n: 5, count: 3 });
+    expect(b!.toThen).toEqual({ n: 1, count: 0 });
+    const up = standing({ days, halvings: [], extremes, params: flat, now: { t: 7, price: 2, source: 'live' } });
+    expect(up.extremes.map((e) => e.date)).toEqual([dateOf(5)]);
+    // Position 0.9 above fair: to now, the other five are all lower; then, the four before it are.
+    expect(up.extremes[0]!.toNow).toEqual({ n: 5, count: 5 });
+    expect(up.extremes[0]!.toThen).toEqual({ n: 4, count: 4 });
+  });
+
+  test('eras split on halving days, the halving day opening the new era', () => {
+    const s = standing({ days, halvings: [3, 5], extremes: [], params: flat, now: { t: 6, price: days[5]![1], source: 'close' } });
+    expect(s.eras.map((e) => [e.from, e.to, e.n])).toEqual([
+      [s.all.from, '2009-01-05', 2],
+      ['2009-01-06', '2009-01-07', 2],
+      // The ranked close (t = 6) is in this era but not in its own comparison set.
+      ['2009-01-08', '2009-01-09', 1],
+    ]);
+    expect(s.eras.map((e) => e.label)).toEqual(['2009 to 2009', '2009 to 2009', '2009 to now']);
+    expect(s.eras.map((e) => e.count)).toEqual([0, 2, 1]);
+  });
+});
+
+describe('real data', () => {
+  const read = <T>(rel: string) => JSON.parse(readFileSync(new URL(`../../../../data/${rel}`, import.meta.url), 'utf8')) as T;
+  const prices = read<BtcUsdDaily>('prices/btc-usd.json').rows;
+  const halvings = read<BtcHalvings>('chain/halvings.json').past.map((h) => d(h.date));
+  const asOf = d(prices.at(-1)![0]);
+  const { params, extremes } = latestFit(prices, halvings, asOf);
+  const days = prices.map(([date, c]) => [tOf(d(date)), c] as const);
+  const last = days.at(-1)!;
+  const s = standing({ days, halvings: halvings.map(tOf), extremes, params, now: { t: last[0], price: last[1], source: 'close' } });
+
+  test('the latest close and the 2022 bottom, recomputed directly from the line formulas', () => {
+    // Independent of standing.ts: the band position written out from the fitted params.
+    const at = (t: number, p: number) => {
+      const lnFair = Math.log(params.AFair) + params.nFair * Math.log(t);
+      const lo = lnFair - params.botC * t ** -params.botP;
+      const hi = lnFair + params.topC * t ** -params.topP;
+      return (Math.log(p) - lo) / (hi - lo);
+    };
+    const x = at(last[0], last[1]);
+    expect(s.now.side).toBe('below');
+    expect(s.now.position).toBeCloseTo(x, 12);
+    expect(s.now.count).toBe(days.slice(0, -1).filter(([t, p]) => at(t, p) > x).length);
+    expect(s.now.n).toBe(days.length - 1);
+
+    const b22 = extremes.find((e) => e.kind === 'bottom' && e.date.startsWith('2022'))!;
+    const row = s.extremes.find((e) => e.date === b22.date)!;
+    const t22 = tOf(b22.date);
+    const y = at(t22, b22.price);
+    expect(row.position).toBeCloseTo(y, 12);
+    expect(row.toNow.count).toBe(days.filter(([t, p]) => t !== t22 && at(t, p) > y).length);
+    expect(row.toThen).toEqual({ n: days.filter(([t]) => t < t22).length, count: days.filter(([t, p]) => t < t22 && at(t, p) > y).length });
+    expect(s.eras.reduce((k, e) => k + e.n, 0)).toBe(s.all.n);
+  });
+});

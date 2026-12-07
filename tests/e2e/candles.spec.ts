@@ -27,7 +27,7 @@ test('the toggle writes c=1 and draws monthly candles in the default view; switc
   expect(new URL(page.url()).searchParams.get('c')).toBe('1');
   await expect(page.locator('#candle-hint')).toHaveText(HINT);
   await expect(page.locator('#key-candle')).toBeVisible();
-  expect(await hook(page, (h) => h.candlePeriod())).toBe('month');
+  await expect.poll(() => hook(page, (h) => h.candlePeriod())).toBe('month');
   expect(await png(page)).not.toBe(plain);
   // An early month is wide on the log axis: its body is solid in its direction's colour.
   const months = aggregate(ohlc.rows.map(([d, o, h, l, c]) => ({ t: tAt(d), o, h, l, c, partial: false })), 'month');
@@ -57,23 +57,23 @@ test('the reader can pick daily, weekly or monthly candles at any zoom, kept in 
   // Daily in the default view: every day drawn, however narrow, and no hint about the zoom.
   await size.selectOption('day');
   expect(new URL(page.url()).searchParams.get('cs')).toBe('day');
-  expect(await hook(page, (h) => h.candlePeriod())).toBe('day');
+  await expect.poll(() => hook(page, (h) => h.candlePeriod())).toBe('day');
   await expect(page.locator('#candle-hint')).toBeHidden();
 
   // Monthly stays monthly when zoomed in to six weeks, where the fitted size would be daily.
   await size.selectOption('month');
   await zoomTo(page, tAt(last[0]) - 42, tAt(last[0]) + 2);
-  expect(await hook(page, (h) => h.candlePeriod())).toBe('month');
+  await expect.poll(() => hook(page, (h) => h.candlePeriod())).toBe('month');
   await expect(page.locator('#candle-hint')).toBeHidden();
 
   await open(page, 1280, '/power-law/?c=1&cs=week');
   await expect(size).toHaveValue('week');
-  expect(await hook(page, (h) => h.candlePeriod())).toBe('week');
+  await expect.poll(() => hook(page, (h) => h.candlePeriod())).toBe('week');
 
   // Back to fitting the zoom: the default view is monthly again and the link drops cs.
   await size.selectOption('auto');
   expect(new URL(page.url()).searchParams.get('cs')).toBeNull();
-  expect(await hook(page, (h) => h.candlePeriod())).toBe('month');
+  await expect.poll(() => hook(page, (h) => h.candlePeriod())).toBe('month');
 });
 
 /** The colour at the centre of a candle body spanning days [t0, t0 + days). */
@@ -97,7 +97,7 @@ test('six weeks draws daily candles, green up and red down', async ({ page }) =>
   await open(page, 1280, '/power-law/?c=1');
   await expect(page.locator('#candle-hint')).toHaveText(HINT);
   await zoomTo(page, tAt(last[0]) - 42, tAt(last[0]) + 2);
-  expect(await hook(page, (h) => h.candlePeriod())).toBe('day');
+  await expect.poll(() => hook(page, (h) => h.candlePeriod())).toBe('day');
   await expect(page.locator('#candle-hint')).toBeHidden();
   const recent = ohlc.rows.slice(-40, -2);
   const down = recent.find(([, o, , , c]) => c < o * 0.98)!;
@@ -109,7 +109,7 @@ test('six weeks draws daily candles, green up and red down', async ({ page }) =>
 test('two years draws weekly candles, with the week in the tooltip and a hint saying so', async ({ page }) => {
   await open(page, 1280, '/power-law/?c=1');
   await zoomTo(page, tAt(last[0]) - 730, tAt(last[0]) + 2);
-  expect(await hook(page, (h) => h.candlePeriod())).toBe('week');
+  await expect.poll(() => hook(page, (h) => h.candlePeriod())).toBe('week');
   await expect(page.locator('#candle-hint')).toHaveText('Weekly candles at this zoom; zoom in further for daily ones.');
   const weeks = aggregate(ohlc.rows.map(([d, o, h, l, c]) => ({ t: tAt(d), o, h, l, c, partial: false })), 'week');
   const week = weeks.at(-8)!;

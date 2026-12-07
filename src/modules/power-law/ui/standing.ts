@@ -1,0 +1,83 @@
+// "Where Bitcoin stands": the headline, the detail line and the two tables, rebuilt from a Standing each time it changes.
+import { formatDate, formatPrice } from '../../../lib/chart/format.ts';
+import { tOf } from '../../../lib/time.ts';
+import type { Share, Standing } from '../model/standing.ts';
+
+const pct = ({ n, count }: Share) => (n ? `${((count / n) * 100).toFixed(1)}%` : 'n/a');
+const place = (x: number) => `${Math.round(x * 100)}%`;
+
+/** Where a band position sits, in words. */
+function placeWords(x: number): string {
+  if (x < 0) return `below the bottom line, at ${place(x)} of the band`;
+  if (x > 1) return `above the top line, at ${place(x)} of the band`;
+  return `${place(x)} of the way from the bottom line to the top line`;
+}
+
+const el = <K extends keyof HTMLElementTagNameMap>(tag: K, text?: string, attrs: Record<string, string> = {}) => {
+  const e = document.createElement(tag);
+  if (text !== undefined) e.textContent = text;
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  return e;
+};
+
+function table(name: string, head: [string, boolean][], rows: { cells: string[]; attrs?: Record<string, string> }[]) {
+  const t = el('table', undefined, { 'data-table': name });
+  const hr = el('tr');
+  for (const [h, num] of head) hr.append(el('th', h, num ? { class: 'num' } : {}));
+  const body = el('tbody');
+  for (const r of rows) {
+    const tr = el('tr', undefined, r.attrs);
+    r.cells.forEach((c, i) => tr.append(el('td', c, head[i]![1] ? { class: 'num' } : {})));
+    body.append(tr);
+  }
+  t.append(el('thead'), body);
+  t.firstElementChild!.append(hr);
+  const wrap = el('div', undefined, { class: 'table-wrap' });
+  wrap.append(t);
+  return wrap;
+}
+
+/** The time of a live price, for the detail line ("live price at Dec 7, 06:39 UTC"). */
+export type LiveLabel = (ms: number) => string;
+
+export function renderStanding(root: HTMLElement, s: Standing, live: { at: number; label: LiveLabel } | null) {
+  const below = s.now.side === 'below';
+  const verb = below ? 'worse' : 'better';
+  const Verb = below ? 'Worse' : 'Better';
+
+  const headline = el('p', undefined, { class: 'standing-headline', 'data-standing-headline': s.now.side });
+  headline.append(`Bitcoin is currently ${verb} than `, el('strong', pct(s.now), { 'data-share': '' }), ' of days.');
+
+  const what = s.now.source === 'live' && live ? `live price at ${live.label(live.at)}` : `the ${formatDate(s.now.t)} close`;
+  const detail = el(
+    'p',
+    `At ${formatPrice(s.now.price)} (${what}), it sits ${placeWords(s.now.position)}, ${below ? 'below' : 'above'} the fair price. ` +
+      `${s.now.count.toLocaleString('en-US')} of ${s.now.n.toLocaleString('en-US')} days since ${formatDate(tOf(s.now.from))} sat ${below ? 'higher' : 'lower'} in the band.`,
+    { class: 'note', 'data-standing-detail': '' },
+  );
+
+  const eras = table(
+    'standing-eras',
+    [['Era', false], ['From', false], ['To', false], ['Days', true], [`Today is ${verb} than`, true]],
+    [...s.eras, s.all].map((e) => ({ cells: [e.label, e.from, e.to, e.n.toLocaleString('en-US'), pct(e)], attrs: { 'data-era': e.label, ...(e === s.all ? { class: 'total' } : {}) } })),
+  );
+
+  const kind = below ? 'bottom' : 'top';
+  const extremes = table(
+    'standing-extremes',
+    [[below ? 'Bottom' : 'Top', false], ['Close', true], ['Place in band', true], [`${Verb} than, of days to now`, true], [`${Verb} than, of days up to then`, true]],
+    s.extremes.map((e) => ({
+      cells: [e.status === 'provisional' ? `${e.date} (provisional)` : e.date, formatPrice(e.price), place(e.position), pct(e.toNow), pct(e.toThen)],
+      attrs: { 'data-date': e.date },
+    })),
+  );
+
+  root.replaceChildren(
+    headline,
+    detail,
+    el('h3', 'By halving era'),
+    eras,
+    el('h3', `Cycle ${kind}s on these lines`, { 'data-standing-extremes': kind }),
+    extremes,
+  );
+}

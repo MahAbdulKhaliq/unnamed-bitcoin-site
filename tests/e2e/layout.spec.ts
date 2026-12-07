@@ -1,6 +1,6 @@
 import { expect, test } from './test.ts';
 
-const pages = ['/', '/power-law/', '/power-law/validation/', '/percentile/'];
+const pages = ['/', '/power-law/', '/power-law/validation/'];
 
 for (const path of pages) {
   test(`${path} has the shared header, nav and footer, and is not indexable`, async ({ page }) => {
@@ -11,7 +11,7 @@ for (const path of pages) {
     await expect(footer).toContainText('Coin Metrics');
     await expect(footer.getByRole('link', { name: 'CC BY-NC 4.0' })).toHaveAttribute('href', 'https://creativecommons.org/licenses/by-nc/4.0/');
     // Only live modules appear, in registry order.
-    await expect(page.getByRole('navigation', { name: 'Modules' }).getByRole('link')).toHaveText(['Power-law bands', 'Percentile']);
+    await expect(page.getByRole('navigation', { name: 'Modules' }).getByRole('link')).toHaveText(['Power-law bands']);
   });
 }
 

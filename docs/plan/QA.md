@@ -8,7 +8,7 @@ A standalone guide for checking the build against [DESIGN.md](DESIGN.md) and [PR
 
 1. `npm run lint && npm run depcruise && npm test && npm run build && npx playwright test`. All must pass.
 2. **Boundary rule:** temporarily add `import '../modules/power-law/model/fit'` to any file in `src/lib/`, then run `npm run depcruise`. It must fail. Revert the change.
-3. **Cross-module rule:** in `src/modules/percentile/`, import `../power-law/model/fit` directly. depcruise must fail, while importing `../power-law/public` must pass. Revert.
+3. **Cross-module rule:** create a throwaway `src/modules/scratch/x.ts` that imports `../power-law/model/fit` directly. depcruise must fail, while importing `../power-law/public` must pass. Delete it. (The percentile module, used for this check before, was retired on 2026-12-07.)
 
 ## B. Data layer
 
@@ -78,6 +78,8 @@ A standalone guide for checking the build against [DESIGN.md](DESIGN.md) and [PR
 7. Staleness notice: `tests/e2e/staleness.spec.ts` (hidden on day 3, shown on day 4, on every page) and the stale-clock axe cases in `tests/e2e/a11y.spec.ts` pass.
 
 ## G. Module contract
+
+*(Owner change, 2026-12-07: the percentile module was retired and its readout moved onto /power-law/; see [standing/QA.md](standing/QA.md). Check these against the git history up to the commit before that change, and check now that removing it needed only its manifest line in `registry.ts`: the nav lists Power-law bands alone with no layout edits.)*
 
 1. `percentile` appears in the nav only because of its manifest in `registry.ts`; no layout edits were needed. Check the git history of `Base.astro`.
 2. It reads power-law values only through `power-law/public.ts`.

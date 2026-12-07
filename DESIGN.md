@@ -114,7 +114,7 @@ A warm neutral ground with a small, fixed data palette; the interface owns no ac
 
 ### Primary
 - **Data Orange** (series-top): the top line, cycle tops and the "close above the top line" price zone. The most attention-grabbing hue, so it marks the rarest state.
-- **Data Blue** (series-bottom): the bottom line, cycle bottoms, the "close below the bottom line" zone, and the latest-value line on the percentile range charts. It doubles as the light-mode focus ring.
+- **Data Blue** (series-bottom): the bottom line, cycle bottoms, the "close below the bottom line" zone, and the bottom-line side of "Where Bitcoin stands". It doubles as the light-mode focus ring.
 - **Data Green** (series-fair): the fair-price line only.
 
 ### Neutral
@@ -123,7 +123,7 @@ A warm neutral ground with a small, fixed data palette; the interface owns no ac
 - **Ink, Soft Ink, Muted Ink** (ink, ink-soft, ink-muted and night variants): body text; ledes, notes and the inactive nav; table headers, axis labels and underline colour.
 - **Hairline** (hairline, night-hairline): every divider, the chart grid and table rules.
 - **Plot Ground** (plot, night-plot): the panel behind the power-law chart, one step off the page so the plot reads as its own surface.
-- **Range Bar** (range-bar, night-range-bar): the p25–p75 bars on the percentile charts, quiet enough that the blue latest line reads first.
+- **Range Bar** (range-bar, night-range-bar): kept for range bars; unused since the Percentile page was retired (2026-12-07).
 - **Price Grey and Excluded Grey** (series-price, series-excluded): the price line between the bands, and excluded extremes.
 
 ### Signals
@@ -203,8 +203,8 @@ Small, calm corners: 6px on inputs, buttons, the stale notice and the tooltip; 2
 ### Chart key
 - **Style:** a compact flowing key under the chart, three sentence-case groups (Price, Lines, Markers), each entry a small swatch of the real stroke or marker plus a 12px label. Price includes the live-price entry, and the candle entry while candles are on.
 
-### Percentile range chart (signature)
-- **Style:** one row per halving era plus "All days": a thin p5–p95 rule, a range-bar p25–p75 bar, an ink median tick, on a log axis. One blue line marks the latest value across all rows; the ratio chart adds a dashed 1× line. HTML/CSS, aria-hidden, with a text caption; the table beneath is the accessible data.
+### Where Bitcoin stands
+- **Style:** a section under the chart notes, above Model settings. An 18px headline ("Bitcoin is currently worse than **X%** of days", or "better" at or above fair) with the share in bold tabular figures, a 13px detail line, then two plain tables: by halving era, and the cycle bottoms (or tops) on the current lines with their share to now and up to then. It recomputes with every settings change and live check. It replaced the Percentile page and its range charts on 2026-12-07; `/percentile/` redirects here.
 
 ### Stale notice
 - **Style:** a caution-bordered box at the top of the page, 14px, shown only when the data is more than 3 days old.

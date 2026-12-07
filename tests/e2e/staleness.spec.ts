@@ -5,7 +5,7 @@ import { addDays, parseUtcDate } from '../../src/lib/time.ts';
 
 const dataTo = async (page: Page) => parseUtcDate((await page.locator('#stale-notice').getAttribute('data-data-to'))!);
 
-for (const path of ['/', '/power-law/', '/power-law/validation/', '/percentile/']) {
+for (const path of ['/', '/power-law/', '/power-law/validation/']) {
   test(`${path}: no notice up to 3 days after the last close, a notice on the 4th`, async ({ page }) => {
     await page.goto(path);
     const last = await dataTo(page);

@@ -15,13 +15,10 @@ test('each live module has a block with its link, summary and a dated figure tha
     await expect(block).toContainText(m.summary);
   }
   const pl = (await page.locator('li[data-module="power-law"] [data-figure]').innerText());
-  const pct = (await page.locator('li[data-module="percentile"] [data-figure]').innerText());
-  await page.goto('/percentile/');
-  const close = await page.locator('[data-latest-close]').innerText();
-  const ratio = await page.locator('[data-latest-ratio]').innerText();
-  const fair = await page.locator('[data-latest-fair]').innerText();
-  const share = await page.locator('[data-facts=close] [data-below]').innerText();
-  const date = (await page.locator('[data-facts=close]').innerText()).match(/to (\w{3} \d+, \d{4})/)![1]!;
-  expect(pl).toBe(`On ${date} the close of ${close} is ${ratio} the fair price of ${fair}.`);
-  expect(pct).toContain(`On ${date}, ${share} of`);
+  // The power-law page ranks the same last close (the e2e fixture serves no live price), so the share matches its headline.
+  await page.goto('/power-law/');
+  const share = await page.locator('[data-standing-headline] [data-share]').innerText();
+  const date = (await page.locator('[data-standing-detail]').innerText()).match(/\(the (\w{3} \d+, \d{4}) close\)/)![1]!;
+  const verb = (await page.locator('[data-standing-headline]').getAttribute('data-standing-headline')) === 'below' ? 'worse' : 'better';
+  expect(pl).toMatch(new RegExp(`^On ${date} the close of \\$[\\d,]+ is \\d+\\.\\d\\d× the fair price of \\$[\\d,]+, ${verb} than ${share.replace('.', '\\.')} of days\\.$`));
 });

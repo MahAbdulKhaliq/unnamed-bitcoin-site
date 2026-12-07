@@ -7,6 +7,6 @@ test('power-law preview draws the chart, credits the data and is not indexable',
   await expect(page.locator('#chart canvas')).toBeVisible();
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
   await expect(page.getByText('CC BY-NC 4.0')).toBeVisible();
-  await expect(page.getByText('not a forecast')).toBeVisible();
+  await expect(page.getByText('The lines describe past prices and are not a forecast.')).toBeVisible();
   expect(errors).toEqual([]);
 });
