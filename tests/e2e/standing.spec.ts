@@ -31,11 +31,24 @@ async function read(page: Page) {
     side: await page.locator('#standing-headline').getAttribute('data-standing-headline'),
     headline: await page.locator('#standing-headline').innerText(),
     detail: await body.locator('[data-standing-detail]').innerText(),
+    since: (await body.locator('[data-standing-since]').count()) ? await body.locator('[data-standing-since]').innerText() : null,
     extremesTitle: await body.locator('[data-standing-extremes]').innerText(),
     eras: await rows('standing-eras'),
     extremes: await rows('standing-extremes'),
   };
 }
+
+/** The "lowest place since" line as the page should word it, or null when there is no such line. */
+const sinceText = (s: Standing) => {
+  const r = s.record;
+  if (!r) return null;
+  const below = s.now.side === 'below';
+  if (r.since === null) return `No day since ${formatDate(tOf(s.now.from))} sat ${below ? 'lower' : 'higher'} in the band.`;
+  const oneYear = new Set(r.apart.map((d) => d.slice(0, 4))).size === 1;
+  const dates = r.apart.map((d, i) => { const f = formatDate(tOf(d)); return oneYear && i < r.apart.length - 1 ? f.slice(0, f.lastIndexOf(",")) : f; });
+  const apart = dates.length > 3 ? `${dates.length} later days` : dates.length === 3 ? `${dates[0]}, ${dates[1]} and ${dates[2]}` : dates.join(' and ');
+  return `${apart ? `Apart from ${apart}, the` : 'The'} ${below ? 'lowest' : 'highest'} place in the band since ${formatDate(tOf(r.since))}.`;
+};
 
 const check = async (page: Page, s: Standing) => {
   const got = await read(page);
@@ -43,6 +56,7 @@ const check = async (page: Page, s: Standing) => {
   expect(got.side).toBe(s.now.side);
   expect(got.headline).toBe(`Bitcoin is currently ${below ? 'worse' : 'better'} than ${pct(s.now)} of days.`);
   expect(got.detail).toContain(`${s.now.count.toLocaleString('en-US')} of ${s.now.n.toLocaleString('en-US')} days since ${formatDate(tOf(s.now.from))} sat ${below ? 'higher' : 'lower'} in the band.`);
+  expect(got.since).toBe(sinceText(s));
   expect(got.eras).toEqual([...s.eras, s.all].map((e) => [e.label, e.from, e.to, e.n.toLocaleString('en-US'), pct(e)]));
   expect(got.extremesTitle).toBe(`Cycle ${below ? 'bottoms' : 'tops'} on these lines`);
   expect(got.extremes).toEqual(
@@ -67,6 +81,16 @@ test('the default view ranks the last close on the latest fit, by era and agains
   const got = await check(page, s);
   expect(got.detail).toContain(`At ${formatPrice(last[1])} (the ${formatDate(last[0])} close)`);
   expect(got.extremes.length).toBeGreaterThanOrEqual(3);
+  // Independent of standing.ts: the record's day sat lower than today, and every day after it up to the first of the
+  // days set apart sat no lower, for a year or more.
+  if (s.record?.since) {
+    const ts = tOf(s.record.since);
+    const end = s.record.apart.length ? tOf(s.record.apart[0]!) : last[0];
+    expect(at(ts, days.find(([t]) => t === ts)![1])).toBeLessThan(x);
+    expect(days.filter(([t, p]) => t > ts && t < end && at(t, p) < x)).toEqual([]);
+    expect(end - ts).toBeGreaterThanOrEqual(365);
+    expect(days.slice(0, -1).filter(([t, p]) => t >= end && at(t, p) < x).length).toBe(s.record.apart.length);
+  }
 });
 
 test('the figures follow the settings: a lower fair line puts today above fair, ranked against cycle tops', async ({ page }) => {

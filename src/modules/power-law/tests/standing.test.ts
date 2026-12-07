@@ -73,6 +73,35 @@ describe('standing', () => {
   });
 });
 
+describe('the lowest (highest) place since', () => {
+  // Log prices on a flat band: -0.5 is position 0.25, below fair; 0.5 is 0.75, above it.
+  const at = (pairs: [number, number][]) => pairs.map(([t, lp]) => [t, Math.exp(lp)] as const);
+  const now = (t: number, lp: number) => ({ t, price: Math.exp(lp), source: 'close' as const });
+  const recordOf = (pairs: [number, number][], t: number, lp: number) => rank({ days: at([...pairs, [t, lp]]), halvings: [], extremes: [], params: flat, now: now(t, lp) }).record;
+
+  test('no day further out is a record over every day', () => {
+    expect(recordOf([[1, 0], [500, -0.2]], 900, -0.5)).toEqual({ since: null, apart: [] });
+  });
+
+  test('the day opening the longest stretch of a year or more, and the few days lower after it', () => {
+    // Lower than -0.5 on days 10 and 20, then nothing lower until days 898 and 899.
+    const pairs: [number, number][] = [[10, -0.9], [20, -0.6], [400, 0], [898, -0.7], [899, -0.8]];
+    expect(recordOf(pairs, 900, -0.5)).toEqual({ since: dateOf(20), apart: [dateOf(898), dateOf(899)] });
+    // With nothing lower after day 20, the stretch runs to today.
+    expect(recordOf(pairs.slice(0, 3), 900, -0.5)).toEqual({ since: dateOf(20), apart: [] });
+  });
+
+  test('no record when the stretch is under a year or broken by too many days', () => {
+    expect(recordOf([[600, -0.9], [700, 0]], 900, -0.5)).toBeNull();
+    const many = Array.from({ length: 11 }, (_, i): [number, number] => [880 + i, -0.9]);
+    expect(recordOf([[10, -0.9], ...many], 900, -0.5)).toBeNull();
+  });
+
+  test('above fair it is the highest place, and ties are not further out', () => {
+    expect(recordOf([[10, 0.9], [20, 0.5], [400, 0]], 900, 0.5)).toEqual({ since: dateOf(10), apart: [] });
+  });
+});
+
 describe('real data', () => {
   const read = <T>(rel: string) => JSON.parse(readFileSync(new URL(`../../../../data/${rel}`, import.meta.url), 'utf8')) as T;
   const prices = read<BtcUsdDaily>('prices/btc-usd.json').rows;

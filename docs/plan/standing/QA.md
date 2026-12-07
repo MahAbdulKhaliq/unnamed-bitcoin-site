@@ -19,6 +19,7 @@ For a reviewer with no memory of the build. Read [DESIGN.md](DESIGN.md) first. R
 | R5 | Cycle bottoms are listed when below fair, cycle tops when above; confirmed and provisional, never excluded; each with "of days to now" and "of days up to then" | standing.spec; check the 2022 bottom's two figures by hand |
 | R6 | The figures follow the settings: typing a param, changing the anchor or preset recomputes them | standing.spec; by hand |
 | R7 | A live price newer than the last close is "now" and is named in the detail line; otherwise the last close is | standing.spec (routed rate); by hand with network on |
+| R7a | The "since" line names the day opening the longest stretch (a year or more) with no day further out than today, and the days further out after it (at most 10); no line otherwise | standing.test ("the lowest (highest) place since"); standing.spec recomputes the stretch from the line formulas; on the latest fit on Dec 7 with the live price it read "Apart from Dec 4, Dec 5 and Dec 6, 2026, the lowest place in the band since Mar 24, 2017." |
 | R8 | `/percentile/` redirects to `/power-law/#standing`; the nav lists only Power-law bands; the Percentile module and page are gone | standing.spec; `ls src/modules src/pages` |
 | R9 | The home page's power-law entry gives the headline sentence for the last close | home.spec |
 | R10 | Accessibility and layout: axe clean; no page overflow at 375 px; tables scroll inside their wrapper | a11y.spec, layout.spec; screenshots |

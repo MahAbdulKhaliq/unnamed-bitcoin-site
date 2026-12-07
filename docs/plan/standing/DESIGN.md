@@ -44,6 +44,7 @@ Your answers (2026-12-07) set the following:
 ### S2 The readout on the power-law page
 - **Placement:** a `<section id="standing" aria-labelledby>` directly under the chart notes, above Model settings, headed "Where Bitcoin stands". It holds:
   - **Headline** (`data-standing-headline`): "Bitcoin is currently worse than **X%** of days." or "…better than **X%** of days."
+  - **"Since" line** (`data-standing-since`, owner request 2026-12-07, because the all-days share is dominated by 2010–2016): "The lowest place in the band since Jan 12, 2017." ("highest" above fair). The date opens the longest stretch, a year or more, in which no day sat further out than today; up to 10 days after that stretch that did are named ("Apart from Dec 4 and Dec 5, 2026, the lowest…", or "Apart from N later days" past three). With no day further out at all: "No day since Jul 18, 2010 sat lower in the band." No line when the stretch is under a year or broken by more than 10 days.
   - **Detail line:** "At $P (live price, 06:39 UTC | the Dec 6 close), it sits Y% of the way from the bottom line to the top line, below fair. N of M days since Jul 18, 2010 sat higher."
   - **"By halving era" table:** era, days, and "Today is worse/better than" as a share.
   - **"Cycle bottoms on these lines" table** ("Cycle tops…" when above fair): date, close, place in band, "Worse than, of days to now", "Worse than, of days up to then". The provisional row is marked provisional.

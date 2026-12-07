@@ -46,8 +46,35 @@ export interface StandingExtreme {
   toThen: Share;
 }
 
+/**
+ * "The lowest place in the band since Jan 12, 2017" (highest, above fair). `since` is the day that opens the longest
+ * stretch, a year or more, with no day further out than today; null when no day at all was further out. `apart` are the
+ * few days after that stretch that were further out. The stretch would be too short or too broken to say anything below
+ * a year or past MAX_APART days, and then the record is null.
+ */
+export interface StandingRecord {
+  since: UtcDate | null;
+  apart: UtcDate[];
+}
+
+const MIN_GAP_DAYS = 365;
+const MAX_APART = 10;
+
+function findRecord(beyond: readonly number[], nowT: number): StandingRecord | null {
+  if (!beyond.length) return { since: null, apart: [] };
+  let best = -1;
+  let gap = 0;
+  beyond.forEach((t, i) => {
+    const g = (beyond[i + 1] ?? nowT) - t;
+    if (g >= gap) [best, gap] = [i, g];
+  });
+  const apart = beyond.slice(best + 1);
+  return gap >= MIN_GAP_DAYS && apart.length <= MAX_APART ? { since: dateOf(beyond[best]!), apart: apart.map(dateOf) } : null;
+}
+
 export interface Standing {
   now: { t: number; price: number; source: 'live' | 'close'; position: number; side: Side; from: UtcDate } & Share;
+  record: StandingRecord | null;
   eras: StandingEra[];
   all: StandingEra;
   /** Cycle bottoms when today is below fair, tops when at or above. */
@@ -111,5 +138,7 @@ export function standing({ days, halvings, extremes, params, now }: StandingInpu
     });
 
   const all = span('All days', () => true)!;
-  return { now: { ...now, position: x, side, from: all.from, n: all.n, count: all.count }, eras, all, extremes: ranked };
+  // Further out than today: lower in the band below fair, higher above it. Days are oldest first, so these are too.
+  const beyond = days.filter(([t], i) => t !== self && (side === 'below' ? pos[i]! < x : pos[i]! > x)).map(([t]) => t);
+  return { now: { ...now, position: x, side, from: all.from, n: all.n, count: all.count }, record: findRecord(beyond, now.t), eras, all, extremes: ranked };
 }

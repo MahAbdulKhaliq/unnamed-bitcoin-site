@@ -37,3 +37,9 @@ Design: [DESIGN.md](DESIGN.md). QA: [QA.md](QA.md). Tick an item only once its "
 - [x] **S4.3 Independent QA**: the qa-reviewer runs against [QA.md](QA.md); its findings are fixed and re-checked.
   Done when: the re-check reports no open findings.
   *Verified 2026-12-07: the qa-reviewer (PASS WITH ISSUES) recomputed every figure independently and matched the page; it found the redirect dropping #standing, NaN/Infinity on settings with no band, the whole section re-announced each minute, and a missing ARCHITECTURE note. Fixed in 3a06aff (gate: playwright 108). A narrow sonnet re-check passed all four: both links end at /power-law/#standing with the heading at the viewport top; four no-band settings show the 'No ranking' message with no NaN or Infinity; only #standing-headline is live and a MutationObserver saw 0 mutations over 70 s; ARCHITECTURE.md:173 has the note. Not fixed by choice: the section is empty without JavaScript (not required).*
+
+## S5 Since line
+
+- [x] **S5.1 "Since" line** (`model/standing.ts` `record`, `ui/standing.ts`, `standing.test`, `standing.spec`): owner request 2026-12-07; see DESIGN S2 and QA R7a.
+  Done when: unit tests cover the no-record, stretch-to-now, days-apart, too-short, too-broken and above-fair cases; standing.spec checks the line in every view and recomputes the stretch independently; `npm run gate` passes.
+  *Verified 2026-12-07: standing.test has 4 new cases (no record, stretch to now and days apart, too short and too broken, above fair), 11 passed; standing.spec checks the line in every view and recomputes the stretch from the line formulas; npm run gate passed (playwright 109). On the preview with the live price ($47,639) the page reads 'Apart from Dec 4, Dec 5 and Dec 6, 2026, the lowest place in the band since Mar 26, 2017.'*

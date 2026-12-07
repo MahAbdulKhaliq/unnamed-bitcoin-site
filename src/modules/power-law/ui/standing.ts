@@ -1,6 +1,6 @@
 // "Where Bitcoin stands": the headline, the detail line and the two tables, rebuilt from a Standing each time it changes.
 import { formatDate, formatPrice } from '../../../lib/chart/format.ts';
-import { tOf } from '../../../lib/time.ts';
+import { tOf, type UtcDate } from '../../../lib/time.ts';
 import type { Share, Standing } from '../model/standing.ts';
 
 const pct = ({ n, count }: Share) => (n ? `${((count / n) * 100).toFixed(1)}%` : 'n/a');
@@ -71,6 +71,22 @@ export function renderStanding(headline: HTMLElement, root: HTMLElement, s: Stan
     { class: 'note', 'data-standing-detail': '' },
   );
 
+  const r = s.record;
+  const date = (d: UtcDate) => formatDate(tOf(d));
+  // "Dec 4, Dec 5 and Dec 6, 2026": the year once when the days share it.
+  const oneYear = r && new Set(r.apart.map((d) => d.slice(0, 4))).size === 1;
+  const days = r?.apart.map((d, i, all) => (oneYear && i < all.length - 1 ? date(d).replace(/, \d{4}$/, '') : date(d))) ?? [];
+  const apart = r && (days.length > 3 ? `${days.length} later days` : days.length === 3 ? `${days[0]}, ${days[1]} and ${days[2]}` : days.join(' and '));
+  const since =
+    r &&
+    el(
+      'p',
+      r.since === null
+        ? `No day since ${formatDate(tOf(s.now.from))} sat ${below ? 'lower' : 'higher'} in the band.`
+        : `${apart ? `Apart from ${apart}, the` : 'The'} ${below ? 'lowest' : 'highest'} place in the band since ${date(r.since)}.`,
+      { 'data-standing-since': '' },
+    );
+
   const eras = table(
     'standing-eras',
     [['Era', false], ['From', false], ['To', false], ['Days', true], [`Today is ${verb} than`, true]],
@@ -88,6 +104,7 @@ export function renderStanding(headline: HTMLElement, root: HTMLElement, s: Stan
   );
 
   root.replaceChildren(
+    ...(since ? [since] : []),
     detail,
     el('h3', 'By halving era'),
     eras,
