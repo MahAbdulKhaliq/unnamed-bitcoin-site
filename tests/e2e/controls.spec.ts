@@ -67,6 +67,13 @@ test('the Traditional preset draws Bitbo’s power law: fair 10^-17.016 x days^5
   const tip = await tooltipOn(page, '2026-12-05');
   const row = (label: string) => tip.rows.find((r) => r.label === label)?.raw;
   expect([row('Fair price'), row('Top line'), row('Bottom line')]).toEqual([formatPrice(fair), formatPrice(fair * 3.5), formatPrice(fair * 0.35)]);
+  // Its invariant warnings are hidden by design; an edit makes the view custom and brings them back.
+  await expect(page.locator('#warnings')).toBeHidden();
+  await form(page).locator('input[name=topC]').fill('1.3');
+  await expect(form(page).getByLabel('Preset')).toHaveValue('custom');
+  await expect(page.locator('#warnings')).toBeVisible();
+  await form(page).getByLabel('Preset').selectOption('traditional');
+  await expect(page.locator('#warnings')).toBeHidden();
   // The headline follows the preset, and Reset goes back to the latest fit.
   await expect(page.locator('#standing-headline')).toContainText('Based on this fit');
   await page.getByRole('button', { name: 'Reset' }).click();

@@ -46,7 +46,8 @@ export function mountControls({ form, warnings, uncertaintyNote, presets, extrem
     candleSize.value = v.candleSize;
     candleSize.disabled = !v.candles;
     uncertaintyNote.hidden = !v.uncertainty;
-    const problems = checkInvariants(v.params, extremes);
+    // Traditional breaks the invariants by design (constant gaps, a top line above recent tops), so it shows none (owner, 2026-12-07).
+    const problems = preset.value === 'traditional' ? [] : checkInvariants(v.params, extremes);
     warnings.replaceChildren(...problems.map((p) => Object.assign(document.createElement('li'), { textContent: p.message })));
     warnings.hidden = problems.length === 0;
     const q = encodeView(v, presets.latest);
