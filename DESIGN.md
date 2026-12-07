@@ -170,7 +170,7 @@ Flat. Depth is one tonal step: raised paper behind inputs and the tooltip. Every
 - **Tooltip lift** (`box-shadow: 0 2px 8px rgba(0,0,0,.15)`): the chart tooltip only.
 
 ### Named Rules
-**The No Shading Rule.** Nothing on the chart is filled: no bands, no area shading, no boxes. A test probes four empty pixels to keep it that way. The one exception is candles: each body is filled (green up, red down), because it marks one candle's open-to-close move, not an area. Candles appear only when the reader switches them on: daily or weekly where each is at least 3 px wide, monthly otherwise, the default view included.
+**The No Shading Rule.** Nothing on the chart is filled: no bands, no area shading, no boxes. A test probes four empty pixels to keep it that way. The one exception is candles: each body is filled (green up, red down), because it marks one candle's open-to-close move, not an area. Candles appear only when the reader switches them on. Their size is the reader's choice under "Candle size": daily, weekly, monthly, or "Fit the zoom" (the default), which draws daily or weekly where each is at least 3 px wide and monthly otherwise, the default view included.
 
 ## Shapes
 
@@ -198,7 +198,7 @@ Small, calm corners: 6px on inputs, buttons, the stale notice and the tooltip; 2
 
 ### Under the chart
 - **Live status** (14px soft ink, polite live region): the live price and when it was checked, then where each daily close came from. If the check fails it says so, and the committed data stays.
-- **Hints** (12px muted): how to zoom (the mouse or touch wording, by `hover`), and, while candles are on, which size is drawn when it is not daily ("Weekly candles at this zoom"). A **Reset zoom** button appears only while zoomed.
+- **Hints** (12px muted): how to zoom (the mouse or touch wording, by `hover`), and, while candles are on, which size is drawn when "Fit the zoom" picks weekly or monthly ("Weekly candles at this zoom"). A size the reader picked needs no hint. A **Reset zoom** button appears only while zoomed.
 
 ### Chart key
 - **Style:** a compact flowing key under the chart, three sentence-case groups (Price, Lines, Markers), each entry a small swatch of the real stroke or marker plus a 12px label. Price includes the live-price entry, and the candle entry while candles are on.

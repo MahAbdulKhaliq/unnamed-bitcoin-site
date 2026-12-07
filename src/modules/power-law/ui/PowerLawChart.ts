@@ -31,7 +31,7 @@ export interface PowerLawChartData {
 }
 
 /** What the viewer controls. */
-export type ChartView = Pick<ViewState, 'params' | 'projection' | 'uncertainty' | 'candles'>;
+export type ChartView = Pick<ViewState, 'params' | 'projection' | 'uncertainty' | 'candles' | 'candleSize'>;
 
 export type { ChartCandle } from './candles.ts';
 /** Days or weeks are drawn only at least this wide in pixels: zoomed out, they merge into weeks, then months (however narrow). */
@@ -148,8 +148,9 @@ export function createPowerLawChart(
     const { left, right } = chart.chartArea;
     return ((right - left) * Math.log((start + days - 0.5) / (start - 0.5))) / Math.log(b / a);
   };
-  /** If candles are on: the finest period whose candles are wide enough to read, else months however narrow. */
-  const pickPeriod = () => (view.candles && daily.size > 0 ? (PERIODS.find((p) => slotPx(p) >= CANDLE_MIN_PX) ?? 'month') : null);
+  /** If candles are on: the size the reader chose, or on 'auto' the finest whose candles are wide enough to read, else months however narrow. */
+  const pickPeriod = () =>
+    !view.candles || daily.size === 0 ? null : view.candleSize !== 'auto' ? view.candleSize : (PERIODS.find((p) => slotPx(p) >= CANDLE_MIN_PX) ?? 'month');
   const candleColor = (k: Bar) => (isUp(k) ? COLORS.up : COLORS.down);
   const barsIn = ([a, b]: Span) => (period ? bars[period].list.filter((k) => k.t + k.days - 0.5 >= a && k.t - 0.5 <= b) : []);
 

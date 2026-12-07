@@ -1,8 +1,8 @@
-// The settings form: six params, the anchor, presets, reset and the display toggles (uncertainty, candles), kept in the URL.
+// The settings form: six params, the anchor, presets, reset and the display settings (uncertainty, candles and their size), kept in the URL.
 import { fit } from '../model/fit.ts';
 import { checkInvariants } from '../model/invariants.ts';
 import type { Extreme } from '../model/types.ts';
-import { ANCHORS, anchorText, decodeView, encodeView, PARAM_KEYS, sameView, type ViewState } from './urlState.ts';
+import { ANCHORS, anchorText, decodeView, encodeView, PARAM_KEYS, sameView, type CandleSize, type ViewState } from './urlState.ts';
 
 export interface ControlsOptions {
   form: HTMLFormElement;
@@ -21,10 +21,11 @@ export function mountControls({ form, warnings, uncertaintyNote, presets, extrem
   const anchor = field<HTMLSelectElement>('anchor');
   const uncertainty = field<HTMLInputElement>('uncertainty');
   const candles = field<HTMLInputElement>('candles');
+  const candleSize = field<HTMLSelectElement>('candleSize');
   let view = decodeView(location.search, presets.latest);
 
   /** The display toggles are not part of a preset: picking one keeps them, and they never make a view "custom". */
-  const display = (v: ViewState) => ({ uncertainty: v.uncertainty, candles: v.candles });
+  const display = (v: ViewState) => ({ uncertainty: v.uncertainty, candles: v.candles, candleSize: v.candleSize });
   const presetOf = (v: ViewState) => (['latest', 'prototype'] as const).find((k) => sameView(v, { ...presets[k], ...display(v) })) ?? 'custom';
 
   /** Shows `v` everywhere except the input being typed into, writes the URL, and redraws. */
@@ -38,6 +39,8 @@ export function mountControls({ form, warnings, uncertaintyNote, presets, extrem
     preset.value = presetOf(v);
     uncertainty.checked = v.uncertainty;
     candles.checked = v.candles;
+    candleSize.value = v.candleSize;
+    candleSize.disabled = !v.candles;
     uncertaintyNote.hidden = !v.uncertainty;
     const problems = checkInvariants(v.params, extremes);
     warnings.replaceChildren(...problems.map((p) => Object.assign(document.createElement('li'), { textContent: p.message })));
@@ -74,6 +77,7 @@ export function mountControls({ form, warnings, uncertaintyNote, presets, extrem
   });
   uncertainty.addEventListener('change', () => show({ ...view, uncertainty: uncertainty.checked }));
   candles.addEventListener('change', () => show({ ...view, candles: candles.checked }));
+  candleSize.addEventListener('change', () => show({ ...view, candleSize: candleSize.value as CandleSize }));
   field<HTMLButtonElement>('reset').addEventListener('click', () => show(presets.latest));
 
   show(view);

@@ -28,7 +28,7 @@ const past = halvings.past.map((h) => parseUtcDate(h.date));
 const { extremes, params: latestParams } = latestFit(prices, past, asOf);
 const fixed = (days: number) => ({ min: days, mean: days, max: days });
 
-const latest: ViewState = { params: latestParams, anchor: 'latest', projection: 'measured', uncertainty: false, candles: false };
+const latest: ViewState = { params: latestParams, anchor: 'latest', projection: 'measured', uncertainty: false, candles: false, candleSize: 'auto' };
 const data: PowerLawChartData & { presets: { latest: ViewState; prototype: ViewState } } = {
   prices: prices.map(([d, close]) => [tOf(parseUtcDate(d)), close]),
   halvings: past.map(tOf),
@@ -45,7 +45,7 @@ const data: PowerLawChartData & { presets: { latest: ViewState; prototype: ViewS
     },
   },
   bootstrap: bootstrap.points,
-  presets: { latest, prototype: { params: prototype.params as Params, anchor: 'latest', projection: 'prototype', uncertainty: false, candles: false } },
+  presets: { latest, prototype: { params: prototype.params as Params, anchor: 'latest', projection: 'prototype', uncertainty: false, candles: false, candleSize: 'auto' } },
 };
 const low = extremes.find((e) => e.status === 'provisional' && e.kind === 'bottom');
 const money = (p: number) => `$${Math.round(p).toLocaleString('en-US')}`;
@@ -66,7 +66,7 @@ const legend = [
     { kind: 'line', color: COLORS.price, text: 'Between the lines (and before 2013)' },
     { kind: 'line', color: COLORS.bottom, text: 'Close below the bottom line' },
     { kind: 'live', color: COLORS.price, text: 'Live price since the last close (dotted, hollow point)' },
-    { kind: 'candle', color: COLORS.up, alt: COLORS.down, text: 'Bitstamp candle (daily, weekly or monthly to fit the zoom): wick high to low, body open to close; green closed up, red closed down', id: 'key-candle' },
+    { kind: 'candle', color: COLORS.up, alt: COLORS.down, text: 'Bitstamp candle (daily, weekly or monthly): wick high to low, body open to close; green closed up, red closed down', id: 'key-candle' },
   ] },
   { group: 'Lines', items: [
     { kind: 'line', color: COLORS.top, text: 'Top' },
@@ -174,6 +174,14 @@ const legend = [
       </label>
       <label class="check"><input type="checkbox" name="uncertainty" /> Show uncertainty (p5–p95)</label>
       <label class="check"><input type="checkbox" name="candles" /> Candles (Bitstamp OHLC)</label>
+      <label>Candle size
+        <select name="candleSize">
+          <option value="auto">Fit the zoom</option>
+          <option value="day">Daily</option>
+          <option value="week">Weekly</option>
+          <option value="month">Monthly</option>
+        </select>
+      </label>
       <button type="button" name="reset">Reset</button>
     </div>
     <div class="params">
@@ -199,13 +207,14 @@ const legend = [
     const candleHint = document.getElementById('candle-hint')!;
     const candleKey = document.getElementById('key-candle')!;
     let candlesWanted = false;
+    let candlesFit = true;
     let candleState: 'idle' | 'loading' | 'ready' | 'error' = 'idle';
     let candlePeriod: CandlePeriod | null = null;
     let candleFile: Promise<{ lastDate: string; rows: ChartCandle[] }> | undefined;
     const candleAt = (d: string, o: number, h: number, l: number, c: number, partial = false): ChartCandle => ({ t: tOf(parseUtcDate(d)), o, h, l, c, partial });
     const showCandleHint = () => {
       candleKey.hidden = !candlesWanted;
-      const text = !candlesWanted || candlePeriod === 'day'
+      const text = !candlesWanted || (candlePeriod && (candlePeriod === 'day' || !candlesFit))
         ? ''
         : candlePeriod
           ? `${candlePeriod === 'week' ? 'Weekly' : 'Monthly'} candles at this zoom; zoom in further for daily ones.`
@@ -253,6 +262,7 @@ const legend = [
         if (chart) chart.update(v);
         else chart = createPowerLawChart(document.getElementById('chart')!, document.getElementById('tt')!, data, v, { onZoom: (zoomed) => (zoomReset.hidden = !zoomed), onCandles });
         candlesWanted = v.candles;
+        candlesFit = v.candleSize === 'auto';
         if (candlesWanted && candleState !== 'ready' && candleState !== 'loading') void loadCandles();
         showCandleHint();
       },

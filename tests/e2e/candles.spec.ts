@@ -45,6 +45,37 @@ test('the toggle writes c=1 and draws monthly candles in the default view; switc
   await expect(page.locator('#candle-hint')).toHaveText(HINT);
 });
 
+test('the reader can pick daily, weekly or monthly candles at any zoom, kept in the link', async ({ page }) => {
+  await open(page);
+  const size = page.getByLabel('Candle size');
+  await expect(size).toBeDisabled();
+  await page.getByLabel('Candles (Bitstamp OHLC)').check();
+  await expect(size).toBeEnabled();
+  await expect(size).toHaveValue('auto');
+  await expect(page.locator('#candle-hint')).toHaveText(HINT);
+
+  // Daily in the default view: every day drawn, however narrow, and no hint about the zoom.
+  await size.selectOption('day');
+  expect(new URL(page.url()).searchParams.get('cs')).toBe('day');
+  expect(await hook(page, (h) => h.candlePeriod())).toBe('day');
+  await expect(page.locator('#candle-hint')).toBeHidden();
+
+  // Monthly stays monthly when zoomed in to six weeks, where the fitted size would be daily.
+  await size.selectOption('month');
+  await zoomTo(page, tAt(last[0]) - 42, tAt(last[0]) + 2);
+  expect(await hook(page, (h) => h.candlePeriod())).toBe('month');
+  await expect(page.locator('#candle-hint')).toBeHidden();
+
+  await open(page, 1280, '/power-law/?c=1&cs=week');
+  await expect(size).toHaveValue('week');
+  expect(await hook(page, (h) => h.candlePeriod())).toBe('week');
+
+  // Back to fitting the zoom: the default view is monthly again and the link drops cs.
+  await size.selectOption('auto');
+  expect(new URL(page.url()).searchParams.get('cs')).toBeNull();
+  expect(await hook(page, (h) => h.candlePeriod())).toBe('month');
+});
+
 /** The colour at the centre of a candle body spanning days [t0, t0 + days). */
 const bodyColour = async (page: Page, t0: number, days: number, o: number, c: number) => {
   const rgb = await hook(
