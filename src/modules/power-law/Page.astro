@@ -50,7 +50,7 @@ const data: PowerLawChartData & { presets: Presets } = {
   presets: {
     latest,
     prototype: { params: { ...(prototype.params as Params), topS: 0, botS: 0 }, anchor: 'latest', projection: 'prototype', uncertainty: false, candles: false, candleSize: 'auto' },
-    // Bitbo's long-term power law with fixed bands at 0.35x and 3.5x fair (see config/traditional.json for the sources).
+    // A long-term power law: support 0.35x fair, resistance its own power law (sources in config/traditional.json).
     traditional: { params: traditional.params, anchor: 'latest', projection: 'measured', uncertainty: false, candles: false, candleSize: 'auto' },
   },
 };
@@ -181,7 +181,7 @@ const legend = [
         <select name="preset">
           <option value="latest">Latest fit</option>
           <option value="prototype">Prototype (5 Dec 2026)</option>
-          <option value="traditional">Traditional (Bitbo, 0.35x to 3.5x)</option>
+          <option value="traditional">Traditional</option>
           <option value="custom" disabled>Custom</option>
         </select>
       </label>
