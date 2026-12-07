@@ -17,9 +17,9 @@ const skippedText = (key: (typeof schemes)[number]['key']) =>
   [...new Set([report.bottom, report.top, report.dates].flatMap((r) => r[key].skipped.map((k) => `cycle ${k.cycle} (${k.reason})`)))].join('; ');
 ---
 <Base title="Power-law validation">
-  <p><a href="/power-law/">← Power-law bands</a></p>
+  <p><a href="/power-law/">Back to Power-law bands</a></p>
   <h1>How well the lines hold out of sample</h1>
-  <p class="lede">For the model as of {report.modelAsOf}. An error is how far the held-out extreme sat from the line fitted without it: +12% means 12% above the line. "Typical miss" is the geometric mean of the absolute errors as a factor (×1.39 means 39% off either way). Few cycles exist, so these are a handful of folds, not a statistical test.</p>
+  <p class="lede">These results are for the model as of {report.modelAsOf}. An error is how far the held-out extreme sat from the line fitted without it: +12% means 12% above the line. "Typical miss" is the geometric mean of the absolute errors as a factor (×1.39 means 39% off either way). Bitcoin has had only a few cycles, so each table has a few rows and is not a statistical test.</p>
 
   {schemes.map((s) => (
     <section data-scheme={s.key}>
@@ -48,7 +48,7 @@ const skippedText = (key: (typeof schemes)[number]['key']) =>
       <div class="table-wrap"><table data-table="dates">
         <thead><tr><th>Cycle</th><th>Kind</th><th>Actual</th><th>Predicted</th><th>Range</th><th class="num">Error (days)</th><th>In range</th></tr></thead>
         <tbody>{report.dates[s.key].folds.map((f) => (
-          <tr data-cycle={f.cycle} data-kind={f.kind}><td>{f.cycle}</td><td>{f.kind}</td><td>{f.actual}</td><td>{f.predicted}</td><td>{f.earliest} – {f.latest}</td><td class="num">{signedDays(f.errorDays)}</td><td>{f.inRange ? 'yes' : 'no'}</td></tr>
+          <tr data-cycle={f.cycle} data-kind={f.kind}><td>{f.cycle}</td><td>{f.kind}</td><td>{f.actual}</td><td>{f.predicted}</td><td>{f.earliest} to {f.latest}</td><td class="num">{signedDays(f.errorDays)}</td><td>{f.inRange ? 'yes' : 'no'}</td></tr>
         ))}</tbody>
       </table></div>
 

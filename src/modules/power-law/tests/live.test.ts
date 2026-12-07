@@ -63,30 +63,30 @@ describe('status line', () => {
   const ok = (over: Partial<LiveState>): LiveState => ({ closes: [], rate: { at: Date.parse('2026-12-06T22:25:00Z'), price: 46250.7 }, checkedAt: at, ok: true, closesOk: true, ...over });
 
   test('before the first check', () => {
-    expect(statusText(null, site)).toBe("Daily closes to Dec 5, 2026 from the site's data (updated Dec 6, 03:05 UTC). Checking for newer prices…");
+    expect(statusText(null, site)).toBe("Daily closes to Dec 5, 2026 come from the site's data (updated Dec 6, 03:05 UTC). Checking for newer prices…");
   });
 
   test('live price, no newer close', () => {
     expect(statusText(ok({}), site)).toBe(
-      "Live price $46,251 at Dec 6, 22:25 UTC (Coin Metrics reference rate; checked Dec 6, 22:26 UTC). Daily closes to Dec 5, 2026 from the site's data (updated Dec 6, 03:05 UTC); no newer close yet.",
+      "Live price $46,251 at Dec 6, 22:25 UTC (Coin Metrics reference rate; checked Dec 6, 22:26 UTC). Daily closes to Dec 5, 2026 come from the site's data (updated Dec 6, 03:05 UTC). There is no newer close yet.",
     );
   });
 
   test('one and several newer closes', () => {
-    expect(statusText(ok({ closes: [['2026-12-06', 46100]] }), site)).toContain("Daily closes to Dec 6, 2026: to Dec 5, 2026 from the site's data (updated Dec 6, 03:05 UTC), Dec 6, 2026 fetched live.");
-    expect(statusText(ok({ closes: [['2026-12-06', 1], ['2026-12-07', 2]] }), site)).toContain('Dec 6, 2026 to Dec 7, 2026 fetched live.');
+    expect(statusText(ok({ closes: [['2026-12-06', 46100]] }), site)).toContain("Daily closes to Dec 5, 2026 come from the site's data (updated Dec 6, 03:05 UTC), and Dec 6, 2026 was fetched live.");
+    expect(statusText(ok({ closes: [['2026-12-06', 1], ['2026-12-07', 2]] }), site)).toContain('and Dec 6, 2026 to Dec 7, 2026 were fetched live.');
   });
 
   test('failure keeps the committed data and says so', () => {
     expect(statusText({ closes: [], rate: null, checkedAt: at, ok: false, closesOk: false }, site)).toBe(
-      "Live price unavailable (checked Dec 6, 22:26 UTC). Daily closes to Dec 5, 2026 from the site's data (updated Dec 6, 03:05 UTC). Newer closes could not be checked.",
+      "Live price unavailable (checked Dec 6, 22:26 UTC). Daily closes to Dec 5, 2026 come from the site's data (updated Dec 6, 03:05 UTC). The check for newer closes failed.",
     );
     // Only the rate failed: the closes were still checked.
-    expect(statusText({ closes: [], rate: null, checkedAt: at, ok: false, closesOk: true }, site)).toContain('; no newer close yet.');
+    expect(statusText({ closes: [], rate: null, checkedAt: at, ok: false, closesOk: true }, site)).toContain('. There is no newer close yet.');
     // Only the closes failed: the live price shows, and the line says the closes were not checked.
     const closesDown = statusText(ok({ ok: false, closesOk: false }), site);
     expect(closesDown.startsWith('Live price $46,251 ')).toBe(true);
-    expect(closesDown.endsWith('(updated Dec 6, 03:05 UTC). Newer closes could not be checked.')).toBe(true);
+    expect(closesDown.endsWith('(updated Dec 6, 03:05 UTC). The check for newer closes failed.')).toBe(true);
   });
 
   test('times are UTC and the live point sits at a fractional day', () => {

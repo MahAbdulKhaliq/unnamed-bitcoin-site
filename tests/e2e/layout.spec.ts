@@ -7,7 +7,7 @@ for (const path of pages) {
     await page.goto(path);
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
     const footer = page.getByRole('contentinfo');
-    await expect(footer).toContainText('Not financial advice');
+    await expect(footer).toContainText('This is not financial advice.');
     await expect(footer).toContainText('Coin Metrics');
     await expect(footer.getByRole('link', { name: 'CC BY-NC 4.0' })).toHaveAttribute('href', 'https://creativecommons.org/licenses/by-nc/4.0/');
     // Only live modules appear, in registry order.

@@ -372,7 +372,7 @@ export function createPowerLawChart(
   // A sideways drag reads the chart instead of panning the page, so the browser never cancels the pointer mid-drag.
   canvas.style.touchAction = 'pan-y';
   canvas.setAttribute('role', 'img');
-  canvas.setAttribute('aria-label', 'Bitcoin price with the fitted fair, top and bottom lines on log–log axes');
+  canvas.setAttribute('aria-label', 'Bitcoin price with the fitted fair, top and bottom lines on log-log axes');
   container.appendChild(canvas);
   const chart = new Chart(canvas, {
     type: 'line',

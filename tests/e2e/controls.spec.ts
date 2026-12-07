@@ -35,7 +35,7 @@ test('the page opens on the latest fit, with uncertainty off', async ({ page }) 
   const data = await open(page);
   await expect(form(page).getByLabel('Preset')).toHaveValue('latest');
   expect(await inputValues(page)).toEqual(KEYS.map((k) => String(data.params[k])));
-  await expect(form(page).getByLabel('Show uncertainty (p5–p95)')).not.toBeChecked();
+  await expect(form(page).getByLabel('Show uncertainty (p5 to p95)')).not.toBeChecked();
   expect((await datasets(page)).map((s) => s.label)).not.toContain('Top line p5');
   await expect(page.locator('#uncertainty-note')).toBeHidden();
   await expect(page.locator('#warnings')).toBeHidden();
@@ -61,7 +61,7 @@ test('a URL round-trip restores the exact view', async ({ page, context }) => {
   await open(page);
   await form(page).locator('input[name=topC]').fill('123.45678901234567');
   await form(page).getByLabel('Bottom anchor').selectOption('ls');
-  await form(page).getByLabel('Show uncertainty (p5–p95)').check();
+  await form(page).getByLabel('Show uncertainty (p5 to p95)').check();
   await expect(form(page).getByLabel('Preset')).toHaveValue('custom');
   const url = page.url();
   const [values, sets] = [await inputValues(page), await datasets(page)];
@@ -71,7 +71,7 @@ test('a URL round-trip restores the exact view', async ({ page, context }) => {
   expect(await inputValues(other)).toEqual(values);
   expect(Number(values[3])).toBe(123.45678901234567);
   await expect(form(other).getByLabel('Bottom anchor')).toHaveValue('ls');
-  await expect(form(other).getByLabel('Show uncertainty (p5–p95)')).toBeChecked();
+  await expect(form(other).getByLabel('Show uncertainty (p5 to p95)')).toBeChecked();
   expect(await datasets(other)).toEqual(sets);
   await other.close();
 });
@@ -104,7 +104,7 @@ test('a crossing setting shows a warning and is drawn as typed, not clamped', as
 
 test('uncertainty draws dotted p5 and p95 lines with no fill, adds ranges to the tooltip, and explains invalid draws', async ({ page }) => {
   await open(page);
-  await form(page).getByLabel('Show uncertainty (p5–p95)').check();
+  await form(page).getByLabel('Show uncertainty (p5 to p95)').check();
   const ranges = (await datasets(page)).filter((s) => / p(5|95)$/.test(s.label));
   expect(ranges.map((s) => s.label)).toEqual(['Top line p5', 'Top line p95', 'Bottom line p5', 'Bottom line p95']);
   for (const s of ranges) {
@@ -121,7 +121,7 @@ test('uncertainty draws dotted p5 and p95 lines with no fill, adds ranges to the
   expect(tip.rows.find((r) => r.label === 'Top range, latest fit (p5–p95)')?.raw).toBe(`${formatPrice(at(0))}–${formatPrice(at(2))}`);
   await expect(page.locator('#uncertainty-note')).toBeVisible();
   await expect(page.locator('#uncertainty-note')).toContainText('291 draws (1.5%) were left out');
-  await form(page).getByLabel('Show uncertainty (p5–p95)').uncheck();
+  await form(page).getByLabel('Show uncertainty (p5 to p95)').uncheck();
   expect((await datasets(page)).filter((s) => / p(5|95)$/.test(s.label))).toEqual([]);
 });
 

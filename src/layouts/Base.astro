@@ -34,12 +34,12 @@ const dataTo = (pricesJson as BtcUsdDaily).rows.at(-1)![0];
     </header>
     <main>
       <p class="stale" id="stale-notice" data-data-to={dataTo} hidden>
-        Prices end on {dataTo}, more than {MAX_DATA_AGE_DAYS} days ago: the daily update has not succeeded since. Figures on this site may be out of date.
+        Prices end on {dataTo}, more than {MAX_DATA_AGE_DAYS} days ago, because the daily update has failed since then. Figures on this site may be out of date.
       </p>
       <slot />
     </main>
     <footer class="site-footer">
-      <p>For research and education only. Not financial advice: fitted lines describe past prices and are not forecasts.</p>
+      <p>For research and education only. This is not financial advice. The fitted lines describe past prices and are not forecasts.</p>
       <p>
         Price data: <a href="https://coinmetrics.io/community-network-data/">Coin Metrics</a> Community Data,
         licensed <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a>, with Bitstamp daily candles.

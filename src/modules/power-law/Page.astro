@@ -63,10 +63,10 @@ const walk = { bottom: validation.bottom.walkForward.summary.latest, top: valida
 const legend = [
   { group: 'Price', items: [
     { kind: 'line', color: COLORS.top, text: 'Close above the top line' },
-    { kind: 'line', color: COLORS.price, text: 'Between the lines (and before 2013)' },
+    { kind: 'line', color: COLORS.price, text: 'Between the lines, or before 2013' },
     { kind: 'line', color: COLORS.bottom, text: 'Close below the bottom line' },
-    { kind: 'live', color: COLORS.price, text: 'Live price since the last close (dotted, hollow point)' },
-    { kind: 'candle', color: COLORS.up, alt: COLORS.down, text: 'Bitstamp candle (daily, weekly or monthly): wick high to low, body open to close; green closed up, red closed down', id: 'key-candle' },
+    { kind: 'live', color: COLORS.price, text: 'Live price since the last close, dotted to a hollow point' },
+    { kind: 'candle', color: COLORS.up, alt: COLORS.down, text: 'Bitstamp candle, daily, weekly or monthly. The wick spans the high and low, the body the open and close. Green closed up, red closed down.', id: 'key-candle' },
   ] },
   { group: 'Lines', items: [
     { kind: 'line', color: COLORS.top, text: 'Top' },
@@ -75,8 +75,8 @@ const legend = [
     { kind: 'dash', color: COLORS.price, text: 'Dashed outside the fitted data' },
   ] },
   { group: 'Markers', items: [
-    { kind: 'dot', color: COLORS.top, text: 'Cycle top / bottom (filled)' },
-    { kind: 'ring', color: COLORS.bottom, text: 'Provisional or projected (hollow)' },
+    { kind: 'dot', color: COLORS.top, text: 'Cycle top or bottom, filled' },
+    { kind: 'ring', color: COLORS.bottom, text: 'Provisional or projected, hollow' },
     { kind: 'tri', color: COLORS.top, text: 'First close above the top line in a cycle' },
     { kind: 'whisker', color: COLORS.top, text: 'Projected date range' },
     { kind: 'dot', color: COLORS.excluded, text: 'Excluded (2011, Mar 2020)' },
@@ -132,7 +132,7 @@ const legend = [
     .warnings { color:var(--danger); margin:0; padding-left:18px; }
   </style>
   <h1>Power-law bands</h1>
-  <p class="lede">Fair price and conservative top and bottom lines fitted to cycle extremes since 2013, on log–log axes (t = days since 2009-01-03). Data to {asOf}; the bottom line runs through the latest low.</p>
+  <p class="lede">A fair price line, a top line and a bottom line, fitted to the cycle tops and bottoms since 2013. The top line sits low enough that every cycle top since then reached it, and the bottom line passes through the latest low. Both axes are logarithmic, and time counts days since 3 January 2009. Prices run to {asOf}.</p>
   <div class="wrap"><div id="chart"><div class="tt" id="tt"></div></div></div>
   <div class="zoom-bar">
     <div>
@@ -151,9 +151,9 @@ const legend = [
     ))}
   </div>
   <div class="chart-notes">
-    <p class="note" id="uncertainty-note" hidden>Dotted lines: the 5th and 95th percentiles of the top and bottom lines over {draws.total.toLocaleString('en-US')} cycle-bootstrap refits of the latest fit. {draws.invalid} draws ({((draws.invalidShare ?? 0) * 100).toFixed(1)}%) were left out because they had too few distinct cycles to fit. The range describes the latest fit, not edited settings.</p>
-    <p class="note">{low && <>The {low.date} low ({money(low.price)}, daily close) is provisional: the bottom window stays open until 1,050 days after the halving, and the fit moves if a lower close prints. </>}Projected markers sit at each forecast halving plus the average measured offset; the whisker spans the earliest to the latest date seen so far. This is a fitted envelope, not a forecast.</p>
-    <p class="note" id="fit-info">Fit as of <span data-fit-as-of>{validation.modelAsOf}</span>, the last day the fitted extremes changed; data to <span data-data-to>{asOf}</span>. Out of sample (walk-forward, anchored through the latest low), the bottom line missed {walk.bottom.n} held-out bottoms by a typical <span data-walk-bottom>{factorFromLog(walk.bottom.meanAbsLogError)}</span> and the top line missed {walk.top.n} tops by a typical <span data-walk-top>{factorFromLog(walk.top.meanAbsLogError)}</span>. <a href="/power-law/validation/">How well the lines hold out of sample</a>.</p>
+    <p class="note" id="uncertainty-note" hidden>Dotted lines: the 5th and 95th percentiles of the top and bottom lines over {draws.total.toLocaleString('en-US')} cycle-bootstrap refits of the latest fit. {draws.invalid} draws ({((draws.invalidShare ?? 0) * 100).toFixed(1)}%) were left out because they had too few distinct cycles to fit. The range belongs to the latest fit, not to edited settings.</p>
+    <p class="note">{low && <>The {low.date} low ({money(low.price)}, daily close) is provisional. The bottom window stays open until 1,050 days after the halving, and the fit moves if a lower close comes. </>}Each projected marker sits at an estimated halving date plus the average offset measured in past cycles. Its whisker spans the earliest and latest offsets seen so far. The lines describe past prices and are not a forecast.</p>
+    <p class="note" id="fit-info">The fit dates from <span data-fit-as-of>{validation.modelAsOf}</span>, the last day a fitted top or bottom changed. Prices run to <span data-data-to>{asOf}</span>. Tested out of sample (walk-forward, anchored through the latest low), the bottom line missed {walk.bottom.n} held-out bottoms by a typical <span data-walk-bottom>{factorFromLog(walk.bottom.meanAbsLogError)}</span> and the top line missed {walk.top.n} tops by a typical <span data-walk-top>{factorFromLog(walk.top.meanAbsLogError)}</span>. <a href="/power-law/validation/">How well the lines hold out of sample</a>.</p>
   </div>
   <h2>Model settings</h2>
   <form class="controls" id="controls" aria-label="Model settings">
@@ -172,7 +172,7 @@ const legend = [
           <option value="blend:0.5">Halfway between</option>
         </select>
       </label>
-      <label class="check"><input type="checkbox" name="uncertainty" /> Show uncertainty (p5–p95)</label>
+      <label class="check"><input type="checkbox" name="uncertainty" /> Show uncertainty (p5 to p95)</label>
       <label class="check"><input type="checkbox" name="candles" /> Candles (Bitstamp OHLC)</label>
       <label>Candle size
         <select name="candleSize">

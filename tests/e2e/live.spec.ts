@@ -38,7 +38,7 @@ test('a newer close joins the price line and the live price is a point after it,
   const status = page.locator('#live-status');
   await expect(status).toHaveText(statusText({ closes: [CLOSE], rate: RATE, checkedAt: NOW, ok: true, closesOk: true }, site));
   await expect(status).toContainText(`Live price ${formatPrice(RATE.price)}`);
-  await expect(page.locator('.legend')).toContainText('Live price since the last close (dotted, hollow point)');
+  await expect(page.locator('.legend')).toContainText('Live price since the last close, dotted to a hollow point');
 
   const sets = await datasets(page);
   const price = sets.find((d) => d.label === 'BTC price')!.data;
@@ -69,7 +69,7 @@ test('with no newer close the live point follows the committed data, and the sta
   await serve(page, [], rate);
   await open(page);
   await expect(page.locator('#live-status')).toHaveText(statusText({ closes: [], rate, checkedAt: now, ok: true, closesOk: true }, site));
-  await expect(page.locator('#live-status')).toContainText('no newer close yet');
+  await expect(page.locator('#live-status')).toContainText('There is no newer close yet.');
   const sets = await datasets(page);
   expect(sets.find((d) => d.label === 'BTC price')!.data.at(-1)![0]).toBe(tAt(site.lastDate));
   expect(sets.find((d) => d.label === 'Live price')!.data[1]).toEqual([tAtMs(rate.at), 41000]);
@@ -126,7 +126,7 @@ test('a later check whose closes request fails keeps the close fetched earlier a
   await expect(page.locator('#live-status')).toContainText('fetched live');
   await page.clock.runFor(60_000);
   await expect.poll(() => closesCalls).toBe(2);
-  await expect(page.locator('#live-status')).toContainText('Newer closes could not be checked.');
+  await expect(page.locator('#live-status')).toContainText('The check for newer closes failed.');
   await expect(page.locator('#live-status')).toContainText('fetched live');
   const price = (await datasets(page)).find((d) => d.label === 'BTC price')!.data;
   expect(price.at(-1)).toEqual([tAt(nextDay), CLOSE[1]]);
