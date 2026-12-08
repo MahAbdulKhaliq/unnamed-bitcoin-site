@@ -1,2 +1,6 @@
+# Unlisted: search engines stay out. LinkedIn's crawler may read pages so a shared link shows a preview (owner, 2026-12-08).
+User-agent: LinkedInBot
+Allow: /
+
 User-agent: *
 Disallow: /
