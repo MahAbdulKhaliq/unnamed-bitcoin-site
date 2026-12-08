@@ -5,6 +5,9 @@ import { datasets, open, parseTip, pointOf, tAt, type Handle } from './chart-pag
 import { statusText, tAtMs } from '../../src/modules/power-law/ui/live.ts';
 import { formatPrice } from '../../src/lib/chart/format.ts';
 
+// Live times follow the reader's zone (local by default); pin it to UTC so the expected times are fixed.
+test.use({ timezoneId: 'UTC' });
+
 const prices = JSON.parse(readFileSync(new URL('../../data/prices/btc-usd.json', import.meta.url), 'utf8')) as { rows: [string, number][]; fetchedAt: string };
 const site = { lastDate: prices.rows.at(-1)![0], fetchedAt: prices.fetchedAt };
 const nextDay = new Date(Date.parse(`${site.lastDate}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);

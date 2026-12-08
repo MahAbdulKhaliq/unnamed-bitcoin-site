@@ -2,7 +2,7 @@
 // Module 1: the fit runs here at build time from the committed data; the chart redraws in the browser.
 import Base from '../../layouts/Base.astro';
 import { formatDate } from '../../lib/chart/format.ts';
-import { COLORS } from '../../lib/chart/theme.ts';
+import { SERIES_VAR } from '../../lib/chart/theme.ts';
 import type { BtcHalvings, BtcUsdDaily } from '../../lib/data/types.ts';
 import { parseUtcDate, tOf } from '../../lib/time.ts';
 import halvingsJson from '../../../data/chain/halvings.json';
@@ -78,25 +78,25 @@ const sections = [
 type Key = { kind: string; color: string; text: string; alt?: string; id?: string; toggle?: ChartGroup; off?: boolean };
 const legend: { group: string; items: Key[] }[] = [
   { group: 'Price', items: [
-    { kind: 'line', color: COLORS.top, text: 'Above top' },
-    { kind: 'line', color: COLORS.price, text: 'Between lines (or before 2013)' },
-    { kind: 'line', color: COLORS.bottom, text: 'Below bottom' },
-    { kind: 'live', color: COLORS.price, text: 'Live price' },
+    { kind: 'line', color: SERIES_VAR.top, text: 'Above top' },
+    { kind: 'line', color: SERIES_VAR.price, text: 'Between lines (or before 2013)' },
+    { kind: 'line', color: SERIES_VAR.bottom, text: 'Below bottom' },
+    { kind: 'live', color: SERIES_VAR.price, text: 'Live price' },
     { kind: 'hline', color: 'var(--today)', text: 'Price line', toggle: 'priceLine' },
-    { kind: 'candle', color: COLORS.up, alt: COLORS.down, text: 'Bitstamp candle: green up, red down', id: 'key-candle' },
+    { kind: 'candle', color: SERIES_VAR.up, alt: SERIES_VAR.down, text: 'Bitstamp candle: green up, red down', id: 'key-candle' },
   ] },
   { group: 'Lines', items: [
-    { kind: 'line', color: COLORS.top, text: 'Top', toggle: 'top' },
-    { kind: 'line', color: COLORS.fair, text: 'Fair', toggle: 'fair' },
-    { kind: 'line', color: COLORS.bottom, text: 'Bottom', toggle: 'bottom' },
-    { kind: 'dash', color: COLORS.price, text: 'Dashed: outside the fitted data' },
+    { kind: 'line', color: SERIES_VAR.top, text: 'Top', toggle: 'top' },
+    { kind: 'line', color: SERIES_VAR.fair, text: 'Fair', toggle: 'fair' },
+    { kind: 'line', color: SERIES_VAR.bottom, text: 'Bottom', toggle: 'bottom' },
+    { kind: 'dash', color: SERIES_VAR.price, text: 'Dashed: outside the fitted data' },
   ] },
   { group: 'Markers', items: [
-    { kind: 'dot', color: COLORS.top, text: 'Cycle tops and bottoms', toggle: 'extremes' },
-    { kind: 'ring', color: COLORS.bottom, text: 'Provisional and projected', toggle: 'hollow' },
-    { kind: 'tri', color: COLORS.top, text: 'First close above top', toggle: 'breach' },
-    { kind: 'whisker', color: COLORS.top, text: 'Projected date range', toggle: 'whiskers' },
-    { kind: 'dot', color: COLORS.excluded, text: 'Excluded (2011, Mar 2020)', toggle: 'excluded' },
+    { kind: 'dot', color: SERIES_VAR.top, text: 'Cycle tops and bottoms', toggle: 'extremes' },
+    { kind: 'ring', color: SERIES_VAR.bottom, text: 'Provisional and projected', toggle: 'hollow' },
+    { kind: 'tri', color: SERIES_VAR.top, text: 'First close above top', toggle: 'breach' },
+    { kind: 'whisker', color: SERIES_VAR.top, text: 'Projected date range', toggle: 'whiskers' },
+    { kind: 'dot', color: SERIES_VAR.excluded, text: 'Excluded (2011, Mar 2020)', toggle: 'excluded' },
     { kind: 'vline', color: 'var(--muted)', text: 'Halvings', toggle: 'halvings', off: true },
     { kind: 'vdot', color: 'var(--muted)', text: 'Next halvings (estimated)', toggle: 'nextHalvings', off: true },
   ] },
@@ -130,7 +130,7 @@ const legend: { group: string; items: Key[] }[] = [
     .panel-head h2 { flex:1; display:flex; }
     .acc { all:unset; box-sizing:border-box; flex:1; display:flex; align-items:baseline; gap:var(--sp-3); cursor:pointer; font:inherit; color:inherit; }
     .acc:focus-visible { outline:2px solid var(--focus); outline-offset:4px; border-radius:2px; }
-    .acc::after { content:""; margin-left:auto; align-self:center; width:7px; height:7px; border-right:1.5px solid var(--muted); border-bottom:1.5px solid var(--muted); transform:translateY(-2px) rotate(45deg); transition:transform .15s ease-out; }
+    .acc::after { content:""; margin-left:auto; align-self:center; width:7px; height:7px; border-right:1.5px solid var(--muted); border-bottom:1.5px solid var(--muted); transform:translateY(-2px) rotate(45deg); transition:transform var(--dur-3) var(--ease-spring); }
     .acc[aria-expanded=false]::after { transform:rotate(-45deg); }
     .acc:hover::after { border-color:var(--text); }
     .panel.closed .panel-head { border-bottom-color:transparent; }
@@ -157,7 +157,7 @@ const legend: { group: string; items: Key[] }[] = [
     @media (max-width:720px) { #bands { margin-inline:calc(-1 * var(--sp-2)); border-inline:0; border-radius:0; } }
     #chart { position:absolute; inset:var(--sp-2); }
     .tt { position:absolute; pointer-events:none; z-index:10; display:none; background:var(--tt-bg); color:var(--text); border:1px solid var(--range);
-          border-radius:var(--radius); padding:6px 8px; font-size:var(--fs-xs); line-height:1.5; white-space:nowrap; box-shadow:0 4px 12px rgba(0,0,0,.4); font-variant-numeric:tabular-nums; }
+          border-radius:var(--radius); padding:6px 8px; font-size:var(--fs-xs); line-height:1.5; white-space:nowrap; box-shadow:var(--tt-shadow); font-variant-numeric:tabular-nums; }
     .tt-title { font-weight:600; margin-bottom:2px; }
     .tt-row i { display:inline-block; width:8px; height:8px; border-radius:2px; margin-right:6px; }
     .chart-foot { padding:var(--sp-2) var(--sp-4) var(--sp-3); }
@@ -203,7 +203,7 @@ const legend: { group: string; items: Key[] }[] = [
     .gauge { display:grid; gap:6px; margin:0 0 var(--sp-4); }
     .gauge[hidden] { display:none; }
     .gauge-bar { position:relative; height:8px; border-radius:4px; background:linear-gradient(to right, var(--g-bottom), var(--g-top)); }
-    .gauge-tick { position:absolute; top:-5px; left:calc(var(--pos, 0) * 100%); width:4px; height:18px; margin-left:-2px; border-radius:1px; background:var(--today); box-shadow:0 0 0 2px var(--surface); }
+    .gauge-tick { position:absolute; top:-5px; left:calc(var(--pos, 0) * 100%); transition:left var(--dur-3) var(--ease-spring); width:4px; height:18px; margin-left:-2px; border-radius:1px; background:var(--today); box-shadow:0 0 0 2px var(--surface); }
     .gauge-scale { display:flex; justify-content:space-between; gap:var(--sp-3); color:var(--muted); font-size:var(--fs-xs); }
     #standing-body p { margin:0 0 var(--sp-2); font-size:var(--fs-s); color:var(--text); }
     #standing-body p.note { color:var(--text2); }
@@ -243,7 +243,7 @@ const legend: { group: string; items: Key[] }[] = [
     </nav>
     <div class="pl-main">
       <h1>Power-law bands</h1>
-      <p class="lede pl-lede">Bitcoin's daily price on log scales, with a <span style={`color:${COLORS.top}`}>top</span>, <span style={`color:${COLORS.fair}`}>fair</span> and <span style={`color:${COLORS.bottom}`}>bottom</span> line fitted to its past cycle tops and bottoms. The readout says where today sits between the bottom line (0%) and the top line (100%).</p>
+      <p class="lede pl-lede">Bitcoin's daily price on log scales, with a <span style={`color:${SERIES_VAR.top}`}>top</span>, <span style={`color:${SERIES_VAR.fair}`}>fair</span> and <span style={`color:${SERIES_VAR.bottom}`}>bottom</span> line fitted to its past cycle tops and bottoms. The readout says where today sits between the bottom line (0%) and the top line (100%).</p>
 
       <div class="top-row" id="top-row">
         <section class="panel" id="bands" aria-labelledby="bands-h">
@@ -279,7 +279,7 @@ const legend: { group: string; items: Key[] }[] = [
           <div class="panel-head"><span class="sec">§2</span><h2 id="standing-h"><button type="button" class="acc" aria-expanded="true" aria-controls="standing-content">Where Bitcoin stands</button></h2></div>
           <div class="panel-body readout" id="standing-content">
             <p class="standing-headline" id="standing-headline" data-standing-headline aria-live="polite"></p>
-            <div class="gauge" id="standing-gauge" role="img" style={`--g-bottom:${COLORS.bottom};--g-top:${COLORS.top}`} hidden>
+            <div class="gauge" id="standing-gauge" role="img" style={`--g-bottom:${SERIES_VAR.bottom};--g-top:${SERIES_VAR.top}`} hidden>
               <div class="gauge-bar"><span class="gauge-tick"></span></div>
               <div class="gauge-scale" aria-hidden="true"><span>Bottom line, 0%</span><span>Top line, 100%</span></div>
             </div>
@@ -358,7 +358,9 @@ const legend: { group: string; items: Key[] }[] = [
     import { mountAccordions } from '../../lib/accordion.ts';
     import { formatPrice } from '../../lib/chart/format.ts';
     import type { ViewState } from './ui/urlState.ts';
-    import { candlesUrl, parseCandles, startLive, statusText, tAtMs, utcTime } from './ui/live.ts';
+    import { candlesUrl, parseCandles, startLive, statusText, tAtMs, type LiveState } from './ui/live.ts';
+    import { clock, onSettings } from '../../lib/settings.ts';
+    import { countUp, rollText } from '../../lib/motion.ts';
     import { standing } from './model/standing.ts';
     import { pct, renderStanding } from './ui/standing.ts';
     import type { CandlePeriod, ChartCandle } from './ui/candles.ts';
@@ -401,10 +403,11 @@ const legend: { group: string; items: Key[] }[] = [
     const showSiteLive = (rate: { at: number; price: number } | null) => {
       siteLive.hidden = !rate;
       if (!rate) return;
-      siteLive.querySelector('[data-live-price]')!.textContent = formatPrice(rate.price);
+      rollText(siteLive.querySelector<HTMLElement>('[data-live-price]')!, formatPrice(rate.price));
       const time = siteLive.querySelector('time')!;
       time.dateTime = new Date(rate.at).toISOString();
-      time.textContent = `${new Date(rate.at).toISOString().slice(11, 16)} UTC`;
+      time.dataset.clock = 'short';
+      time.textContent = clock(rate.at, true);
     };
 
     // Candles: the committed Bitstamp file, fetched the first time they are switched on, plus Bitstamp's newer days
@@ -480,13 +483,16 @@ const legend: { group: string; items: Key[] }[] = [
       const live = standingRate && standingRate.t > last[0] ? standingRate : null;
       const now = live ? { t: live.t, price: live.price, source: 'live' as const } : { t: last[0], price: last[1], source: 'close' as const };
       const s = standing({ days, halvings: data.halvings, extremes: data.extremes, params: standingView.params, now });
-      renderStanding(standingHeadline, standingBody, s, live && { at: live.at, label: utcTime }, standingParts);
+      renderStanding(standingHeadline, standingBody, s, live && { at: live.at, label: (ms) => clock(ms) }, standingParts);
       const kind = s?.now.side === 'above' ? 'top' : 'bottom';
       indexFigure('standing', s ? `${s.now.side === 'below' ? 'worse' : 'better'} than ${pct(s.recent)}` : 'no ranking');
       indexFigure('eras', s ? `${s.eras.length} eras` : '');
       indexFigure('cycles', s ? `${s.extremes.length} ranked` : '');
       document.querySelector('[data-index-label=cycles]')!.textContent = s ? `Cycle ${kind}s` : 'Cycle extremes';
       // The section fills in after load and the chart above it sizes itself, so a link to it scrolls once it is drawn.
+      // The first reading counts up to its share; later ones (settings, live checks) just change.
+      const shareEl = standingHeadline.querySelector<HTMLElement>('[data-share]');
+      if (!standingShown && shareEl) countUp(shareEl, shareEl.textContent ?? '', 1200, 150);
       if (!standingShown && location.hash === '#standing') requestAnimationFrame(() => document.getElementById('standing')!.scrollIntoView());
       standingShown = true;
     };
@@ -531,12 +537,19 @@ const legend: { group: string; items: Key[] }[] = [
     const site = { lastDate: status.dataset.lastDate!, fetchedAt: status.dataset.fetchedAt! };
     // A check whose closes request failed keeps the closes an earlier check fetched.
     let liveCloses: [string, number][] = [];
+    let lastLive: LiveState | null = null;
+    // Live times follow the reader's time zone: a new zone rewrites them in place.
+    onSettings(() => {
+      if (lastLive) status.textContent = statusText(lastLive, site, (ms) => clock(ms));
+      refreshStanding();
+    });
     startLive({
       lastDate: site.lastDate,
       onUpdate: (got) => {
         if (got.closesOk) liveCloses = got.closes;
         const st = { ...got, closes: liveCloses };
-        status.textContent = statusText(st, site);
+        lastLive = st;
+        status.textContent = statusText(st, site, (ms) => clock(ms));
         showSiteLive(st.rate);
         chart?.setLive(st.closes.map(([d, v]): [number, number] => [tOf(parseUtcDate(d)), v]), st.rate && { t: tAtMs(st.rate.at), price: st.rate.price });
         standingCloses = st.closes.map(([d, v]): [number, number] => [tOf(parseUtcDate(d)), v]);

@@ -71,8 +71,8 @@ test('each of the six params moves exactly the lines it belongs to', async ({ pa
   }
 });
 
-// The site is dark only (owner, 2026-12-07); the axes take the theme's muted colour in either system setting.
-test('axis ticks use the theme muted colour', async ({ page }) => {
+// The axes take the theme's muted colour, and follow the device's scheme live while the theme is System.
+test('axis ticks use the theme muted colour, in each scheme', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' });
   await open(page);
   const tickColour = () =>
@@ -80,8 +80,10 @@ test('axis ticks use the theme muted colour', async ({ page }) => {
       const { chart } = (window as unknown as { __powerLaw: Handle }).__powerLaw;
       return chart.options.scales.x!.ticks.color;
     });
-  const muted = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--muted').trim());
-  expect(await tickColour()).toBe(muted);
+  const muted = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--muted').trim());
+  const light = await muted();
+  expect(await tickColour()).toBe(light);
   await page.emulateMedia({ colorScheme: 'dark' });
-  expect(await tickColour()).toBe(muted);
+  await expect.poll(muted).not.toBe(light);
+  expect(await tickColour()).toBe(await muted());
 });

@@ -6,7 +6,8 @@ import { formatDate, formatPrice, formatPriceTick } from '../../../lib/chart/for
 import { logTicks } from '../../../lib/chart/logTicks.ts';
 import { Chart } from '../../../lib/chart/setup.ts';
 import { placeLabels, type Box, type LabelRequest, type PlacedLabel } from '../../../lib/chart/labels.ts';
-import { canvasFont, COLORS, readTheme } from '../../../lib/chart/theme.ts';
+import { canvasFont, colors, readTheme, type Palette } from '../../../lib/chart/theme.ts';
+import { onSettings } from '../../../lib/settings.ts';
 import { MOBILE_BREAKPOINT, X_MAX, X_MIN, tickLabels, ticksFor } from '../../../lib/chart/yearTicks.ts';
 import { clampSpan, isFull, X_LIMITS, Y_LIMITS, type Range, type Span } from '../../../lib/chart/zoom.ts';
 import { zoomInput } from '../../../lib/chart/zoomInput.ts';
@@ -35,11 +36,11 @@ export type { ChartCandle } from './candles.ts';
 /** Days or weeks are drawn only at least this wide in pixels: zoomed out, they merge into weeks, then months (however narrow). */
 export const CANDLE_MIN_PX = 3;
 
-const ZONE_COLOR: Record<Zone, string> = { early: COLORS.price, between: COLORS.price, above: COLORS.top, below: COLORS.bottom };
+const zoneColors = (C: Palette): Record<Zone, string> => ({ early: C.price, between: C.price, above: C.top, below: C.bottom });
 const LINES = [
-  { label: 'Top line', color: COLORS.top, key: 'top' },
-  { label: 'Fair price', color: COLORS.fair, key: 'fair' },
-  { label: 'Bottom line', color: COLORS.bottom, key: 'bottom' },
+  { label: 'Top line', key: 'top' },
+  { label: 'Fair price', key: 'fair' },
+  { label: 'Bottom line', key: 'bottom' },
 ] as const;
 /** 400 samples of a time span, evenly spaced on the log x axis. Resampled for each zoom, so the lines stay smooth. */
 const grid = ([a, b]: Span) => Array.from({ length: 400 }, (_, i) => Math.exp(Math.log(a) + ((Math.log(b) - Math.log(a)) * (i + 0.5)) / 400));
@@ -60,7 +61,7 @@ interface Marker {
 }
 
 /** Everything drawn for one view. */
-function scene(data: PowerLawChartData, { params: p, projection }: ChartView) {
+function scene(data: PowerLawChartData, { params: p, projection }: ChartView, C: Palette) {
   const line = bands(p);
   const zones = priceZones(data.prices, p);
   // Tag by year. When a year has two extremes of a kind (spring and autumn 2021), use month and year, set apart.
@@ -77,14 +78,14 @@ function scene(data: PowerLawChartData, { params: p, projection }: ChartView) {
   };
   const projections = projectCycles(p, data.projections[projection].futureHalvings, data.projections[projection].offsets, { leanToYearEnd: projection === 'measured' }).map((pr) => ({ ...pr, t: tOf(pr.date), tag: `${pr.date.slice(0, 4)} ${pr.kind}`, short: `’${pr.date.slice(2, 4)} ${pr.kind === 'top' ? 'top' : 'low'}` }));
   const markers: Marker[] = [
-    { label: 'Cycle top', group: 'extremes', color: COLORS.top, filled: true, labels: { side: 'above', priority: 0 }, pts: ext('top', 'confirmed') },
-    { label: 'Cycle bottom', group: 'extremes', color: COLORS.bottom, filled: true, labels: { side: 'below', priority: 0 }, pts: ext('bottom', 'confirmed') },
-    { label: 'Provisional top', group: 'hollow', color: COLORS.top, filled: false, labels: { side: 'above', priority: 1 }, pts: ext('top', 'provisional') },
-    { label: 'Provisional low', group: 'hollow', color: COLORS.bottom, filled: false, labels: { side: 'below', priority: 1 }, pts: ext('bottom', 'provisional') },
-    { label: 'Excluded', group: 'excluded', color: COLORS.excluded, filled: true, pts: data.extremes.filter((e) => e.status === 'excluded').map((e) => ({ t: tOf(e.date), price: e.price })) },
-    { label: 'Breach', group: 'breach', color: COLORS.top, filled: true, style: 'triangle', pts: breaches(data.prices, zones, data.halvings).map((i) => ({ t: data.prices[i]![0], price: data.prices[i]![1] })) },
-    { label: 'Projected top', group: 'hollow', color: COLORS.top, filled: false, labels: { side: 'above', priority: 2 }, pts: projections.filter((x) => x.kind === 'top') },
-    { label: 'Projected bottom', group: 'hollow', color: COLORS.bottom, filled: false, labels: { side: 'below', priority: 2 }, pts: projections.filter((x) => x.kind === 'bottom') },
+    { label: 'Cycle top', group: 'extremes', color: C.top, filled: true, labels: { side: 'above', priority: 0 }, pts: ext('top', 'confirmed') },
+    { label: 'Cycle bottom', group: 'extremes', color: C.bottom, filled: true, labels: { side: 'below', priority: 0 }, pts: ext('bottom', 'confirmed') },
+    { label: 'Provisional top', group: 'hollow', color: C.top, filled: false, labels: { side: 'above', priority: 1 }, pts: ext('top', 'provisional') },
+    { label: 'Provisional low', group: 'hollow', color: C.bottom, filled: false, labels: { side: 'below', priority: 1 }, pts: ext('bottom', 'provisional') },
+    { label: 'Excluded', group: 'excluded', color: C.excluded, filled: true, pts: data.extremes.filter((e) => e.status === 'excluded').map((e) => ({ t: tOf(e.date), price: e.price })) },
+    { label: 'Breach', group: 'breach', color: C.top, filled: true, style: 'triangle', pts: breaches(data.prices, zones, data.halvings).map((i) => ({ t: data.prices[i]![0], price: data.prices[i]![1] })) },
+    { label: 'Projected top', group: 'hollow', color: C.top, filled: false, labels: { side: 'above', priority: 2 }, pts: projections.filter((x) => x.kind === 'top') },
+    { label: 'Projected bottom', group: 'hollow', color: C.bottom, filled: false, labels: { side: 'below', priority: 2 }, pts: projections.filter((x) => x.kind === 'bottom') },
   ];
   return { line, zones, markers, projections };
 }
@@ -106,6 +107,9 @@ export function createPowerLawChart(
   opts: { onZoom?: (zoomed: boolean) => void; onCandles?: (period: CandlePeriod | null) => void } = {},
 ) {
   let theme = readTheme();
+  /** The series colours of the scheme on screen; a theme change swaps them and repaints. */
+  let C = colors();
+  let ZONE_COLOR = zoneColors(C);
   const firstFit = Math.min(...data.extremes.filter((e) => e.status !== 'excluded').map((e) => tOf(e.date)));
   /** The committed closes plus any fetched live after them. The fit, and so the dashes, still end at the committed data. */
   let all = data;
@@ -115,10 +119,10 @@ export function createPowerLawChart(
   /** The latest reference rate, drawn after the last close; t is fractional (the time of day). */
   let live: { t: number; price: number } | null = null;
   let view = initial;
-  let s = scene(all, view);
+  let s = scene(all, view, C);
   /** Groups the reader switched off in the legend. */
   let hidden = new Set<ChartGroup>();
-  const lines = () => LINES.filter((l) => !hidden.has(l.key));
+  const lines = () => LINES.filter((l) => !hidden.has(l.key)).map((l) => ({ ...l, color: C[l.key] }));
   const markers = () => s.markers.filter((m) => !hidden.has(m.group));
   const whiskers = () => (hidden.has('whiskers') ? [] : s.projections);
   /** Halving days as vertical guides: past ones, then the estimated ones ahead (from the projection source); each a legend toggle. */
@@ -148,7 +152,7 @@ export function createPowerLawChart(
   /** If candles are on: the size the reader chose, or on 'auto' the finest whose candles are wide enough to read, else months however narrow. */
   const pickPeriod = () =>
     !view.candles || daily.size === 0 ? null : view.candleSize !== 'auto' ? view.candleSize : (PERIODS.find((p) => slotPx(p) >= CANDLE_MIN_PX) ?? 'month');
-  const candleColor = (k: Bar) => (isUp(k) ? COLORS.up : COLORS.down);
+  const candleColor = (k: Bar) => (isUp(k) ? C.up : C.down);
   const barsIn = ([a, b]: Span) => (period ? bars[period].list.filter((k) => k.t + k.days - 0.5 >= a && k.t - 0.5 <= b) : []);
 
   /** A price span that shows everything drawn inside a time span, with a little room above and below. */
@@ -170,7 +174,7 @@ export function createPowerLawChart(
       data: all.prices.map(([x, y]) => ({ x, y })),
       borderWidth: 1.3,
       pointRadius: 0,
-      borderColor: COLORS.price,
+      borderColor: C.price,
       // Where candles are drawn they stand in for the line; a close with no candle (a live close Bitstamp lacks) keeps it.
       segment: { borderColor: (c) => (period && daily.has(c.p1.parsed.x ?? NaN) ? 'rgba(0,0,0,0)' : ZONE_COLOR[s.zones[c.p1DataIndex]!]) },
     },
@@ -180,12 +184,12 @@ export function createPowerLawChart(
           {
             label: 'Live price',
             data: [{ x: priceT.at(-1)!, y: all.prices.at(-1)![1] }, { x: live.t, y: live.price }],
-            borderColor: COLORS.price,
+            borderColor: C.price,
             borderWidth: 1.3,
             borderDash: [2, 3],
             pointRadius: (c: { dataIndex: number; chart: { width: number } }) => (c.dataIndex === 1 ? markerRadius(c.chart.width, false) : 0),
             pointBorderWidth: 2,
-            pointBorderColor: COLORS.price,
+            pointBorderColor: C.price,
             pointBackgroundColor: 'rgba(0,0,0,0)',
           } satisfies ChartDataset<'line'>,
         ]
@@ -238,7 +242,7 @@ export function createPowerLawChart(
     const { i, t } = dayAt(cursor, distance);
     const rows: [string, string, number][] = [];
     if (i >= 0) rows.push(['BTC price', ZONE_COLOR[s.zones[i]!], all.prices[i]![1]]);
-    if (live && Math.floor(live.t) === t) rows.push(['Live price', COLORS.price, live.price]);
+    if (live && Math.floor(live.t) === t) rows.push(['Live price', C.price, live.price]);
     const k = period ? bars[period].byDay.get(t) : undefined;
     if (k) {
       // A merged candle names its slot ("Bitstamp week open"), so its values are not read as the hovered day's.
@@ -338,7 +342,7 @@ export function createPowerLawChart(
       for (const pr of whiskers()) {
         const py = y.getPixelForValue(pr.price);
         const [x0, x1] = [x.getPixelForValue(tOf(pr.earliest)), x.getPixelForValue(tOf(pr.latest))];
-        ctx.strokeStyle = pr.kind === 'top' ? COLORS.top : COLORS.bottom;
+        ctx.strokeStyle = pr.kind === 'top' ? C.top : C.bottom;
         ctx.beginPath();
         ctx.moveTo(x0, py);
         ctx.lineTo(x1, py);
@@ -387,7 +391,7 @@ export function createPowerLawChart(
     const end = range ? Math.min(range.x[1], priceT.at(-1)!) : priceT.at(-1)!;
     if (end >= priceT.at(-1)!) return { t: priceT.at(-1)!, price: today(), color: theme.today };
     const i = Math.max(0, priceT.findLastIndex((t) => t <= end));
-    return { t: priceT[i]!, price: all.prices[i]![1], color: COLORS.price };
+    return { t: priceT[i]!, price: all.prices[i]![1], color: C.price };
   };
   const tags = axisTags({
     tags: () => {
@@ -498,16 +502,22 @@ export function createPowerLawChart(
     if (wasZoomed !== (range !== null)) opts.onZoom?.(range !== null);
   }
 
-  // A light/dark switch changes the CSS variables; re-read them and repaint, so the axes never keep the old scheme.
-  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+  // A theme change (the reader's setting, or the device's scheme under System) swaps the CSS variables and the
+  // series palette; re-read both and rebuild, so nothing keeps the old scheme. Runs inside the theme's view transition.
+  onSettings(() => {
+    const next = colors();
+    if (next === C && readTheme().grid === theme.grid) return;
     theme = readTheme();
+    C = next;
+    ZONE_COLOR = zoneColors(C);
+    s = scene(all, view, C);
     const { x: sx, y: sy } = chart.options.scales as Record<'x' | 'y', { grid: { color: string }; border: { color: string }; ticks: { color: string } }>;
     for (const sc of [sx, sy]) {
       sc.grid.color = theme.grid;
       sc.border.color = theme.grid;
       sc.ticks.color = theme.muted;
     }
-    chart.update('none');
+    refresh();
   });
 
   return {
@@ -515,7 +525,7 @@ export function createPowerLawChart(
     /** Redraws everything that depends on the view: lines, price colours, breaches and projections. */
     update(next: ChartView) {
       view = next;
-      s = scene(all, view);
+      s = scene(all, view, C);
       refresh();
     },
     /** The visible spans, as drawn. */
@@ -531,7 +541,7 @@ export function createPowerLawChart(
       all = closes.length ? { ...data, prices: [...data.prices, ...closes.filter(([t]) => t > fitEnd)] } : data;
       priceT = all.prices.map((x) => x[0]);
       live = rate && rate.t > priceT.at(-1)! ? rate : null;
-      s = scene(all, view);
+      s = scene(all, view, C);
       refresh();
     },
     /** Bitstamp's daily candles: the committed file plus any fetched live. Drawn while switched on and wide enough. */

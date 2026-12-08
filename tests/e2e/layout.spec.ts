@@ -26,12 +26,12 @@ test('the current module is marked in the nav', async ({ page }) => {
   await expect(page.getByRole('navigation', { name: 'Modules' }).getByRole('link', { name: 'Power-law bands' })).toHaveAttribute('aria-current', 'page');
 });
 
-// The site is dark only (owner, 2026-12-07): the system's light setting does not change it.
-test('the site is dark in either system setting', async ({ page }) => {
-  for (const scheme of ['light', 'dark'] as const) {
+// The theme defaults to System (owner, 2026-12-08): graphite in a dark setting, warm paper in a light one.
+test('the site follows the system setting by default', async ({ page }) => {
+  for (const [scheme, bg] of [['light', 'rgb(246, 244, 238)'], ['dark', 'rgb(15, 18, 22)']] as const) {
     await page.emulateMedia({ colorScheme: scheme });
     await page.goto('/');
-    expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), scheme).toBe('rgb(15, 18, 22)');
+    expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), scheme).toBe(bg);
   }
 });
 

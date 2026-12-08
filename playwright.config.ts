@@ -9,7 +9,8 @@ const baseURL = process.env.BASE_URL ?? `http://localhost:${PORT}`;
 
 export default defineConfig({
   testDir: 'tests/e2e',
-  use: { baseURL, screenshot: 'only-on-failure', trace: 'retain-on-failure' },
+  // Reduced motion by default, so specs see final states with no timing; motion.spec turns it back on.
+  use: { baseURL, screenshot: 'only-on-failure', trace: 'retain-on-failure', reducedMotion: 'reduce' },
   projects: [{ name: 'desktop', use: { ...devices['Desktop Chrome'], ...(channel ? { channel } : {}) } }],
   ...(process.env.BASE_URL ? {} : { webServer: { command: `npm run build && npm run preview -- --port ${PORT}`, url: baseURL, reuseExistingServer: false } }),
 });

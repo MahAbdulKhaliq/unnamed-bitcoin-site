@@ -4,7 +4,7 @@ import Base from '../layouts/Base.astro';
 import { SITE_MARK_WORDS, SITE_NAME } from '../lib/site.ts';
 import { formatDate, formatPrice } from '../lib/chart/format.ts';
 import { sparkline } from '../lib/chart/sparkline.ts';
-import { COLORS } from '../lib/chart/theme.ts';
+import { SERIES_VAR } from '../lib/chart/theme.ts';
 import type { BtcHalvings, BtcUsdDaily } from '../lib/data/types.ts';
 import { parseUtcDate, tOf } from '../lib/time.ts';
 import halvingsJson from '../../data/chain/halvings.json';
@@ -35,32 +35,76 @@ const shown = days.filter(([d]) => d >= from);
 const closes = shown.filter((_, i) => i % 7 === 0 || i === shown.length - 1);
 const steps = [...Array.from({ length: Math.floor((t - from) / 30) + 1 }, (_, i) => from + i * 30), t];
 const lineAt = (f: (t: number) => number) => steps.map((s) => [s, f(s)] as const);
-const box = { width: 400, height: 190, pad: { top: 8, right: 44, bottom: 20, left: 4 } };
+const box = { width: 720, height: 380, pad: { top: 14, right: 52, bottom: 26, left: 6 } };
 const spark = sparkline([lineAt(line.top), lineAt(line.fair), lineAt(line.bottom), closes], box);
 const [topPath, fairPath, bottomPath, pricePath] = spark.paths;
 const compact = (v: number) => (v >= 1e6 ? `$${v / 1e6}M` : v >= 1e3 ? `$${v / 1e3}k` : `$${v}`);
 // The power-law study is the summary panel above, so the module list holds only the others (none yet).
 const others = navModules().filter((m) => m.id !== 'power-law');
-const years = [2013, 2016, 2019, 2022, 2025].map((y) => ({ y, x: spark.x(tOf(parseUtcDate(`${y}-01-01`))) }));
+/** The halvings behind the hero (the deep field), the next one as estimated. */
+const halvingFile = halvingsJson as BtcHalvings;
+const fieldHalvings = JSON.stringify([
+  ...halvingFile.past.map((h) => ({ at: Date.parse(`${h.date}T00:00:00Z`), estimated: false })),
+  ...halvingFile.estimate.next.slice(0, 1).map((h) => ({ at: Date.parse(`${h.date}T00:00:00Z`), estimated: true })),
+]);
+const years = [2013, 2015, 2017, 2019, 2021, 2023, 2025].map((y) => ({ y, x: spark.x(tOf(parseUtcDate(`${y}-01-01`))) }));
 ---
 <Base title={SITE_NAME}>
   <style is:global>
-    .summary { margin: 0 0 var(--sp-6); max-width: 1040px; }
-    .summary .panel-body { display: grid; gap: var(--sp-5); align-items: center; }
-    @media (min-width: 860px) { .summary .panel-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); } }
-    .summary-head { margin: 0 0 var(--sp-4); font-size: var(--fs-2xl); line-height: 1.3; font-weight: 600; }
-    .summary-head strong { color: var(--today); }
-    .summary dl { display: grid; grid-template-columns: auto 1fr; gap: 6px var(--sp-4); margin: 0; font-size: var(--fs-m); font-variant-numeric: tabular-nums; }
-    .summary dt { color: var(--muted); }
-    .summary dd { margin: 0; }
-    .summary .muted { color: var(--muted); }
-    .summary .more { margin: var(--sp-4) 0 0; font-size: var(--fs-s); }
-    .spark { display: block; border-radius: var(--radius); background: var(--plot); }
-    .spark:focus-visible { outline: 2px solid var(--today); outline-offset: 2px; }
-    .spark svg { display: block; width: 100%; height: auto; }
+    /* The hero: the deep field behind, the reading and a large chart in front. One authored entrance (below). */
+    .hero { position: relative; isolation: isolate; overflow: hidden; border-bottom: 1px solid var(--grid); }
+    .field { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; display: block; mask-image: linear-gradient(to bottom, #000 72%, transparent); }
+    .hero-in { max-width: 1440px; margin: 0 auto; padding: var(--sp-8) var(--sp-6) calc(var(--sp-8) * 1.5); display: grid; gap: var(--sp-6); align-items: center; }
+    @media (min-width: 1000px) { .hero-in { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: calc(var(--sp-8) * 1.5); min-height: min(580px, calc(100svh - var(--bar) - 48px)); } }
+    @media (max-width: 720px) { .hero-in { padding: var(--sp-6) var(--sp-3) var(--sp-8); } }
+    .hero-mark { margin: 0 0 var(--sp-8); font-size: clamp(30px, 3.9vw, 52px); font-weight: 650; letter-spacing: -0.03em; line-height: 1.05; }
+    .hero-label { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-1) var(--sp-3); }
+    .hero-label h2 { margin: 0; font-size: var(--fs-l); font-weight: 600; color: var(--text2); }
+    .hero-label .aside { color: var(--muted); font-size: var(--fs-s); font-variant-numeric: tabular-nums; }
+    .summary-head { margin: var(--sp-2) 0 var(--sp-6); font-size: clamp(26px, 2.9vw, 40px); line-height: 1.14; font-weight: 600; letter-spacing: -0.022em; text-wrap: balance; max-width: 18ch; }
+    .summary-head strong { color: var(--today); font-weight: 650; font-variant-numeric: tabular-nums; }
+    .hero dl { display: grid; grid-template-columns: auto 1fr; gap: 8px var(--sp-5); margin: 0; padding-top: var(--sp-4); border-top: 1px solid var(--grid); font-size: var(--fs-m); font-variant-numeric: tabular-nums; max-width: 46ch; }
+    .hero dt { color: var(--muted); }
+    .hero dd { margin: 0; }
+    .hero .muted { color: var(--muted); }
+    .hero .more { margin: var(--sp-5) 0 0; font-size: var(--fs-m); }
+    .hero .more a::after { content: " →"; display: inline-block; transition: translate var(--dur-2) var(--ease-spring); }
+    .hero .more a:hover::after { translate: 4px 0; }
+    .spark { display: block; padding: var(--sp-3) var(--sp-3) var(--sp-2); border: 1px solid var(--grid); border-radius: 8px; background: var(--plot); }
+    .spark:focus-visible { outline: 2px solid var(--today); outline-offset: 3px; }
+    .spark svg { display: block; width: 100%; height: auto; overflow: visible; }
     .spark .grid { stroke: var(--grid); stroke-width: 1; }
-    .spark text { fill: var(--muted); font-size: var(--fs-xs); font-family: inherit; font-variant-numeric: tabular-nums; }
-    .spark path { fill: none; stroke-linejoin: round; }
+    .spark text { fill: var(--muted); font-size: 11px; font-family: inherit; font-variant-numeric: tabular-nums; }
+    .spark path { fill: none; stroke-linejoin: round; stroke-linecap: round; }
+    /* The chart's text is in viewBox units; a phone shrinks the box to about half, so the text doubles to stay readable. */
+    @media (max-width: 720px) { .spark text { font-size: 21px; } .spark .draw { stroke-width: 2.4; } }
+    .spark .draw { stroke-dasharray: 1; stroke-dashoffset: 0; }
+    .today-dot { fill: var(--today); stroke: var(--plot); stroke-width: 2; transform-box: fill-box; transform-origin: center; }
+    .today-pulse { fill: none; stroke: var(--today); stroke-width: 1.5; opacity: 0; transform-box: fill-box; transform-origin: center; }
+    .home-lede { margin-top: var(--sp-6); }
+
+    /* The entrance, once per load with motion on: the axes settle, the three lines draw in from 2013, the price
+       traces after them, and today's dot lands with one pulse while the share counts up (src/lib/motion.ts). */
+    :root[data-motion=on] .spark-grid { animation: field-fade .5s var(--ease-out) backwards; }
+    :root[data-motion=on] .spark .draw { animation: draw 1.1s var(--ease-out) backwards; }
+    :root[data-motion=on] .spark .draw-top { animation-delay: .15s; }
+    :root[data-motion=on] .spark .draw-fair { animation-delay: .27s; }
+    :root[data-motion=on] .spark .draw-bottom { animation-delay: .39s; }
+    :root[data-motion=on] .spark .draw-price { animation: draw 1.75s cubic-bezier(.45, 0, .2, 1) .45s backwards; }
+    :root[data-motion=on] .today-dot { animation: land .7s var(--ease-spring) 2.1s backwards; }
+    :root[data-motion=on] .today-pulse { animation: pulse 1.2s var(--ease-out) 2.3s backwards; }
+    :root[data-motion=on] .hero-copy > * { animation: rise .8s var(--ease-out) backwards; }
+    :root[data-motion=on] .hero-copy > :nth-child(2) { animation-delay: .08s; }
+    :root[data-motion=on] .hero-copy > :nth-child(3) { animation-delay: .16s; }
+    :root[data-motion=on] .hero-copy > :nth-child(4) { animation-delay: .24s; }
+    :root[data-motion=on] .hero-copy > :nth-child(5) { animation-delay: .32s; }
+    :root[data-motion=on] .field { animation: field-fade 1.6s var(--ease-out) backwards; }
+    @keyframes draw { from { stroke-dashoffset: 1; } }
+    @keyframes field-fade { from { opacity: 0; } }
+    @keyframes land { from { transform: scale(0); opacity: 0; } }
+    @keyframes pulse { 0% { opacity: 0; transform: scale(1); } 1% { opacity: .9; } 100% { opacity: 0; transform: scale(5.5); } }
+    @keyframes rise { from { opacity: 0; translate: 0 14px; filter: blur(3px); } }
+
     .modules { list-style: none; margin: var(--sp-6) 0 0; padding: 0; max-width: var(--measure); }
     .modules li { padding: var(--sp-4) 0; border-top: 1px solid var(--grid); }
     .modules h2 { margin: 0 0 var(--sp-1); font-size: var(--fs-xl); }
@@ -68,14 +112,13 @@ const years = [2013, 2016, 2019, 2022, 2025].map((y) => ({ y, x: spark.x(tOf(par
     .modules h2 a:hover { text-decoration: underline; }
     .modules p { margin: 0 0 var(--sp-1); color: var(--text2); font-size: var(--fs-m); }
   </style>
-  <h1><span class="sr-only">{SITE_NAME}</span><span class="site-mark" aria-hidden="true">{SITE_MARK_WORDS.map((w, i) => <>{i > 0 && ' '}<span class="initial">{w[0]}</span>{w.slice(1)}</>)}</span></h1>
-  <p class="lede">A personal study of Bitcoin's price history, starting with power-law lines fitted to past cycles. It ranks the latest price against every day since 2010 and updates after each daily close. The fits are tested out of sample and are not forecasts. More Bitcoin studies will join it here as I think of them.</p>
-
-  <section class="panel summary" aria-labelledby="summary-h" data-home-summary>
-    <div class="panel-head"><h2 id="summary-h">Where Bitcoin stands</h2><span class="aside">{on} close</span></div>
-    <div class="panel-body">
-      <div>
-        <p class="summary-head">Bitcoin is {verb} than <strong data-home-share>{share}</strong> of days {since}.</p>
+  <section class="hero" slot="hero" aria-labelledby="summary-h" data-home-summary>
+    <canvas class="field" aria-hidden="true" data-field data-halvings={fieldHalvings}></canvas>
+    <div class="hero-in">
+      <div class="hero-copy">
+        <h1 class="hero-mark"><span class="sr-only">{SITE_NAME}</span><span class="site-mark" aria-hidden="true">{SITE_MARK_WORDS.map((w, i) => <>{i > 0 && ' '}<span class="initial">{w[0]}</span>{w.slice(1)}</>)}</span></h1>
+        <div class="hero-label"><h2 id="summary-h">Where Bitcoin stands</h2><span class="aside">{on} close</span></div>
+        <p class="summary-head">Bitcoin is {verb} than <strong data-home-share data-count={share}>{share}</strong> of days {since}.</p>
         <dl>
           <dt>Close</dt><dd data-home-close>{formatPrice(close)}</dd>
           <dt>Fair price</dt><dd>{formatPrice(fair)} <span class="muted">({(close / fair).toFixed(2)}×)</span></dd>
@@ -85,22 +128,26 @@ const years = [2013, 2016, 2019, 2022, 2025].map((y) => ({ y, x: spark.x(tOf(par
       </div>
       <a class="spark" href="/power-law/">
         <svg role="img" aria-label={`Power-law chart: weekly closes since 2013 with the top, fair and bottom lines, to the ${on} close`} viewBox={`0 0 ${box.width} ${box.height}`} data-spark>
-          {spark.decades.map((v) => (
-            <g>
-              <line class="grid" x1={box.pad.left} x2={box.width - box.pad.right} y1={spark.y(v)} y2={spark.y(v)} />
-              <text x={box.width - box.pad.right + 6} y={spark.y(v) + 4}>{compact(v)}</text>
-            </g>
-          ))}
-          {years.map(({ y, x }, i) => <text x={x} y={box.height - 5} text-anchor={i ? 'middle' : 'start'}>{y}</text>)}
-          <path d={topPath} style={`stroke:${COLORS.top}`} stroke-width="1.25" />
-          <path d={fairPath} style={`stroke:${COLORS.fair}`} stroke-width="1.25" />
-          <path d={bottomPath} style={`stroke:${COLORS.bottom}`} stroke-width="1.25" />
-          <path d={pricePath} style={`stroke:${COLORS.price}`} stroke-width="1.25" data-spark-price />
-          <circle cx={spark.x(t)} cy={spark.y(close)} r="3.5" style="fill:var(--today);stroke:var(--plot);stroke-width:2" data-spark-today />
+          <g class="spark-grid">
+            {spark.decades.map((v) => (
+              <g>
+                <line class="grid" x1={box.pad.left} x2={box.width - box.pad.right} y1={spark.y(v)} y2={spark.y(v)} />
+                <text x={box.width - box.pad.right + 8} y={spark.y(v) + 4}>{compact(v)}</text>
+              </g>
+            ))}
+            {years.map(({ y, x }, i) => <text x={x} y={box.height - 6} text-anchor={i ? 'middle' : 'start'}>{y}</text>)}
+          </g>
+          <path class="draw draw-top" d={topPath} pathLength="1" style={`stroke:${SERIES_VAR.top}`} stroke-width="1.6" />
+          <path class="draw draw-fair" d={fairPath} pathLength="1" style={`stroke:${SERIES_VAR.fair}`} stroke-width="1.6" />
+          <path class="draw draw-bottom" d={bottomPath} pathLength="1" style={`stroke:${SERIES_VAR.bottom}`} stroke-width="1.6" />
+          <path class="draw draw-price" d={pricePath} pathLength="1" style={`stroke:${SERIES_VAR.price}`} stroke-width="1.4" data-spark-price />
+          <circle class="today-pulse" cx={spark.x(t)} cy={spark.y(close)} r="4" />
+          <circle class="today-dot" cx={spark.x(t)} cy={spark.y(close)} r="4.5" data-spark-today />
         </svg>
       </a>
     </div>
   </section>
+  <p class="lede home-lede">A personal study of Bitcoin's price history, starting with power-law lines fitted to past cycles. It ranks the latest price against every day since 2010 and updates after each daily close. The fits are tested out of sample and are not forecasts. More Bitcoin studies will join it here as I think of them.</p>
 
   {others.length > 0 && (
     <ul class="modules">
@@ -112,4 +159,13 @@ const years = [2013, 2016, 2019, 2022, 2025].map((y) => ({ y, x: spark.x(tOf(par
       ))}
     </ul>
   )}
+  <script>
+    import { mountDeepField } from '../lib/deepField.ts';
+    import { countUp } from '../lib/motion.ts';
+    const field = document.querySelector<HTMLCanvasElement>('[data-field]')!;
+    const handle = mountDeepField(field, JSON.parse(field.dataset.halvings!), document.querySelector('.hero .spark') ?? undefined);
+    (window as unknown as { __field: typeof handle }).__field = handle;
+    const share = document.querySelector<HTMLElement>('[data-count]')!;
+    countUp(share, share.dataset.count!, 1500, 250);
+  </script>
 </Base>

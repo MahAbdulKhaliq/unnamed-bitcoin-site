@@ -6,6 +6,9 @@ import type { BtcUsdDaily } from '../lib/data/types.ts';
 import { MAX_DATA_AGE_DAYS } from '../lib/staleness.ts';
 import { parseUtcDate, tOf } from '../lib/time.ts';
 import { SITE_MARK_WORDS, SITE_NAME } from '../lib/site.ts';
+import { boot } from '../lib/settings.ts';
+import { paletteCss } from '../lib/chart/theme.ts';
+import SettingsPanel from '../components/SettingsPanel.astro';
 import { navModules } from '../modules/registry.ts';
 // IBM Plex Sans (OFL), self-hosted: the CSS declares every subset by unicode-range, so a page fetches only the scripts it uses.
 import '@fontsource-variable/ibm-plex-sans/wght.css';
@@ -20,6 +23,8 @@ const { title } = Astro.props;
 const here = Astro.url.pathname;
 /** The last priced day the site was built with; the page compares it with today when it loads. */
 const [dataTo, lastClose] = (pricesJson as BtcUsdDaily).rows.at(-1)!;
+/** Applies the reader's theme and motion before first paint: the same function the modules use, run inline. */
+const bootScript = `(${boot.toString()})()`;
 const links = [...navModules().map((m) => ({ href: `/${m.id}/`, title: m.title })), { href: '/about/', title: 'About' }];
 ---
 <html lang="en">
@@ -27,8 +32,10 @@ const links = [...navModules().map((m) => ({ href: `/${m.id}/`, title: m.title }
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex, nofollow" />
-    <meta name="color-scheme" content="dark" />
+    <meta name="color-scheme" content="dark light" />
     <meta name="theme-color" content="#0b0e11" />
+    <script is:inline set:html={bootScript}></script>
+    <style is:inline set:html={paletteCss()}></style>
     <link rel="preload" href={plexLatin} as="font" type="font/woff2" crossorigin />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <title>{title === SITE_NAME ? title : `${title} · ${SITE_NAME}`}</title>
@@ -40,7 +47,9 @@ const links = [...navModules().map((m) => ({ href: `/${m.id}/`, title: m.title }
         {links.map((l) => <a href={l.href} aria-current={here.startsWith(l.href) ? 'page' : undefined}>{l.title}</a>)}
       </nav>
       <p class="site-price" id="site-price"><span class="site-live" id="site-live" hidden><b data-live-price></b><span>live, <time data-live-time></time></span></span><span class="site-close"><b>{formatPrice(lastClose)}</b><span>close<span class="site-close-date">, {formatDate(tOf(parseUtcDate(dataTo)))}</span></span></span></p>
+      <SettingsPanel />
     </header>
+    <slot name="hero" />
     <main class="page">
       <p class="stale" id="stale-notice" data-data-to={dataTo} hidden>
         Prices end on {dataTo}, more than {MAX_DATA_AGE_DAYS} days ago, because the daily update has failed since then. Figures on this site may be out of date.

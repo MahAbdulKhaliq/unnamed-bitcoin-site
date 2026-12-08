@@ -108,6 +108,16 @@ The system is built for two readers at once: the owner checking today's position
 - Flat: no cards, no fills on the chart, one shadow (under the tooltip). Structure comes from hairlines and spacing.
 - Light and dark follow the system setting, and the chart re-reads the theme live.
 
+## Settings, themes and motion (2026-12-08)
+
+The overdrive pass ("Deep field") supersedes the older notes below where they disagree. Full spec: [docs/plan/overdrive/DESIGN.md](docs/plan/overdrive/DESIGN.md).
+
+- **Settings.** The gear at the right of the top bar opens a popover with Theme (System, Light, Dark; System by default), Animations (on, unless the device asks for reduced motion), and Time zone for live price times (Local by default; UTC or any IANA zone). `src/lib/settings.ts` owns them; `boot()` runs inline in the head, so `html[data-scheme]` and `html[data-motion]` are set before first paint.
+- **Two schemes.** Dark tokens on `:root`; light ("warm paper", ground #f6f4ee, ink #16181b, today amber #8a6500) under `html[data-scheme=light]` in `src/styles/site.css`. Series colours come from `PALETTES` in `src/lib/chart/theme.ts`, one per scheme, each 3:1 against its plot; server markup uses `var(--c-top)` and friends (`SERIES_VAR`), the canvas uses `colors()` and repaints on a theme change.
+- **Motion tokens.** `--ease-out` (exponential), `--ease-spring` (light overshoot via `linear()`), `--dur-1/2/3` (160/280/480 ms). `html[data-motion=off]` turns every transition and animation off; scripts check `motionOn()`. Helpers in `src/lib/motion.ts`: `slide` (accordions), `rollText` (the live price's changed digits), `countUp` (headline shares).
+- **One authored moment per page.** Home: the deep field (canvas, neutral inks only, drifts with the pointer by depth, runs only on screen) behind a large chart that draws in, today's dot landing with one pulse, the share counting up. Power-law: the share counts up and the gauge tick slides; nothing else enters.
+- **Rule exceptions, deliberately:** the settings popover is the one floating surface besides the tooltip, so it carries a soft shadow; the deep field fades out with a mask at its foot. The No Shading Rule still holds on every chart.
+
 ## Colors
 
 A warm neutral ground with a small, fixed data palette; the interface owns no accent colour of its own.
