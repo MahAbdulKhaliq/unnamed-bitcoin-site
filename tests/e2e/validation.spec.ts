@@ -63,3 +63,21 @@ test('every fold and summary in validation.json is on the report page', async ({
     for (const k of [...report.bottom[key].skipped, ...report.top[key].skipped]) await expect(section.locator('[data-skipped]')).toContainText(`cycle ${k.cycle} (${k.reason})`);
   }
 });
+
+test('each scheme is a numbered panel whose header gives its typical misses', async ({ page }) => {
+  await page.goto('/power-law/validation/');
+  const panels = [
+    { key: 'walkForward', n: '§1', title: 'Walk-forward' },
+    { key: 'leaveOneCycleOut', n: '§2', title: 'Leave one cycle out' },
+  ] as const;
+  await expect(page.locator('section.panel[data-scheme]')).toHaveCount(panels.length);
+  for (const { key, n, title } of panels) {
+    const panel = page.locator(`section.panel[data-scheme=${key}]`);
+    await expect(panel.locator('.panel-head .sec')).toHaveText(n);
+    await expect(panel.getByRole('heading', { level: 2 })).toHaveText(title);
+    await expect(page.getByRole('region', { name: title })).toHaveAttribute('data-scheme', key);
+    const bottom = factorFromLog(report.bottom[key].summary.latest.meanAbsLogError);
+    const top = factorFromLog(report.top[key].summary.meanAbsLogError);
+    await expect(panel.locator('[data-scheme-summary]')).toHaveText(`Typical miss: bottom ${bottom}, top ${top}`);
+  }
+});

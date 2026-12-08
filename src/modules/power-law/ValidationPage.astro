@@ -10,20 +10,28 @@ const report = validationJson as unknown as ValidationReport & { modelAsOf: stri
 const anchorIds = Object.keys(report.anchors) as (keyof ValidationReport['anchors'])[];
 const anchorName: Record<string, string> = { latest: 'Through the latest low', ls: 'Least squares', 'blend-0.5': 'Halfway between' };
 const schemes = [
-  { key: 'walkForward', title: 'Walk-forward', text: 'Each held-out extreme is scored against a fit that uses only extremes dated before it.' },
-  { key: 'leaveOneCycleOut', title: 'Leave one cycle out', text: 'Each cycle\'s tops and bottom are dropped from the fit and scored against it.' },
+  { key: 'walkForward', n: '§1', title: 'Walk-forward', text: 'Each held-out extreme is scored against a fit that uses only extremes dated before it.' },
+  { key: 'leaveOneCycleOut', n: '§2', title: 'Leave one cycle out', text: 'Each cycle\'s tops and bottom are dropped from the fit and scored against it.' },
 ] as const;
 const skippedText = (key: (typeof schemes)[number]['key']) =>
   [...new Set([report.bottom, report.top, report.dates].flatMap((r) => r[key].skipped.map((k) => `cycle ${k.cycle} (${k.reason})`)))].join('; ');
 ---
 <Base title="Power-law validation">
-  <p><a href="/power-law/">Back to Power-law bands</a></p>
+  <style>
+    .schemes { display: grid; gap: var(--sp-4); }
+    .schemes h3 { margin: var(--sp-5) 0 var(--sp-2); font-size: var(--fs-s); font-weight: 600; color: var(--text2); }
+    .schemes .panel-body > .note { margin: 0; }
+    .back { margin: 0 0 var(--sp-2); font-size: var(--fs-s); }
+  </style>
+  <p class="back"><a href="/power-law/">Back to Power-law bands</a></p>
   <h1>How well the lines hold out of sample</h1>
   <p class="lede">These results are for the model as of {report.modelAsOf}. An error is how far the held-out extreme sat from the line fitted without it: +12% means 12% above the line. "Typical miss" is the geometric mean of the absolute errors as a factor (×1.39 means 39% off either way). Bitcoin has had only a few cycles, so each table has a few rows and is not a statistical test.</p>
 
+  <div class="schemes">
   {schemes.map((s) => (
-    <section data-scheme={s.key}>
-      <h2>{s.title}</h2>
+    <section class="panel" data-scheme={s.key} aria-labelledby={`${s.key}-h`}>
+      <div class="panel-head"><span class="sec">{s.n}</span><h2 id={`${s.key}-h`}>{s.title}</h2><span class="aside" data-scheme-summary>Typical miss: bottom {factorFromLog(report.bottom[s.key].summary.latest.meanAbsLogError)}, top {factorFromLog(report.top[s.key].summary.meanAbsLogError)}</span></div>
+      <div class="panel-body">
       <p class="note">{s.text}</p>
 
       <h3>Bottom line, by anchor</h3>
@@ -53,6 +61,8 @@ const skippedText = (key: (typeof schemes)[number]['key']) =>
       </table></div>
 
       {skippedText(s.key) && <p class="note" data-skipped>Not scored: {skippedText(s.key)}.</p>}
+      </div>
     </section>
   ))}
+  </div>
 </Base>

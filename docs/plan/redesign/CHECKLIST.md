@@ -35,7 +35,7 @@ Design: [DESIGN.md](DESIGN.md). QA: [QA.md](QA.md). Each phase ends with `npm ru
 
 ## Phase R4: Home, validation, About
 - [x] R4.1 Home live summary with a small SVG chart. **Done when:** home.spec passes, the summary share matches the power-law headline, and the chart links to /power-law/.
-- [ ] R4.2 Validation page in panels. **Done when:** validation.spec passes.
+- [x] R4.2 Validation page in panels. **Done when:** validation.spec passes (each scheme a numbered panel, §1 Walk-forward and §2 Leave one cycle out, its header giving the typical bottom and top misses; every fold and summary still on the page), a11y and layout specs pass, and the gate passes.
 - [x] R4.3 About page linking to the portfolio. **Done when:** /about/ returns 200, it is in the nav, its link goes to https://mahabdulkhaliq.github.io/, and axe is clean.
 - [x] R4.4 Owner requests after R4.1: home drops the power-law module block and its repeated sentence, and the lede says more studies will come; the ₿ site mark; About drops "How it is built" and gains Credits; §4 Notes explain the conservative Latest fit and that its lines move. **Done when:** home.spec (accessible name stays "Unnamed Bitcoin Site", no power-law block), layout.spec (five credit links, no "How it is built") and power-law-layout.spec (note figures match `bands()` for both fits at the last close) pass, and axe is clean.
 - [x] R4.5 Typeset pass: IBM Plex Sans across pages and the chart canvas, retuned type roles (DESIGN D5). **Done when:** the face loads (document.fonts reports Plex for the body), every page reads at 1440 and 375 px with the top bar on one row on phones, the impeccable type scan is clean, and the gate passes.
