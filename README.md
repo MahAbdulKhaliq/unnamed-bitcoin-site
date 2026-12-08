@@ -42,4 +42,8 @@ npm run gate       # type check, lint, dependency rules, unit tests, data checks
 - [Betirement](https://betirement.com/): its conservative power-law top model gave me the idea of a more conservative power law. The Personal (latest fit) model is my own.
 - [btcpowerlaw.nl](https://btcpowerlaw.nl/): a clear, well-formatted power-law floor site.
 
+## Licence
+
+The code is under the [MIT License](LICENSE). The data in `data/` is not: it keeps its sources' terms. Coin Metrics prices are CC BY-NC 4.0 (non-commercial, with attribution), and the Bitstamp candles and mempool.space halvings are under their own terms.
+
 By [Mahmood Abdul-Khaliq](https://mahabdulkhaliq.github.io/#projects).
