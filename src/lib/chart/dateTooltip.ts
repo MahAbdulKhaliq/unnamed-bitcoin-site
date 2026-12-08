@@ -21,15 +21,27 @@ export interface DateTooltipOptions {
   crosshairColor: () => string;
   /** The tooltip's HTML for the x value under the cursor; `distance` gives a data point's distance from the cursor in pixels. */
   html: (x: number, distance: (x: number, y: number) => number) => string;
+  /**
+   * Labels on the axes at the cursor, as on a trading chart: the date under the bottom axis (the same day the tooltip
+   * names) and the price at the cursor on the right axis, in dark text on the crosshair colour.
+   */
+  axisLabels?: { date: (x: number, distance: (x: number, y: number) => number) => string; price: (y: number) => string };
 }
+
+const LABEL_FONT = '600 11px system-ui, -apple-system, "Segoe UI", sans-serif';
+const LABEL_H = 18;
 
 /**
  * A tooltip keyed to the date under the cursor rather than to the nearest point, so every series
  * shows its value on that day once (RESEARCH §6), with a vertical crosshair.
  */
-export function dateTooltip({ container, tip, crosshairColor, html }: DateTooltipOptions): Plugin<'line'> {
+export function dateTooltip({ container, tip, crosshairColor, html, axisLabels }: DateTooltipOptions): Plugin<'line'> & { crosshair(): { date: string; price: string } | null } {
   let cursorX: number | null = null;
+  let cursorY: number | null = null;
+  let labels: { date: string; price: string } | null = null;
   return {
+    /** The axis labels drawn now, or null with no crosshair. */
+    crosshair: () => (cursorX === null ? null : labels),
     id: 'dateTooltip',
     afterEvent(chart, args) {
       const e = args.event;
@@ -38,11 +50,14 @@ export function dateTooltip({ container, tip, crosshairColor, html }: DateToolti
       const a = chart.chartArea;
       const inside = e.type !== 'mouseout' && e.x !== null && e.y !== null && e.x >= a.left && e.x <= a.right && e.y >= a.top && e.y <= a.bottom;
       cursorX = inside ? e.x : null;
+      cursorY = inside ? e.y : null;
       if (!inside) {
         tip.style.display = 'none';
       } else {
         const [x, y] = [chart.scales.x!, chart.scales.y!];
-        tip.innerHTML = html(x.getValueForPixel(e.x!)!, (vx, vy) => Math.hypot(x.getPixelForValue(vx) - e.x!, y.getPixelForValue(vy) - e.y!));
+        const distance = (vx: number, vy: number) => Math.hypot(x.getPixelForValue(vx) - e.x!, y.getPixelForValue(vy) - e.y!);
+        tip.innerHTML = html(x.getValueForPixel(e.x!)!, distance);
+        labels = axisLabels ? { date: axisLabels.date(x.getValueForPixel(e.x!)!, distance), price: axisLabels.price(y.getValueForPixel(e.y!)!) } : null;
         tip.style.display = 'block';
         const w = tip.offsetWidth;
         const W = container.clientWidth;
@@ -59,7 +74,33 @@ export function dateTooltip({ container, tip, crosshairColor, html }: DateToolti
       ctx.beginPath();
       ctx.moveTo(cursorX, a.top);
       ctx.lineTo(cursorX, a.bottom);
+      if (labels && cursorY !== null) {
+        ctx.moveTo(a.left, cursorY);
+        ctx.lineTo(a.right, cursorY);
+      }
       ctx.stroke();
+      ctx.restore();
+    },
+    afterDraw(chart) {
+      if (cursorX === null || cursorY === null || !labels) return;
+      const { ctx, chartArea: a } = chart;
+      const yScale = chart.scales.y!;
+      ctx.save();
+      ctx.font = LABEL_FONT;
+      ctx.textBaseline = 'middle';
+      const box = (x: number, y: number, w: number, text: string, align: 'left' | 'center') => {
+        ctx.fillStyle = crosshairColor();
+        ctx.beginPath();
+        ctx.roundRect(x, y - LABEL_H / 2, w, LABEL_H, 2);
+        ctx.fill();
+        ctx.fillStyle = '#0b0e11';
+        ctx.textAlign = align;
+        ctx.fillText(text, align === 'center' ? x + w / 2 : x + 6, y + 0.5);
+      };
+      // The date below the plot, kept inside the canvas; the price on the right axis, over the tags.
+      const dw = ctx.measureText(labels.date).width + 12;
+      box(Math.min(Math.max(cursorX - dw / 2, 0), chart.width - dw), a.bottom + LABEL_H / 2 + 2, dw, labels.date, 'center');
+      box(a.right + 1, cursorY, Math.max(yScale.right - a.right - 1, ctx.measureText(labels.price).width + 12), labels.price, 'left');
       ctx.restore();
     },
   };

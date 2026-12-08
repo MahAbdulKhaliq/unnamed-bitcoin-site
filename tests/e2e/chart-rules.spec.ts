@@ -197,8 +197,8 @@ test('rule 3: no shaded areas, and empty plot regions stay unpainted', async ({ 
     (window as unknown as { __powerLaw: Handle }).__powerLaw.chart.data.datasets.filter((d) => d.fill !== undefined && d.fill !== false).map((d) => d.label),
   );
   expect(fills).toEqual([]);
-  // Midway between ticks and between price decades, away from every line and marker.
-  const probes: [string, number][] = [['2012-07-02', 3.16e5], ['2016-01-01', 3.16e-1], ['2043-01-01', 3.16], ['2033-01-01', 3.16e8]];
+  // Midway between ticks (of both the 16 and the 7 tier) and between price decades, away from every line and marker.
+  const probes: [string, number][] = [['2012-07-02', 3.16e5], ['2014-07-01', 3.16e-1], ['2043-01-01', 3.16], ['2033-01-01', 3.16e8]];
   const alpha = await page.evaluate((pts) => {
     const { chart } = (window as unknown as { __powerLaw: Handle }).__powerLaw;
     const k = chart.canvas.width / chart.canvas.getBoundingClientRect().width;

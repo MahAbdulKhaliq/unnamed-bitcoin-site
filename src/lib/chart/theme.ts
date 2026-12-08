@@ -9,6 +9,6 @@ export const PLOT = '#11161c';
 export function readTheme(el: Element = document.documentElement) {
   const css = getComputedStyle(el);
   const v = (name: string) => css.getPropertyValue(name).trim();
-  return { text: v('--text'), text2: v('--text2'), muted: v('--muted'), grid: v('--grid') };
+  return { text: v('--text'), text2: v('--text2'), muted: v('--muted'), grid: v('--grid'), today: v('--today') };
 }
 export type Theme = ReturnType<typeof readTheme>;

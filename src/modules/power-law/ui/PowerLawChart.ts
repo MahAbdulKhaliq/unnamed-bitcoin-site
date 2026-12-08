@@ -1,5 +1,6 @@
 // Module 1's chart: price coloured by zone, the three lines, cycle markers, breaches, projections and (on request) the bootstrap range.
 import type { ChartDataset, Plugin } from 'chart.js';
+import { axisTags } from '../../../lib/chart/axisTags.ts';
 import { dateTooltip, nearestIndex } from '../../../lib/chart/dateTooltip.ts';
 import { formatDate, formatPrice, formatPriceTick } from '../../../lib/chart/format.ts';
 import { logTicks } from '../../../lib/chart/logTicks.ts';
@@ -252,11 +253,15 @@ export function createPowerLawChart(
     if (live && distance(live.t, live.price) <= bestD) best = Math.floor(live.t);
     return best;
   };
-  const tooltipHtml = (cursor: number, distance: (x: number, y: number) => number) => {
+  /** The day the tooltip and the crosshair's date label name, and its index among the closes (-1 for none). */
+  const dayAt = (cursor: number, distance: (x: number, y: number) => number) => {
     const snapped = markerAt(distance);
     const inData = cursor >= priceT[0]! - 0.5 && cursor <= priceT.at(-1)! + 0.5;
     const i = snapped !== null ? priceT.indexOf(snapped) : inData ? nearestIndex(priceT, cursor) : -1;
-    const t = snapped ?? (i >= 0 ? priceT[i]! : Math.round(cursor));
+    return { i, t: snapped ?? (i >= 0 ? priceT[i]! : Math.round(cursor)) };
+  };
+  const tooltipHtml = (cursor: number, distance: (x: number, y: number) => number) => {
+    const { i, t } = dayAt(cursor, distance);
     const rows: [string, string, number][] = [];
     if (i >= 0) rows.push(['BTC price', ZONE_COLOR[s.zones[i]!], all.prices[i]![1]]);
     if (live && Math.floor(live.t) === t) rows.push(['Live price', COLORS.price, live.price]);
@@ -378,6 +383,24 @@ export function createPowerLawChart(
     },
   };
 
+  // Tags on the price axis: each shown line at the latest day, and today's price (live, else the last close) in
+  // amber with a dotted guide across the plot.
+  const today = () => (live ? live.price : all.prices.at(-1)![1]);
+  const tags = axisTags({
+    tags: () => [
+      ...lines().map((l) => ({ id: l.key, value: s.line[l.key](priceT.at(-1)!), text: formatPrice(s.line[l.key](priceT.at(-1)!)), color: l.color })),
+      { id: 'today', value: today(), text: formatPrice(today()), color: theme.today },
+    ],
+    guide: () => ({ value: today(), color: theme.today }),
+  });
+  const tooltip = dateTooltip({
+    container,
+    tip,
+    crosshairColor: () => theme.muted,
+    html: tooltipHtml,
+    axisLabels: { date: (x, distance) => formatDate(dayAt(x, distance).t), price: (y) => formatPrice(y) },
+  });
+
   const axis = { type: 'logarithmic' as const, grid: { color: theme.grid }, border: { color: theme.grid } };
   const canvas = document.createElement('canvas');
   // A sideways drag reads the chart instead of panning the page, so the browser never cancels the pointer mid-drag.
@@ -412,6 +435,11 @@ export function createPowerLawChart(
         },
         y: {
           ...axis,
+          position: 'right',
+          // Room for the price tags, which are wider than most tick labels.
+          afterFit: (ax) => {
+            ax.width = Math.max(ax.width, 84);
+          },
           // The default view keeps Chart.js's powers of ten; zoomed in, round values about every 60 px, so a narrow range still has labels.
           afterBuildTicks: (ax) => {
             if (range) ax.ticks = logTicks(ax.min, ax.max, Math.max(3, Math.min(9, Math.floor(ax.chart.height / 60)))).map((value) => ({ value }));
@@ -421,9 +449,10 @@ export function createPowerLawChart(
       },
     },
     plugins: [
-      dateTooltip({ container, tip, crosshairColor: () => theme.muted, html: tooltipHtml }),
       candlePlugin,
       annotations,
+      tags.plugin,
+      tooltip,
       zoomInput({ zoom: (r) => setRange(r), reset: () => setRange(null), boxColor: () => theme.text2 }),
     ],
   });
@@ -516,6 +545,10 @@ export function createPowerLawChart(
     /** The period of the candles drawn now, or null. */
     candlePeriod: () => period,
     zoomed: () => range !== null,
+    /** The axis price tags drawn last, for checks. */
+    tags: tags.placed,
+    /** The crosshair's axis labels now, or null, for checks. */
+    crosshair: () => tooltip.crosshair(),
     /** The marker labels drawn last, in canvas pixels, for checks. */
     labels: () => placed,
     /** The colour the close on day t is drawn in, for checks. */

@@ -23,9 +23,9 @@ Design: [DESIGN.md](DESIGN.md). QA: [QA.md](QA.md). Each phase ends with `npm ru
 - [x] R2b.7 Earlier candle source: research, then the owner decides. **Done when:** the owner has the options and picks one, or none. Owner, 2026-12-08: none; keep the close line before Aug 2011.
 
 ## Phase R3: Chart finish
-- [ ] R3.1 COLORS retuned for the dark plot (`theme.ts`), at least 3:1 against the plot. **Done when:** a unit test checks the contrast of each colour, and chart-rules.spec passes.
-- [ ] R3.2 Right price axis, axis price tags and today's guide (a new `src/lib/chart/axisTags.ts`). **Done when:** a test reads the tags' values from the chart, they match `bands()` at the latest day and the last price, and no fill is added inside the plot area.
-- [ ] R3.3 Crosshair date and price labels on the axes. **Done when:** a hover test shows the date label equal to the tooltip title.
+- [x] R3.1 COLORS retuned for the dark plot (`theme.ts`), at least 3:1 against the plot. **Done when:** a unit test checks the contrast of each colour, and chart-rules.spec passes.
+- [x] R3.2 Right price axis, axis price tags and today's guide (a new `src/lib/chart/axisTags.ts`). **Done when:** a test reads the tags' values from the chart, they match `bands()` at the latest day and the last price, and no fill is added inside the plot area.
+- [x] R3.3 Crosshair date and price labels on the axes. **Done when:** a hover test shows the date label equal to the tooltip title.
 
 ## Phase R4: Home, validation, About
 - [ ] R4.1 Home live summary with a small SVG chart. **Done when:** home.spec passes, the summary share matches the power-law headline, and the chart links to /power-law/.
