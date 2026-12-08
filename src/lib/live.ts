@@ -1,7 +1,7 @@
 // Live prices in the browser, with no redeploy: Coin Metrics' community API (the site's close source) answers pages
 // directly. New daily closes after the committed data, and the latest one-minute reference rate, polled while the
 // tab is visible. Every page shows the live price in the top bar; the power-law page also draws it.
-import { addDays, parseUtcDate, tOf } from './time.ts';
+import { addDays, GENESIS, parseUtcDate, tOf } from './time.ts';
 
 const API = 'https://community-api.coinmetrics.io/v4/timeseries/asset-metrics';
 /** Daily closes dated after `lastDate` (a close is dated by its UTC day, as in the pipeline). */
@@ -64,7 +64,7 @@ export async function checkLive(lastDate: string, fetchFn: typeof fetch = fetch,
 }
 
 /** Fractional t (days since 2009-01-03) of a moment, for the live point. */
-export const tAtMs = (ms: number) => tOf(parseUtcDate('2009-01-03')) + (ms - Date.parse('2009-01-03T00:00:00Z')) / 86_400_000;
+export const tAtMs = (ms: number) => tOf(GENESIS) + (ms - Date.parse(`${GENESIS}T00:00:00Z`)) / 86_400_000;
 
 /**
  * Checks now and then every `everyMs` while the tab is visible; after a failed check the wait doubles, up to

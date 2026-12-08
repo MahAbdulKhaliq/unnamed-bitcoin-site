@@ -77,7 +77,7 @@ export function slide(body: HTMLElement, open: boolean, easing = EASE_OUT) {
   const now = getComputedStyle(body);
   const from = body.hidden
     ? { height: '0px', paddingTop: '0px', paddingBottom: '0px', opacity: '0', transform: 'translateY(-6px)' }
-    : { height: `${body.getBoundingClientRect().height}px`, paddingTop: now.paddingTop, paddingBottom: now.paddingBottom, opacity: now.opacity, transform: now.transform === 'none' ? 'none' : now.transform };
+    : { height: `${body.getBoundingClientRect().height}px`, paddingTop: now.paddingTop, paddingBottom: now.paddingBottom, opacity: now.opacity, transform: now.transform };
   prev?.cancel();
   body.hidden = false;
   body.style.overflow = 'hidden';

@@ -20,7 +20,6 @@ export const colors = (): Palette => PALETTES[scheme()];
 
 /** The plot backgrounds the colours are checked against (the page's --plot in each scheme). */
 export const PLOTS = { dark: '#11161c', light: '#fdfcf8' } as const satisfies Record<Scheme, string>;
-export const PLOT = PLOTS.dark;
 
 /** The palettes as CSS variables (--c-top, …): dark on :root, light under data-scheme=light. The layout injects it. */
 export function paletteCss(): string {
