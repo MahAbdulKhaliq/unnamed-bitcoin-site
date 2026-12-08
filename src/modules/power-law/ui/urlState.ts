@@ -9,7 +9,6 @@ export interface ViewState {
   params: ViewParams;
   anchor: Anchor;
   projection: ProjectionSource;
-  uncertainty: boolean;
   /** Bitstamp daily candles in place of the close line, where a day is wide enough to draw. */
   candles: boolean;
   /** The candle size: one the reader picked, or 'auto' for the finest that fits the zoom. */
@@ -33,7 +32,7 @@ function parseAnchor(s: string | null): Anchor | null {
 const sameAnchor = (a: Anchor, b: Anchor) => anchorText(a) === anchorText(b);
 
 export const sameView = (a: ViewState, b: ViewState): boolean =>
-  PARAM_KEYS.every((k) => a.params[k] === b.params[k]) && sameAnchor(a.anchor, b.anchor) && a.projection === b.projection && a.uncertainty === b.uncertainty && a.candles === b.candles && a.candleSize === b.candleSize;
+  PARAM_KEYS.every((k) => a.params[k] === b.params[k]) && sameAnchor(a.anchor, b.anchor) && a.projection === b.projection && a.candles === b.candles && a.candleSize === b.candleSize;
 
 /**
  * The query string for a view, holding only what differs from the default view. Params are written with
@@ -44,7 +43,6 @@ export function encodeView(v: ViewState, defaults: ViewState): string {
   if (PARAM_KEYS.some((k) => v.params[k] !== defaults.params[k])) for (const k of PARAM_KEYS) q.set(k, String(v.params[k]));
   if (!sameAnchor(v.anchor, defaults.anchor)) q.set('anchor', anchorText(v.anchor));
   if (v.projection !== defaults.projection) q.set('projection', v.projection);
-  if (v.uncertainty !== defaults.uncertainty) q.set('u', v.uncertainty ? '1' : '0');
   if (v.candles !== defaults.candles) q.set('c', v.candles ? '1' : '0');
   if (v.candleSize !== defaults.candleSize) q.set('cs', v.candleSize);
   return q.toString();
@@ -65,7 +63,6 @@ export function decodeView(query: string, defaults: ViewState): ViewState {
     params: Object.fromEntries(PARAM_KEYS.map((k) => [k, num(k)])) as unknown as ViewParams,
     anchor: parseAnchor(q.get('anchor')) ?? defaults.anchor,
     projection: projection === 'measured' || projection === 'prototype' ? projection : defaults.projection,
-    uncertainty: flag('u', defaults.uncertainty),
     candles: flag('c', defaults.candles),
     candleSize: size === 'auto' || (PERIODS as readonly string[]).includes(size ?? '') ? (size as CandleSize) : defaults.candleSize,
   };

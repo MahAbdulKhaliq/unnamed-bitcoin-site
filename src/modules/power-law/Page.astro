@@ -6,12 +6,10 @@ import { COLORS } from '../../lib/chart/theme.ts';
 import type { BtcHalvings, BtcUsdDaily } from '../../lib/data/types.ts';
 import { parseUtcDate, tOf } from '../../lib/time.ts';
 import halvingsJson from '../../../data/chain/halvings.json';
-import bootstrapJson from '../../../data/modules/power-law/bootstrap.json';
 import validationJson from '../../../data/modules/power-law/validation.json';
 import pricesJson from '../../../data/prices/btc-usd.json';
 import prototype from './config/prototype.json';
 import traditional from './config/traditional.json';
-import type { BootstrapReport } from './model/bootstrap.ts';
 import { bands } from './model/bands.ts';
 import { latestFit } from './model/latest.ts';
 import { measureOffsets } from './model/project.ts';
@@ -25,14 +23,13 @@ import type { ViewState } from './ui/urlState.ts';
 
 const prices = (pricesJson as BtcUsdDaily).rows;
 const halvings = halvingsJson as BtcHalvings;
-const bootstrap = bootstrapJson as unknown as BootstrapReport;
 const asOf = parseUtcDate(prices.at(-1)![0]);
 const { fetchedAt } = pricesJson as BtcUsdDaily;
 const past = halvings.past.map((h) => parseUtcDate(h.date));
 const { extremes, params: latestParams } = latestFit(prices, past, asOf);
 const fixed = (days: number) => ({ min: days, mean: days, max: days });
 
-const latest: ViewState = { params: { ...latestParams, topS: 0, botS: 0 }, anchor: 'latest', projection: 'measured', uncertainty: false, candles: false, candleSize: 'auto' };
+const latest: ViewState = { params: { ...latestParams, topS: 0, botS: 0 }, anchor: 'latest', projection: 'measured', candles: false, candleSize: 'auto' };
 const data: PowerLawChartData & { presets: Presets } = {
   prices: prices.map(([d, close]) => [tOf(parseUtcDate(d)), close]),
   halvings: past.map(tOf),
@@ -48,12 +45,11 @@ const data: PowerLawChartData & { presets: Presets } = {
       offsets: { top: fixed(prototype.offsets.top), bottom: fixed(prototype.offsets.bottom) },
     },
   },
-  bootstrap: bootstrap.points,
   presets: {
     latest,
-    prototype: { params: { ...(prototype.params as Params), topS: 0, botS: 0 }, anchor: 'latest', projection: 'prototype', uncertainty: false, candles: false, candleSize: 'auto' },
+    prototype: { params: { ...(prototype.params as Params), topS: 0, botS: 0 }, anchor: 'latest', projection: 'prototype', candles: false, candleSize: 'auto' },
     // A long-term power law: support 0.35x fair, resistance its own power law (sources in config/traditional.json).
-    traditional: { params: traditional.params, anchor: 'latest', projection: 'measured', uncertainty: false, candles: false, candleSize: 'auto' },
+    traditional: { params: traditional.params, anchor: 'latest', projection: 'measured', candles: false, candleSize: 'auto' },
   },
 };
 const low = extremes.find((e) => e.status === 'provisional' && e.kind === 'bottom');
@@ -67,7 +63,6 @@ const compartments: { id: string; legend: string; keys: [keyof Params, string][]
   { id: 'top', legend: 'Top line', keys: [['topP', 'Top gap exponent'], ['topC', 'Top gap coefficient'], ['topS', 'Top gap slope']] },
   { id: 'bottom', legend: 'Bottom line', keys: [['botP', 'Bottom gap exponent'], ['botC', 'Bottom gap coefficient'], ['botS', 'Bottom gap slope']] },
 ];
-const { draws } = bootstrap;
 const validation = validationJson as unknown as ValidationReport & { modelAsOf: string };
 const walk = { bottom: validation.bottom.walkForward.summary.latest, top: validation.top.walkForward.summary };
 /** The section index, in page order. Figures the browser recomputes (§2, §3, §5, §6) start empty and fill in with the readout. */
@@ -145,7 +140,11 @@ const legend: { group: string; items: Key[] }[] = [
       .top-row.enlarged { grid-template-columns:minmax(0, 1fr); }
       .top-row.enlarged #standing { display:none; }
     }
-    #enlarge { margin-left:auto; display:grid; place-items:center; width:28px; height:28px; padding:0; }
+    /* Chart settings in the chart's own header: candles and their size (still fields of form#controls, so they live in the URL). */
+    .chart-opts { margin-left:auto; display:flex; flex-wrap:wrap; align-items:center; gap:var(--sp-1) var(--sp-4); font-size:var(--fs-s); color:var(--text2); }
+    .chart-opts label { display:flex; align-items:center; gap:6px; }
+    .chart-opts select { padding:2px 6px; min-height:28px; }
+    #enlarge { display:grid; place-items:center; width:28px; height:28px; padding:0; }
     #enlarge[aria-pressed="false"] .shrink, #enlarge[aria-pressed="true"] .grow { display:none; }
     @media (max-width:1099px) { #enlarge { display:none; } }
 
@@ -242,7 +241,7 @@ const legend: { group: string; items: Key[] }[] = [
 
       <div class="top-row" id="top-row">
         <section class="panel" id="bands" aria-labelledby="bands-h">
-          <div class="panel-head"><span class="sec">§1</span><h2 id="bands-h">Chart</h2><button type="button" id="enlarge" aria-pressed="false" aria-label="Enlarge chart" title="Enlarge chart"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path class="grow" d="M10 2h4v4M14 2 9.5 6.5M6 14H2v-4M2 14l4.5-4.5" /><path class="shrink" d="M13 7H9V3M9 7l5-5M3 9h4v4M7 9l-5 5" /></svg></button></div>
+          <div class="panel-head"><span class="sec">§1</span><h2 id="bands-h">Chart</h2><div class="chart-opts" role="group" aria-label="Chart settings"><label class="check"><input type="checkbox" name="candles" form="controls" /> Candles</label><label>Candle size <select name="candleSize" form="controls"><option value="auto">Fit the zoom</option><option value="day">Daily</option><option value="week">Weekly</option><option value="month">Monthly</option></select></label></div><button type="button" id="enlarge" aria-pressed="false" aria-label="Enlarge chart" title="Enlarge chart"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path class="grow" d="M10 2h4v4M14 2 9.5 6.5M6 14H2v-4M2 14l4.5-4.5" /><path class="shrink" d="M13 7H9V3M9 7l5-5M3 9h4v4M7 9l-5 5" /></svg></button></div>
           <div class="wrap"><div id="chart"><div class="tt" id="tt"></div></div></div>
           <div class="chart-foot">
             <div class="zoom-bar">
@@ -292,7 +291,7 @@ const legend: { group: string; items: Key[] }[] = [
             <div class="row">
               <label>Preset
                 <select name="preset">
-                  <option value="latest">Latest fit</option>
+                  <option value="latest">Personal (latest fit)</option>
                   <option value="prototype">Prototype (5 Dec 2026)</option>
                   <option value="traditional">Traditional</option>
                   <option value="custom" disabled>Custom</option>
@@ -303,16 +302,6 @@ const legend: { group: string; items: Key[] }[] = [
                   <option value="latest">Through the latest low</option>
                   <option value="ls">Least squares</option>
                   <option value="blend:0.5">Halfway between</option>
-                </select>
-              </label>
-              <label class="check"><input type="checkbox" name="uncertainty" /> Show uncertainty (p5 to p95)</label>
-              <label class="check"><input type="checkbox" name="candles" /> Candles (Bitstamp OHLC)</label>
-              <label>Candle size
-                <select name="candleSize">
-                  <option value="auto">Fit the zoom</option>
-                  <option value="day">Daily</option>
-                  <option value="week">Weekly</option>
-                  <option value="month">Monthly</option>
                 </select>
               </label>
               <button type="button" name="reset">Reset</button>
@@ -337,9 +326,8 @@ const legend: { group: string; items: Key[] }[] = [
           <div class="panel-head"><span class="sec">§4</span><h2 id="notes-h"><button type="button" class="acc" aria-expanded="true" aria-controls="notes-content">Notes on the chart</button></h2></div>
           <div class="panel-body chart-notes" id="notes-content">
             <p class="note">A fair price line, a top line and a bottom line, fitted to the cycle tops and bottoms since 2013. The top line sits low enough that every cycle top since then reached it, and the bottom line passes through the latest low. Both axes are logarithmic, and time counts days since 3 January 2009. Lines before December 2013 extend the fit backwards.</p>
-            <p class="note" id="conservative-note"><strong>Latest fit is the conservative model.</strong> It leaves out the 2011 cycle, when Bitcoin was a far smaller and less mature market, and fits only the cycles after the first halving. Its fair line rises more slowly than the traditional power law (exponent {latestParams.nFair.toFixed(2)} against {traditional.params.nFair.toFixed(2)}), so it sits well below it: <span data-fair-latest>{money(fairAt.latest)}</span> against <span data-fair-traditional>{money(fairAt.traditional)}</span> at the {formatDate(nowT)} close. Choose Traditional in Model settings to compare.</p>
+            <p class="note" id="conservative-note"><strong>Personal (latest fit) is the conservative model.</strong> It leaves out the 2011 cycle, when Bitcoin was a far smaller and less mature market, and fits only the cycles after the first halving. Its fair line rises more slowly than the traditional power law (exponent {latestParams.nFair.toFixed(2)} against {traditional.params.nFair.toFixed(2)}), so it sits well below it: <span data-fair-latest>{money(fairAt.latest)}</span> against <span data-fair-traditional>{money(fairAt.traditional)}</span> at the {formatDate(nowT)} close. Choose Traditional in Model settings to compare.</p>
             <p class="note"><strong>The lines move.</strong> The fit is redone after each close, and the bottom line passes through the latest cycle low, so a new top or low shifts every line. That can look like moving the goalposts. The <a href="/power-law/validation/">validation page</a> tests it fairly: each fit uses only the data before the cycles it is scored on.</p>
-            <p class="note" id="uncertainty-note" hidden>Dotted lines: the 5th and 95th percentiles of the top and bottom lines over {draws.total.toLocaleString('en-US')} cycle-bootstrap refits of the latest fit. {draws.invalid} draws ({((draws.invalidShare ?? 0) * 100).toFixed(1)}%) were left out because they had too few distinct cycles to fit. The range belongs to the latest fit, not to edited settings.</p>
             <p class="note">{low && <>The {low.date} low ({money(low.price)}, daily close) is provisional. The bottom window stays open until 1,050 days after the halving, and the fit moves if a lower close comes. </>}Each projected marker sits at an estimated halving date plus the average offset measured in past cycles. Its whisker spans the earliest and latest offsets seen so far. The lines describe past prices and are not a forecast.</p>
             <p class="note" id="fit-info">The fit dates from <span data-fit-as-of>{validation.modelAsOf}</span>, the last day a fitted top or bottom changed. Prices run to <span data-data-to>{asOf}</span>. Tested out of sample (walk-forward, anchored through the latest low), the bottom line missed {walk.bottom.n} held-out bottoms by a typical <span data-walk-bottom>{factorFromLog(walk.bottom.meanAbsLogError)}</span> and the top line missed {walk.top.n} tops by a typical <span data-walk-top>{factorFromLog(walk.top.meanAbsLogError)}</span>. <a href="/power-law/validation/">How well the lines hold out of sample</a>.</p>
             <p class="note data live-status" id="live-status" aria-live="polite" data-last-date={asOf} data-fetched-at={fetchedAt}>{statusText(null, { lastDate: asOf, fetchedAt })}</p>
@@ -498,7 +486,6 @@ const legend: { group: string; items: Key[] }[] = [
     mountControls({
       form: document.getElementById('controls') as HTMLFormElement,
       warnings: document.getElementById('warnings')!,
-      uncertaintyNote: document.getElementById('uncertainty-note')!,
       presets: data.presets,
       extremes: data.extremes,
       onChange: (v) => {

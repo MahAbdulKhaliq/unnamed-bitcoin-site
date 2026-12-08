@@ -21,7 +21,7 @@ const png = (page: Page) => hook(page, (h) => h.chart.canvas.toDataURL());
 test('the toggle writes c=1 and draws monthly candles in the default view; switching it off restores the chart exactly', async ({ page }) => {
   await open(page);
   const plain = await png(page);
-  const toggle = page.getByLabel('Candles (Bitstamp OHLC)');
+  const toggle = page.getByLabel('Candles', { exact: true });
   await expect(page.locator('#key-candle')).toBeHidden();
   await toggle.check();
   expect(new URL(page.url()).searchParams.get('c')).toBe('1');
@@ -49,7 +49,7 @@ test('the reader can pick daily, weekly or monthly candles at any zoom, kept in 
   await open(page);
   const size = page.getByLabel('Candle size');
   await expect(size).toBeDisabled();
-  await page.getByLabel('Candles (Bitstamp OHLC)').check();
+  await page.getByLabel('Candles', { exact: true }).check();
   await expect(size).toBeEnabled();
   await expect(size).toHaveValue('auto');
   await expect(page.locator('#candle-hint')).toHaveText(HINT);

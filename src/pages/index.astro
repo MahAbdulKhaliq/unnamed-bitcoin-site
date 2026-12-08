@@ -1,7 +1,7 @@
 ---
 // The home page: what the site is, where Bitcoin stands at the last close with a small chart, then any other module with its summary.
 import Base from '../layouts/Base.astro';
-import { SITE_MARK, SITE_NAME } from '../lib/site.ts';
+import { SITE_MARK_WORDS, SITE_NAME } from '../lib/site.ts';
 import { formatDate, formatPrice } from '../lib/chart/format.ts';
 import { sparkline } from '../lib/chart/sparkline.ts';
 import { COLORS } from '../lib/chart/theme.ts';
@@ -68,7 +68,7 @@ const years = [2013, 2016, 2019, 2022, 2025].map((y) => ({ y, x: spark.x(tOf(par
     .modules h2 a:hover { text-decoration: underline; }
     .modules p { margin: 0 0 var(--sp-1); color: var(--text2); font-size: var(--fs-m); }
   </style>
-  <h1><span class="sr-only">{SITE_NAME}</span><span aria-hidden="true">{SITE_MARK}</span></h1>
+  <h1><span class="sr-only">{SITE_NAME}</span><span class="site-mark" aria-hidden="true">{SITE_MARK_WORDS.map((w, i) => <>{i > 0 && ' '}<span class="initial">{w[0]}</span>{w.slice(1)}</>)}</span></h1>
   <p class="lede">A personal study of Bitcoin's price history, starting with power-law lines fitted to past cycles. It ranks the latest price against every day since 2010 and updates after each daily close. The fits are tested out of sample and are not forecasts. More Bitcoin studies will join it here as I think of them.</p>
 
   <section class="panel summary" aria-labelledby="summary-h" data-home-summary>

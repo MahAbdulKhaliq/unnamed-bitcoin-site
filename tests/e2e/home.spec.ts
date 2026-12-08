@@ -6,6 +6,12 @@ test('home page renders and is not indexable', async ({ page }) => {
   // The name is drawn with the Bitcoin sign but read (and named) as plain text.
   await expect(page.getByRole('heading', { level: 1, name: 'Unnamed Bitcoin Site', exact: true })).toBeVisible();
   await expect(page.locator('h1 [aria-hidden="true"]')).toHaveText('Unnamed ₿itcoin Site');
+  // Each word's first letter in Bitcoin orange, in the heading and the top bar.
+  for (const where of ['h1', '.site-name']) {
+    const initials = page.locator(`${where} .site-mark .initial`);
+    await expect(initials).toHaveText(['U', '₿', 'S']);
+    for (const c of await initials.evaluateAll((els) => els.map((e) => getComputedStyle(e).color))) expect(c).toBe('rgb(247, 147, 26)');
+  }
   await expect(page.getByRole('link', { name: 'Unnamed Bitcoin Site', exact: true })).toHaveAttribute('href', '/');
   await expect(page).toHaveTitle('Unnamed Bitcoin Site');
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);

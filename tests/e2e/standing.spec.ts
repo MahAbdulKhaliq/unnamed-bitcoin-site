@@ -194,7 +194,7 @@ test('the section index links to every panel and its figures follow the readout 
   const share = async () => (await page.locator('#standing-headline [data-share]').innerText());
   const verb = (x: Standing) => (x.now.side === 'below' ? 'worse' : 'better');
   await expect(index.locator('[data-index=standing]')).toHaveText(`${verb(expected(params))} than ${await share()}`);
-  await expect(index.locator('[data-index=settings]')).toHaveText('Latest fit');
+  await expect(index.locator('[data-index=settings]')).toHaveText('Personal (latest fit)');
   await page.locator('select[name=preset]').selectOption('traditional');
   await expect(index.locator('[data-index=settings]')).toHaveText('Traditional');
   const p = expected(traditional.params as Params);

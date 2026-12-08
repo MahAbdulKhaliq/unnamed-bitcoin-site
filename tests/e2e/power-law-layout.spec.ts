@@ -107,14 +107,14 @@ test("the readout links to By halving era and opens it", async ({ page }) => {
   await expect(page.locator('#eras h2')).toBeInViewport();
 });
 
-test('the notes say Latest fit is the conservative model, with fair prices that match both fits at the last close', async ({ page }) => {
+test('the notes say Personal (latest fit) is the conservative model, with fair prices that match both fits at the last close', async ({ page }) => {
   const data = await open(page, 1440);
   const presets = JSON.parse((await page.locator('#pl-data').textContent())!).presets as Record<'traditional', { params: Params }>;
   const [t] = data.prices.at(-1)!;
   const money = (p: number) => `$${Math.round(p).toLocaleString('en-US')}`;
   const [latest, traditional] = [bands(data.params).fair(t), bands(presets.traditional.params).fair(t)];
   const note = page.locator('#conservative-note');
-  await expect(note).toContainText('Latest fit is the conservative model.');
+  await expect(note).toContainText('Personal (latest fit) is the conservative model.');
   await expect(note).toContainText('leaves out the 2011 cycle');
   await expect(note.locator('[data-fair-latest]')).toHaveText(money(latest));
   await expect(note.locator('[data-fair-traditional]')).toHaveText(money(traditional));

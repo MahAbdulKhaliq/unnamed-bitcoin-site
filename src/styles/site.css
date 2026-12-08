@@ -13,6 +13,8 @@
   --plot: #11161c;
   --tt-bg: #1a2029;
   --today: #f2b134;
+  /* Bitcoin orange: the site name's initials only (owner, 2026-12-08). Not a data colour, and never today. */
+  --btc: #f7931a;
   --warn: #e0a640;
   --danger: #f2b8b5;
   --focus: #7fb0ec;
@@ -72,6 +74,7 @@ a:hover { text-decoration-color: currentColor; }
 
 /* Shell: a sticky top bar, then the page body. */
 .site-header { display: flex; align-items: center; gap: var(--sp-2) var(--sp-6); min-height: var(--bar); padding: 0 var(--sp-6); background: #0b0e11; border-bottom: 1px solid var(--grid); }
+.site-mark .initial { color: var(--btc); }
 .site-name { font-weight: 700; font-size: var(--fs-l); text-decoration: none; white-space: nowrap; }
 .site-header nav { display: flex; gap: var(--sp-1) var(--sp-4); font-size: var(--fs-m); color: var(--muted); overflow-x: auto; scrollbar-width: none; }
 .site-header nav a { text-decoration: none; padding: 13px 0 11px; border-bottom: 2px solid transparent; white-space: nowrap; }

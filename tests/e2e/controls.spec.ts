@@ -1,4 +1,4 @@
-// 4.4: presets, reset, URL state, invariant warnings and the uncertainty toggle, driven through the form.
+// 4.4: presets, reset, URL state and invariant warnings, driven through the form; the candle settings sit in the chart panel.
 import { expect, test, type Page } from './test.ts';
 import { formatPrice } from '../../src/lib/chart/format.ts';
 import { bands } from '../../src/modules/power-law/model/bands.ts';
@@ -32,13 +32,17 @@ async function tooltipNear(page: Page, d: string) {
 
 const point = async (page: Page, label: string) => (await datasets(page)).find((s) => s.label === label)!.data[0]!;
 
-test('the page opens on the latest fit, with uncertainty off', async ({ page }) => {
+test('the page opens on Personal (latest fit), with no uncertainty option and the candle settings in the chart panel', async ({ page }) => {
   const data = await open(page);
   await expect(form(page).getByLabel('Preset')).toHaveValue('latest');
+  await expect(form(page).getByLabel('Preset').locator('option:checked')).toHaveText('Personal (latest fit)');
   expect(await inputValues(page)).toEqual(KEYS.map((k) => String(data.params[k])));
-  await expect(form(page).getByLabel('Show uncertainty (p5 to p95)')).not.toBeChecked();
-  expect((await datasets(page)).map((s) => s.label)).not.toContain('Top line p5');
-  await expect(page.locator('#uncertainty-note')).toBeHidden();
+  await expect(page.getByText(/uncertainty/i)).toHaveCount(0);
+  expect((await datasets(page)).map((s) => s.label).filter((l) => / p(5|95)$/.test(l))).toEqual([]);
+  const chartSettings = page.locator('#bands').getByRole('group', { name: 'Chart settings' });
+  await expect(chartSettings.getByLabel('Candles', { exact: true })).not.toBeChecked();
+  await expect(chartSettings.getByLabel('Candle size')).toBeDisabled();
+  await expect(form(page).getByLabel('Candles', { exact: true })).toHaveCount(0);
   await expect(page.locator('#warnings')).toBeHidden();
   expect(new URL(page.url()).search).toBe('');
 });
@@ -88,7 +92,7 @@ test('a URL round-trip restores the exact view', async ({ page, context }) => {
   await open(page);
   await form(page).locator('input[name=topC]').fill('123.45678901234567');
   await form(page).getByLabel('Bottom anchor').selectOption('ls');
-  await form(page).getByLabel('Show uncertainty (p5 to p95)').check();
+  await page.getByLabel('Candles', { exact: true }).check();
   await expect(form(page).getByLabel('Preset')).toHaveValue('custom');
   const url = page.url();
   const [values, sets] = [await inputValues(page), await datasets(page)];
@@ -98,7 +102,7 @@ test('a URL round-trip restores the exact view', async ({ page, context }) => {
   expect(await inputValues(other)).toEqual(values);
   expect(Number(values[3])).toBe(123.45678901234567);
   await expect(form(other).getByLabel('Bottom anchor')).toHaveValue('ls');
-  await expect(form(other).getByLabel('Show uncertainty (p5 to p95)')).toBeChecked();
+  await expect(other.getByLabel('Candles', { exact: true })).toBeChecked();
   expect(await datasets(other)).toEqual(sets);
   await other.close();
 });
@@ -129,27 +133,14 @@ test('a crossing setting shows a warning and is drawn as typed, not clamped', as
   expect(line.top(t)).toBeLessThan(line.fair(t));
 });
 
-test('uncertainty draws dotted p5 and p95 lines with no fill, adds ranges to the tooltip, and explains invalid draws', async ({ page }) => {
-  await open(page);
-  await form(page).getByLabel('Show uncertainty (p5 to p95)').check();
-  const ranges = (await datasets(page)).filter((s) => / p(5|95)$/.test(s.label));
-  expect(ranges.map((s) => s.label)).toEqual(['Top line p5', 'Top line p95', 'Bottom line p5', 'Bottom line p95']);
-  for (const s of ranges) {
-    expect(s.dash).toEqual([2, 3]);
-    expect(s.fill ?? false).toBe(false);
-  }
-  const report = JSON.parse((await page.request.get('/power-law/').then((r) => r.text())).match(/id="pl-data"[^>]*>(.*?)<\/script>/s)![1]!) as { bootstrap: { t: number; top: number[] }[] };
-  // Expected: the quarterly p5 and p95 around the tooltip's day, interpolated in log–log space.
-  const tip = await tooltipNear(page, '2030-01-01');
-  const j = report.bootstrap.findIndex((p) => p.t >= tip.t);
-  const [a, b] = [report.bootstrap[j - 1]!, report.bootstrap[j]!];
-  const w = Math.log(tip.t / a.t) / Math.log(b.t / a.t);
-  const at = (q: 0 | 2) => Math.exp(Math.log(a.top[q]!) * (1 - w) + Math.log(b.top[q]!) * w);
-  expect(tip.rows.find((r) => r.label === 'Top range, latest fit (p5–p95)')?.raw).toBe(`${formatPrice(at(0))}–${formatPrice(at(2))}`);
-  await expect(page.locator('#uncertainty-note')).toBeVisible();
-  await expect(page.locator('#uncertainty-note')).toContainText('291 draws (1.5%) were left out');
-  await form(page).getByLabel('Show uncertainty (p5 to p95)').uncheck();
-  expect((await datasets(page)).filter((s) => / p(5|95)$/.test(s.label))).toEqual([]);
+test('an old link with u=1 draws nothing extra, and Reset keeps the chart\'s candle settings', async ({ page }) => {
+  await open(page, 1280, '/power-law/?u=1');
+  expect((await datasets(page)).map((s) => s.label).filter((l) => / p(5|95)$/.test(l))).toEqual([]);
+  await page.getByLabel('Candles', { exact: true }).check();
+  await form(page).locator('input[name=topC]').fill('1.3');
+  await form(page).getByRole('button', { name: 'Reset' }).click();
+  await expect(form(page).getByLabel('Preset')).toHaveValue('latest');
+  await expect(page.getByLabel('Candles', { exact: true })).toBeChecked();
 });
 
 test('the arrow keys nudge each param by 1% at any scale, and any typed value stays valid', async ({ page }) => {

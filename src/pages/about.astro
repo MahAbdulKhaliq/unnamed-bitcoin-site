@@ -1,13 +1,13 @@
 ---
 // /about/: what the site is, the work that inspired it, and the way back to the owner's portfolio.
 import Base from '../layouts/Base.astro';
-import { PORTFOLIO_URL, SITE_NAME } from '../lib/site.ts';
+import { PORTFOLIO_URL, SITE_MARK_WORDS, SITE_NAME } from '../lib/site.ts';
 
 /** Credits, in the order the owner gave them. */
 const credits = [
   { href: 'https://charts.bitbo.io/long-term-power-law/', name: "Bitbo's long-term power law", what: 'the publicly available power-law chart, and the source of the Traditional preset.' },
   { href: 'https://x.com/Giovann35084111', name: 'Giovanni Santostasi', what: 'the original discoverer of the Bitcoin power law.', also: { href: 'https://www.reddit.com/user/Econophysicist1', name: 'u/Econophysicist1 on Reddit' } },
-  { href: 'https://betirement.com/', name: 'Betirement', what: 'its conservative power-law top model gave me the idea of a more conservative power law. The Latest fit itself is my own.' },
+  { href: 'https://betirement.com/', name: 'Betirement', what: 'its conservative power-law top model gave me the idea of a more conservative power law. The Personal (latest fit) model itself is my own.' },
   { href: 'https://btcpowerlaw.nl/', name: 'btcpowerlaw.nl', what: 'a clear, well-formatted power-law floor site.' },
 ];
 ---
@@ -26,7 +26,7 @@ const credits = [
     <section class="panel" aria-labelledby="about-what">
       <div class="panel-head"><h2 id="about-what">What this is</h2></div>
       <div class="panel-body">
-        <p>{SITE_NAME} is a portfolio project: a personal study of Bitcoin's price history, kept small and kept honest. It fits power-law lines to past cycle tops and bottoms, ranks today's price against every day since 2010, and tests how well the lines held on data they had not seen.</p>
+        <p><span class="sr-only">{SITE_NAME}</span><span class="site-mark" aria-hidden="true">{SITE_MARK_WORDS.map((w, i) => <>{i > 0 && ' '}<span class="initial">{w[0]}</span>{w.slice(1)}</>)}</span> is a portfolio project: a personal study of Bitcoin's price history, kept small and kept honest. It fits power-law lines to past cycle tops and bottoms, ranks today's price against every day since 2010, and tests how well the lines held on data they had not seen.</p>
         <p>It is not a trading tool and it makes no forecasts. The fitted lines describe past prices.</p>
         <a class="home-link" href={PORTFOLIO_URL}>More of my work on my portfolio</a>
       </div>

@@ -11,7 +11,7 @@ const drawn = (page: Page) =>
   });
 const overlap = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
-for (const [width, path] of [[1280, '/power-law/'], [375, '/power-law/'], [320, '/power-law/'], [1280, '/power-law/?u=1&projection=prototype']] as const) {
+for (const [width, path] of [[1280, '/power-law/'], [375, '/power-law/'], [320, '/power-law/'], [1280, '/power-law/?projection=prototype']] as const) {
   test(`${width} px ${path}: labels stay inside the plot and never overlap`, async ({ page }) => {
     await open(page, width, path);
     const { labels, area } = await drawn(page);

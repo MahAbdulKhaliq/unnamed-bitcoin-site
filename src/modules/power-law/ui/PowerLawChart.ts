@@ -1,4 +1,4 @@
-// Module 1's chart: price coloured by zone, the three lines, cycle markers, breaches, projections and (on request) the bootstrap range.
+// Module 1's chart: price coloured by zone, the three lines, cycle markers, breaches, projections.
 import type { ChartDataset, Plugin } from 'chart.js';
 import { axisTags } from '../../../lib/chart/axisTags.ts';
 import { dateTooltip, nearestIndex } from '../../../lib/chart/dateTooltip.ts';
@@ -13,7 +13,6 @@ import { zoomInput } from '../../../lib/chart/zoomInput.ts';
 import { tOf } from '../../../lib/time.ts';
 import { bands } from '../model/bands.ts';
 import { projectCycles, type FutureHalving, type OffsetRange } from '../model/project.ts';
-import type { BootstrapReport } from '../model/bootstrap.ts';
 import type { Extreme } from '../model/types.ts';
 import { breaches, priceZones, type Zone } from '../model/zones.ts';
 import { aggregate, isUp, PERIODS, slotOf, type Bar, type CandlePeriod, type ChartCandle } from './candles.ts';
@@ -27,12 +26,10 @@ export interface PowerLawChartData {
   extremes: Extreme[];
   /** Future halvings and halving-to-extreme offsets for each projection source. */
   projections: Record<ProjectionSource, { futureHalvings: FutureHalving[]; offsets: Record<Extreme['kind'], OffsetRange> }>;
-  /** The cycle bootstrap's p5/p50/p95 of each line, quarterly, for the latest fit. */
-  bootstrap: BootstrapReport['points'];
 }
 
 /** What the viewer controls. */
-export type ChartView = Pick<ViewState, 'params' | 'projection' | 'uncertainty' | 'candles' | 'candleSize'>;
+export type ChartView = Pick<ViewState, 'params' | 'projection' | 'candles' | 'candleSize'>;
 
 export type { ChartCandle } from './candles.ts';
 /** Days or weeks are drawn only at least this wide in pixels: zoomed out, they merge into weeks, then months (however narrow). */
@@ -92,18 +89,6 @@ function scene(data: PowerLawChartData, { params: p, projection }: ChartView) {
   return { line, zones, markers, projections };
 }
 
-/** The bootstrap's p5 and p95 of a line at t, interpolated in log–log space between the quarterly points; null outside them. */
-function rangeAt(points: PowerLawChartData['bootstrap'], key: 'top' | 'bottom', t: number): [number, number] | null {
-  const j = points.findIndex((pt) => pt.t >= t);
-  if (j < 0 || (j === 0 && points[0]!.t !== t)) return null;
-  const b = points[j]!;
-  if (b.t === t) return [b[key][0], b[key][2]];
-  const a = points[j - 1]!;
-  const w = Math.log(t / a.t) / Math.log(b.t / a.t);
-  const mix = (q: 0 | 2) => Math.exp(Math.log(a[key][q]) * (1 - w) + Math.log(b[key][q]) * w);
-  return [mix(0), mix(2)];
-}
-
 /** How close, in pixels, the cursor must be to a marker's centre for the tooltip to take its date: the marker plus a margin. */
 const SNAP_PX = 8;
 /** Marker radius: a step smaller on narrow charts, where markers sit closer together. Never above SNAP_PX. */
@@ -112,11 +97,6 @@ const LABEL_FONT = canvasFont(11, 450);
 const LABEL_H = 13;
 /** Gap from a marker's centre to its label. */
 const LABEL_OFFSET = 9;
-
-const RANGES = [
-  { label: 'Top range, latest fit (p5–p95)', name: 'Top line', color: COLORS.top, key: 'top' },
-  { label: 'Bottom range, latest fit (p5–p95)', name: 'Bottom line', color: COLORS.bottom, key: 'bottom' },
-] as const;
 
 export function createPowerLawChart(
   container: HTMLElement,
@@ -228,17 +208,6 @@ export function createPowerLawChart(
         borderColor: m.color,
         backgroundColor: m.filled ? m.color : 'rgba(0,0,0,0)',
       })),
-    // The uncertainty toggle: dotted p5 and p95 of the top and bottom lines, with no fill between them.
-    ...(view.uncertainty ? RANGES.filter((r) => !hidden.has(r.key)) : []).flatMap((r) =>
-      ([[0, 'p5'], [2, 'p95']] as const).map(([q, name]): ChartDataset<'line'> => ({
-        label: `${r.name} ${name}`,
-        data: data.bootstrap.map((pt) => ({ x: pt.t, y: pt[r.key][q] })),
-        borderColor: r.color,
-        borderWidth: 1.5,
-        borderDash: [2, 3],
-        pointRadius: 0,
-      })),
-    ),
   ];
 
   // Tooltip by date (RESEARCH §6): pointing at a marker (within SNAP_PX of it) takes its date, so its row can be
@@ -279,11 +248,7 @@ export function createPowerLawChart(
     for (const l of lines()) rows.push([l.label, l.color, s.line[l.key](t)]);
     for (const m of markers()) for (const pt of m.pts) if (Math.round(pt.t) === Math.round(t)) rows.push([m.label, m.color, pt.price]);
     const row = (label: string, color: string, value: string) => `<div class="tt-row"><i style="background:${color}"></i>${label}: <b>${value}</b></div>`;
-    let body = rows.map(([label, color, v]) => row(label, color, formatPrice(v))).join('');
-    for (const r of view.uncertainty ? RANGES.filter((x) => !hidden.has(x.key)) : []) {
-      const range = rangeAt(data.bootstrap, r.key, t);
-      if (range) body += row(r.label, r.color, `${formatPrice(range[0])}–${formatPrice(range[1])}`);
-    }
+    const body = rows.map(([label, color, v]) => row(label, color, formatPrice(v))).join('');
     return `<div class="tt-title">${formatDate(t)}</div>${body}`;
   };
 
@@ -531,7 +496,7 @@ export function createPowerLawChart(
 
   return {
     chart,
-    /** Redraws everything that depends on the view: lines, price colours, breaches, projections and ranges. */
+    /** Redraws everything that depends on the view: lines, price colours, breaches and projections. */
     update(next: ChartView) {
       view = next;
       s = scene(all, view);

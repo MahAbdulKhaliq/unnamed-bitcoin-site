@@ -133,6 +133,12 @@ Supersedes D2a's first bullet and its numbering.
 - **Canvas:** chart ticks, marker labels, axis tags and crosshair labels use the same family (`FONT_FAMILY`/`canvasFont` in `theme.ts`); the chart redraws once the face has loaded. Axis ticks drop from 12 to 11 px: Plex figures at 12 px left the 16 year ticks 2.2 px apart at 1026 px, under rule 2's 3 px.
 - **Phones:** Plex is wider than the system face, so the top bar keeps one price: the live price when it shows, otherwise the close without its date.
 
+## D6 Owner requests after the typeset pass (2026-12-08)
+- **Candles are chart settings.** The Candles checkbox and Candle size select sit in §1's header beside the expand icon (a "Chart settings" group). They stay fields of form#controls through the form attribute, so the URL keeps c= and cs=. Reset in Model settings restores the model and keeps them.
+- **Show uncertainty removed** (owner: buggy). Gone from the page: the checkbox, the dotted p5/p95 lines and tooltip ranges, the note, the u= URL field (old links ignore it) and the bootstrap points in the page data. The build still writes bootstrap.json; removing it from the pipeline is the owner's call.
+- **Preset renamed:** "Latest fit" is shown as "Personal (latest fit)" in the preset select, the section index, the §4 note and About. Its value stays `latest`.
+- **Site name initials in Bitcoin orange** (#f7931a, token --btc) wherever the name is drawn: top bar, home h1, About's first sentence. Only the name uses --btc; amber stays today's.
+
 ## D4 Other pages
 - **Home:**
   - The h1 is "Unnamed Bitcoin Site", plus the one-paragraph lede.
