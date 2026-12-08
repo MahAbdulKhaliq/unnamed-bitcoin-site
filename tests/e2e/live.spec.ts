@@ -2,7 +2,8 @@
 import { readFileSync } from 'node:fs';
 import { corsJson, expect, LIVE_API, test, type Page } from './test.ts';
 import { datasets, open, parseTip, pointOf, tAt, type Handle } from './chart-page.ts';
-import { statusText, tAtMs } from '../../src/modules/power-law/ui/live.ts';
+import { tAtMs } from '../../src/lib/live.ts';
+import { statusText } from '../../src/modules/power-law/ui/live.ts';
 import { formatPrice } from '../../src/lib/chart/format.ts';
 
 // Live times follow the reader's zone (local by default); pin it to UTC so the expected times are fixed.
@@ -68,6 +69,20 @@ test('a newer close joins the price line and the live price is a point after it,
   const t0 = await tip(page, atClose.x, atClose.y);
   expect(t0.rows.find((r) => r.label === 'BTC price')!.raw).toBe(formatPrice(prices.rows.at(-1)![1]));
   expect(t0.rows.some((r) => r.label === 'Live price')).toBe(false);
+});
+
+test('every page shows the live price in the top bar, from one check of the feed', async ({ page }) => {
+  await page.clock.setFixedTime(NOW);
+  const seen = await serve(page, [CLOSE], RATE);
+  for (const path of ['/', '/power-law/validation/', '/about/', '/power-law/']) {
+    await page.goto(path);
+    const bar = page.locator('#site-live');
+    await expect(bar, path).toBeVisible();
+    await expect(bar.locator('b'), path).toHaveText(formatPrice(RATE.price));
+  }
+  // The power-law page draws the price too, but shares the top bar's check rather than starting its own.
+  await expect(page.locator('#live-status')).toContainText(`Live price ${formatPrice(RATE.price)}`);
+  expect(seen.rate).toBe(4);
 });
 
 test('with no newer close the live point follows the committed data, and the status says so', async ({ page }) => {

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { candlesUrl, checkLive, startLive, closesUrl, parseCandles, parseCloses, parseRate, RATE_URL, statusText, tAtMs, utcTime, type LiveState } from '../ui/live.ts';
+import { checkLive, closesUrl, parseCloses, parseRate, RATE_URL, startLive, tAtMs, type LiveState } from '../../../lib/live.ts';
+import { candlesUrl, parseCandles, statusText, utcTime } from '../ui/live.ts';
 import { parseUtcDate, tOf } from '../../../lib/time.ts';
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });

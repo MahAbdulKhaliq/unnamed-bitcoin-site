@@ -9,7 +9,7 @@ import { dateOf, parseUtcDate, tOf } from '../../src/lib/time.ts';
 import { latestFit } from '../../src/modules/power-law/model/latest.ts';
 import { standing, type Share, type Standing } from '../../src/modules/power-law/model/standing.ts';
 import type { Params } from '../../src/modules/power-law/model/types.ts';
-import { tAtMs } from '../../src/modules/power-law/ui/live.ts';
+import { tAtMs } from '../../src/lib/live.ts';
 
 /** standing() for settings that have a band, where it always returns a result. */
 const rank = (...a: Parameters<typeof standing>) => standing(...a)!;
