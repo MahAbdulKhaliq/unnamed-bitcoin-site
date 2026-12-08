@@ -17,7 +17,7 @@ The owner first, studying where price sits against the fitted lines and how unus
 
 THESIS: A dark research almanac: the page is a numbered set of sections, each a graphite panel, with a running section index that carries each section's key figure. It refuses both the single long column of prose and the crypto trading terminal.
 
-OWN-WORLD: Graphite ground #0f1216, panels #141920 split by 1px seams #252d36, ink #dfe4ea, muted #8693a1; line inks orange top, green fair, blue bottom; amber #f2b134 reserved for today only (live price, today's line and axis tag, the readout figure). System sans, tabular figures everywhere, section numbers §1 to §6 in amber-free muted caps beside panel titles. No cards with shadows, no gradients except the band gauge.
+OWN-WORLD: Graphite ground #0f1216, panels #141920 split by 1px seams #252d36, ink #dfe4ea, muted #8693a1; line inks orange top, green fair, blue bottom; amber #f2b134 reserved for today only (live price, today's line and axis tag, the readout figure). IBM Plex Sans (self-hosted variable, owner 2026-12-08, replacing the system sans for readability), tabular figures everywhere, section numbers §1 to §6 in amber-free muted caps beside panel titles. No cards with shadows, no gradients except the band gauge.
 
 STORY: The visitor sees the chart and where Bitcoin stands together, understands today's place between the lines in one glance (gauge plus sentence), adjusts the settings directly under the chart and watches both update, then reads the notes, eras, cycle bottoms and validation link below.
 

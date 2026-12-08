@@ -7,6 +7,9 @@ import { MAX_DATA_AGE_DAYS } from '../lib/staleness.ts';
 import { parseUtcDate, tOf } from '../lib/time.ts';
 import { SITE_MARK, SITE_NAME } from '../lib/site.ts';
 import { navModules } from '../modules/registry.ts';
+// IBM Plex Sans (OFL), self-hosted: the CSS declares every subset by unicode-range, so a page fetches only the scripts it uses.
+import '@fontsource-variable/ibm-plex-sans/wght.css';
+import plexLatin from '@fontsource-variable/ibm-plex-sans/files/ibm-plex-sans-latin-wght-normal.woff2?url';
 import '../styles/site.css';
 
 interface Props {
@@ -26,6 +29,7 @@ const links = [...navModules().map((m) => ({ href: `/${m.id}/`, title: m.title }
     <meta name="robots" content="noindex, nofollow" />
     <meta name="color-scheme" content="dark" />
     <meta name="theme-color" content="#0b0e11" />
+    <link rel="preload" href={plexLatin} as="font" type="font/woff2" crossorigin />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <title>{title === SITE_NAME ? title : `${title} · ${SITE_NAME}`}</title>
   </head>
@@ -35,7 +39,7 @@ const links = [...navModules().map((m) => ({ href: `/${m.id}/`, title: m.title }
       <nav aria-label="Modules">
         {links.map((l) => <a href={l.href} aria-current={here.startsWith(l.href) ? 'page' : undefined}>{l.title}</a>)}
       </nav>
-      <p class="site-price" id="site-price"><span class="site-live" id="site-live" hidden><b data-live-price></b><span>live, <time data-live-time></time></span></span><span class="site-close"><b>{formatPrice(lastClose)}</b><span>close, {formatDate(tOf(parseUtcDate(dataTo)))}</span></span></p>
+      <p class="site-price" id="site-price"><span class="site-live" id="site-live" hidden><b data-live-price></b><span>live, <time data-live-time></time></span></span><span class="site-close"><b>{formatPrice(lastClose)}</b><span>close<span class="site-close-date">, {formatDate(tOf(parseUtcDate(dataTo)))}</span></span></span></p>
     </header>
     <main class="page">
       <p class="stale" id="stale-notice" data-data-to={dataTo} hidden>

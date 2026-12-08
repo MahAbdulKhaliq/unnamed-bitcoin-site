@@ -127,6 +127,12 @@ Supersedes D2a's first bullet and its numbering.
 - **Halving lines.** Each halving is a vertical line on the chart, drawn under the series: past halvings dashed, estimated future ones (from the selected projection) fainter and dotted. A legend entry, "Halving (fainter: estimated)", toggles them.
 - **Enlarge as an icon.** The Enlarge chart control is a 28 px icon button (arrows out; arrows in while enlarged), keeping the name "Enlarge chart" and aria-pressed; its tooltip says Enlarge or Shrink.
 
+## D5 Typography (owner, 2026-12-08)
+- **Face:** IBM Plex Sans, variable (100 to 700), self-hosted from `@fontsource-variable/ibm-plex-sans` (OFL). The CSS declares each subset by unicode-range, so pages fetch only Latin (45.7 KB, preloaded) and Latin Extended when used. An Arial fallback is set to Plex's vertical metrics so the swap moves little. Plex has no ₿ glyph; the site mark's ₿ comes from the system symbol font.
+- **One family, five roles:** meta 12 px (table headers, §, asides, index figures); data and controls 14 px (tables, top-bar meta, footer); notes 15 px with line height 1.6; body 16 px; panel titles 15 px at 600; section h2 19 px; display 23 px (readout and home headlines) and 30 px (h1). Body runs at weight 420 on the dark ground; headings at 600.
+- **Canvas:** chart ticks, marker labels, axis tags and crosshair labels use the same family (`FONT_FAMILY`/`canvasFont` in `theme.ts`); the chart redraws once the face has loaded. Axis ticks drop from 12 to 11 px: Plex figures at 12 px left the 16 year ticks 2.2 px apart at 1026 px, under rule 2's 3 px.
+- **Phones:** Plex is wider than the system face, so the top bar keeps one price: the live price when it shows, otherwise the close without its date.
+
 ## D4 Other pages
 - **Home:**
   - The h1 is "Unnamed Bitcoin Site", plus the one-paragraph lede.

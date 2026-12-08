@@ -2,6 +2,7 @@
 // order when they would overlap, plus an optional dotted guide across the plot. Tags sit outside the plot area,
 // so nothing is filled inside it.
 import type { Chart, Plugin } from 'chart.js';
+import { canvasFont } from './theme.ts';
 
 export interface AxisTag {
   id: string;
@@ -17,7 +18,7 @@ export interface PlacedTag extends AxisTag {
 }
 
 export const TAG_H = 18;
-const TAG_FONT = '600 11px system-ui, -apple-system, "Segoe UI", sans-serif';
+const TAG_FONT = canvasFont(11, 600);
 const TAG_INK = '#0b0e11';
 
 /**

@@ -59,7 +59,7 @@ const years = [2013, 2016, 2019, 2022, 2025].map((y) => ({ y, x: spark.x(tOf(par
     .spark:focus-visible { outline: 2px solid var(--today); outline-offset: 2px; }
     .spark svg { display: block; width: 100%; height: auto; }
     .spark .grid { stroke: var(--grid); stroke-width: 1; }
-    .spark text { fill: var(--muted); font-size: 12px; font-family: inherit; font-variant-numeric: tabular-nums; }
+    .spark text { fill: var(--muted); font-size: var(--fs-xs); font-family: inherit; font-variant-numeric: tabular-nums; }
     .spark path { fill: none; stroke-linejoin: round; }
     .modules { list-style: none; margin: var(--sp-6) 0 0; padding: 0; max-width: var(--measure); }
     .modules li { padding: var(--sp-4) 0; border-top: 1px solid var(--grid); }

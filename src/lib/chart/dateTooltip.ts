@@ -1,4 +1,5 @@
 import type { Plugin } from 'chart.js';
+import { canvasFont } from './theme.ts';
 
 /** Index of the value in ascending `sorted` closest to `t` on a log scale. */
 export function nearestIndex(sorted: readonly number[], t: number): number {
@@ -28,7 +29,7 @@ export interface DateTooltipOptions {
   axisLabels?: { date: (x: number, distance: (x: number, y: number) => number) => string; price: (y: number) => string };
 }
 
-const LABEL_FONT = '600 11px system-ui, -apple-system, "Segoe UI", sans-serif';
+const LABEL_FONT = canvasFont(11, 600);
 const LABEL_H = 18;
 
 /**

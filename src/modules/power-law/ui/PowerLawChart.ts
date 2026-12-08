@@ -6,7 +6,7 @@ import { formatDate, formatPrice, formatPriceTick } from '../../../lib/chart/for
 import { logTicks } from '../../../lib/chart/logTicks.ts';
 import { Chart } from '../../../lib/chart/setup.ts';
 import { placeLabels, type Box, type LabelRequest, type PlacedLabel } from '../../../lib/chart/labels.ts';
-import { COLORS, readTheme } from '../../../lib/chart/theme.ts';
+import { canvasFont, COLORS, readTheme } from '../../../lib/chart/theme.ts';
 import { MOBILE_BREAKPOINT, X_MAX, X_MIN, tickLabels, ticksFor } from '../../../lib/chart/yearTicks.ts';
 import { clampSpan, isFull, X_LIMITS, Y_LIMITS, type Range, type Span } from '../../../lib/chart/zoom.ts';
 import { zoomInput } from '../../../lib/chart/zoomInput.ts';
@@ -108,7 +108,7 @@ function rangeAt(points: PowerLawChartData['bootstrap'], key: 'top' | 'bottom', 
 const SNAP_PX = 8;
 /** Marker radius: a step smaller on narrow charts, where markers sit closer together. Never above SNAP_PX. */
 const markerRadius = (chartWidth: number, triangle: boolean) => (chartWidth < MOBILE_BREAKPOINT ? 4 : 5) + (triangle ? 1 : 0);
-const LABEL_FONT = '11px system-ui, -apple-system, "Segoe UI", sans-serif';
+const LABEL_FONT = canvasFont(11, 450);
 const LABEL_H = 13;
 /** Gap from a marker's centre to its label. */
 const LABEL_OFFSET = 9;
@@ -486,6 +486,8 @@ export function createPowerLawChart(
       zoomInput({ zoom: (r) => setRange(r), reset: () => setRange(null), boxColor: () => theme.text2 }),
     ],
   });
+  // Canvas text does not wait for web fonts: draw again once the face has loaded, so labels are placed with its widths.
+  document.fonts.load(LABEL_FONT).then(() => chart.update('none'), () => {});
 
   /** Points the scales at the current range: the default view leaves the price axis to Chart.js. */
   const applyRange = () => {
