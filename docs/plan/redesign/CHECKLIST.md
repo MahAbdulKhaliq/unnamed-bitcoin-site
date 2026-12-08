@@ -20,7 +20,7 @@ Design: [DESIGN.md](DESIGN.md). QA: [QA.md](QA.md). Each phase ends with `npm ru
 - [x] R2b.4 Copy trimmed; the lede is in §4 Notes. **Done when:** no panel aside or lede remains above the chart, and the legend, zoom hint and method note are shorter.
 - [x] R2b.5 Legend toggles (`PowerLawChart.ts` `setHidden`, legend buttons). **Done when:** a test hides each toggle's datasets and labels and shows them again, and price and candle entries are not buttons.
 - [x] R2b.6 Dark-plot colours and the gauge gradient (`theme.ts`). **Done when:** a unit test holds every series colour at 3:1 or more against the plot.
-- [ ] R2b.7 Earlier candle source: research, then the owner decides. **Done when:** the owner has the options and picks one, or none.
+- [x] R2b.7 Earlier candle source: research, then the owner decides. **Done when:** the owner has the options and picks one, or none. Owner, 2026-12-08: none; keep the close line before Aug 2011.
 
 ## Phase R3: Chart finish
 - [ ] R3.1 COLORS retuned for the dark plot (`theme.ts`), at least 3:1 against the plot. **Done when:** a unit test checks the contrast of each colour, and chart-rules.spec passes.

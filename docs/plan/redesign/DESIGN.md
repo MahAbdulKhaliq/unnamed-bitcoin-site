@@ -103,7 +103,7 @@ Supersedes D2a's first bullet and its numbering.
 - **Legend toggles.** Under the chart, each line and marker entry is a toggle button (aria-pressed) that hides or shows its series with its labels, whiskers and tooltip rows: Top, Fair, Bottom, cycle tops and bottoms, provisional and projected markers, first close above the top line, projected date ranges, excluded points. Price, live price, candles and the dashed-line key are not toggles.
 - **Colours (from D3, done early):** a near-ink price line and brighter top, fair and bottom lines for the dark plot, each at least 3:1 against #11161c.
 - **Gauge gradient:** the band gauge runs from the bottom line's colour to the top line's colour, with today's amber tick outlined in the panel colour.
-- **Earlier candles:** a source for daily OHLC before Aug 2011 is being researched; Coin Metrics' free tier has none.
+- **Earlier candles: none (owner, 2026-12-08).** No free source with clear terms covers Jul 2010 to Aug 2011: Coin Metrics' free tier has no OHLC that early, CoinDesk/CryptoCompare and CoinGecko bar display, Yahoo starts in 2014, bitcoincharts' Mt.Gox trades have no published licence, and the Kaggle daily sets have unclear provenance. Before Bitstamp's first candle the chart keeps the daily close line.
 
 ## D3 Chart finish
 - **Colours:** COLORS are retuned for the dark plot (#11161c):
