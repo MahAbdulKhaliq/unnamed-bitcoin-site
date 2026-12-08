@@ -6,7 +6,7 @@ import type { Anchor } from './model/types.ts';
 import { validate } from './model/validation.ts';
 import { sameModel, type Vintage, type VintageFile } from './model/vintages.ts';
 
-export const ANCHOR: Anchor = 'latest';
+const ANCHOR: Anchor = 'latest';
 const vintagePath = (year: number) => `vintages/${year}.json`;
 
 /**

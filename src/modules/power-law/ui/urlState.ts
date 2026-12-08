@@ -60,7 +60,7 @@ export function decodeView(query: string, defaults: ViewState): ViewState {
   const size = q.get('cs');
   const flag = (k: string, d: boolean) => (q.get(k) === '1' ? true : q.get(k) === '0' ? false : d);
   return {
-    params: Object.fromEntries(PARAM_KEYS.map((k) => [k, num(k)])) as unknown as ViewParams,
+    params: Object.fromEntries(PARAM_KEYS.map((k) => [k, num(k)])) as ViewParams,
     anchor: parseAnchor(q.get('anchor')) ?? defaults.anchor,
     projection: projection === 'measured' || projection === 'prototype' ? projection : defaults.projection,
     candles: flag('c', defaults.candles),

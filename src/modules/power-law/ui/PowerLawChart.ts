@@ -33,7 +33,6 @@ export interface PowerLawChartData {
 /** What the viewer controls. */
 export type ChartView = Pick<ViewState, 'params' | 'projection' | 'candles' | 'candleSize'>;
 
-export type { ChartCandle } from './candles.ts';
 /** Days or weeks are drawn only at least this wide in pixels: zoomed out, they merge into weeks, then months (however narrow). */
 export const CANDLE_MIN_PX = 3;
 
