@@ -382,19 +382,18 @@ const legend: { group: string; items: Key[] }[] = [
     import { mountControls, type Presets } from './ui/Controls.ts';
     import { createPowerLawChart, type ChartGroup, type PowerLawChart, type PowerLawChartData } from './ui/PowerLawChart.ts';
     import { mountAccordions } from '../../lib/accordion.ts';
-    import { formatPrice } from '../../lib/chart/format.ts';
     import type { ViewState } from './ui/urlState.ts';
-    import { candlesUrl, parseCandles, startLive, statusText, tAtMs, type LiveState } from './ui/live.ts';
+    import { candlesUrl, parseCandles, priceSeries, statusText } from './ui/live.ts';
+    import { onLive, type LiveState } from '../../lib/live.ts';
     import { clock, motionOn, onSettings } from '../../lib/settings.ts';
-    import { countUp, pulsePrice, rollText } from '../../lib/motion.ts';
+    import { countUp } from '../../lib/motion.ts';
     import { standing } from './model/standing.ts';
     import { pct, renderStanding } from './ui/standing.ts';
     import type { CandlePeriod, ChartCandle } from './ui/candles.ts';
     import { parseUtcDate, tOf } from '../../lib/time.ts';
     const data = JSON.parse(document.getElementById('pl-data')!.textContent!) as PowerLawChartData & { presets: Presets };
-    let chart: PowerLawChart | undefined;
     const zoomReset = document.getElementById('zoom-reset') as HTMLButtonElement;
-    zoomReset.addEventListener('click', () => chart?.resetZoom());
+    zoomReset.addEventListener('click', () => chart.resetZoom());
     mountAccordions();
 
     // Enlarge: the chart takes the whole row and the readout steps aside; a link to the readout brings it back.
@@ -406,7 +405,7 @@ const legend: { group: string; items: Key[] }[] = [
       enlarge.title = on ? 'Shrink chart' : 'Enlarge chart';
       // Resize now rather than on the observer's next frame, so the tick tier and candles follow at once (and the
       // view transition's new snapshot shows the chart drawn at its new size).
-      chart?.chart.resize();
+      chart.chart.resize();
     };
     let transitions = 0;
     const setEnlarged = (on: boolean) => {
@@ -436,26 +435,9 @@ const legend: { group: string; items: Key[] }[] = [
         b.setAttribute('aria-pressed', String(on));
         if (on) hiddenGroups.delete(group);
         else hiddenGroups.add(group);
-        chart?.setHidden(hiddenGroups);
+        chart.setHidden(hiddenGroups);
       });
     }
-
-    // The live price in the top bar, beside the last close.
-    const siteLive = document.getElementById('site-live')!;
-    // The price before this one, so a rise flashes green and a fall red (the first price has nothing to compare with).
-    let prevLivePrice: number | null = null;
-    const showSiteLive = (rate: { at: number; price: number } | null) => {
-      siteLive.hidden = !rate;
-      if (!rate) return;
-      const priceEl = siteLive.querySelector<HTMLElement>('[data-live-price]')!;
-      rollText(priceEl, formatPrice(rate.price));
-      if (prevLivePrice !== null && rate.price !== prevLivePrice) pulsePrice(priceEl, rate.price > prevLivePrice ? 'up' : 'down');
-      prevLivePrice = rate.price;
-      const time = siteLive.querySelector('time')!;
-      time.dateTime = new Date(rate.at).toISOString();
-      time.dataset.clock = 'short';
-      time.textContent = clock(rate.at, true);
-    };
 
     // Candles: the committed Bitstamp file, fetched the first time they are switched on, plus Bitstamp's newer days
     // (today's still forming), fetched again with each live check.
@@ -496,7 +478,7 @@ const legend: { group: string; items: Key[] }[] = [
           // Bitstamp unreachable: the committed candles still show.
         }
         candleState = 'ready';
-        chart?.setCandles([...file.rows, ...newer]);
+        chart.setCandles([...file.rows, ...newer]);
       } catch {
         candleFile = undefined;
         candleState = 'error';
@@ -507,6 +489,19 @@ const legend: { group: string; items: Key[] }[] = [
       candlePeriod = period;
       showCandleHint();
     };
+    // The settings form gives the first view (from the URL, else the latest preset); the chart starts from it.
+    const initial = mountControls({
+      form: document.getElementById('controls') as HTMLFormElement,
+      warnings: document.getElementById('warnings')!,
+      presets: data.presets,
+      extremes: data.extremes,
+      onChange: (v) => {
+        chart.update(v);
+        showView(v);
+      },
+    });
+    const chart = createPowerLawChart(document.getElementById('chart')!, document.getElementById('tt')!, data, initial, { onZoom: (zoomed) => (zoomReset.hidden = !zoomed), onCandles });
+    chart.setHidden(hiddenGroups);
     // Where Bitcoin stands: recomputed for every settings change and every live check.
     const standingBody = document.getElementById('standing-body')!;
     const standingHeadline = document.getElementById('standing-headline')!;
@@ -519,17 +514,14 @@ const legend: { group: string; items: Key[] }[] = [
     };
     const indexFigure = (id: string, text: string) => (document.querySelector(`[data-index=${id}]`)!.textContent = text);
     let standingShown = false;
-    let standingView: ViewState | undefined;
-    let standingCloses: [number, number][] = [];
-    let standingRate: { at: number; t: number; price: number } | null = null;
+    let view = initial;
+    /** The closes and live price the chart and the readout both show; each live check replaces it. */
+    let series = priceSeries(data.prices, [], null);
     const refreshStanding = () => {
-      if (!standingView) return;
-      const lastT = data.prices.at(-1)![0];
-      const days = [...data.prices, ...standingCloses.filter(([t]) => t > lastT)];
+      const { prices: days, live } = series;
       const last = days.at(-1)!;
-      const live = standingRate && standingRate.t > last[0] ? standingRate : null;
       const now = live ? { t: live.t, price: live.price, source: 'live' as const } : { t: last[0], price: last[1], source: 'close' as const };
-      const s = standing({ days, halvings: data.halvings, extremes: data.extremes, params: standingView.params, now });
+      const s = standing({ days, halvings: data.halvings, extremes: data.extremes, params: view.params, now });
       renderStanding(standingHeadline, standingBody, s, live && { at: live.at, label: (ms) => clock(ms) }, standingParts);
       const kind = s?.now.side === 'above' ? 'top' : 'bottom';
       indexFigure('standing', s ? `${s.now.side === 'below' ? 'worse' : 'better'} than ${pct(s.recent)}` : 'no ranking');
@@ -543,27 +535,18 @@ const legend: { group: string; items: Key[] }[] = [
       if (!standingShown && location.hash === '#standing') requestAnimationFrame(() => document.getElementById('standing')!.scrollIntoView());
       standingShown = true;
     };
-    mountControls({
-      form: document.getElementById('controls') as HTMLFormElement,
-      warnings: document.getElementById('warnings')!,
-      presets: data.presets,
-      extremes: data.extremes,
-      onChange: (v) => {
-        if (chart) chart.update(v);
-        else {
-          chart = createPowerLawChart(document.getElementById('chart')!, document.getElementById('tt')!, data, v, { onZoom: (zoomed) => (zoomReset.hidden = !zoomed), onCandles });
-          chart.setHidden(hiddenGroups);
-        }
-        candlesWanted = v.candles;
-        candlesFit = v.candleSize === 'auto';
-        if (candlesWanted && candleState !== 'ready' && candleState !== 'loading') void loadCandles();
-        showCandleHint();
-        standingView = v;
-        refreshStanding();
-        const preset = (document.querySelector('select[name=preset]') as HTMLSelectElement).selectedOptions[0];
-        indexFigure('settings', preset?.textContent ?? '');
-      },
-    });
+    /** Applies a view to everything beside the chart: the candles, the readout and the index. */
+    const showView = (v: ViewState) => {
+      view = v;
+      candlesWanted = v.candles;
+      candlesFit = v.candleSize === 'auto';
+      if (candlesWanted && candleState !== 'ready' && candleState !== 'loading') void loadCandles();
+      showCandleHint();
+      refreshStanding();
+      const preset = (document.querySelector('select[name=preset]') as HTMLSelectElement).selectedOptions[0];
+      indexFigure('settings', preset?.textContent ?? '');
+    };
+    showView(initial);
     // The index marks the section at the top of the window.
     const indexLinks = new Map([...document.querySelectorAll<HTMLAnchorElement>('[data-sec]')].map((a) => [a.dataset.sec!, a]));
     const onScreen = new Set<string>();
@@ -590,22 +573,17 @@ const legend: { group: string; items: Key[] }[] = [
       if (lastLive) status.textContent = statusText(lastLive, site, (ms) => clock(ms));
       refreshStanding();
     });
-    startLive({
-      lastDate: site.lastDate,
-      onUpdate: (got) => {
-        if (got.closesOk) liveCloses = got.closes;
-        const st = { ...got, closes: liveCloses };
-        lastLive = st;
-        status.textContent = statusText(st, site, (ms) => clock(ms));
-        showSiteLive(st.rate);
-        chart?.setLive(st.closes.map(([d, v]): [number, number] => [tOf(parseUtcDate(d)), v]), st.rate && { t: tAtMs(st.rate.at), price: st.rate.price });
-        standingCloses = st.closes.map(([d, v]): [number, number] => [tOf(parseUtcDate(d)), v]);
-        standingRate = st.rate && { at: st.rate.at, t: tAtMs(st.rate.at), price: st.rate.price };
-        refreshStanding();
-        if (candlesWanted && candleState === 'ready') void loadCandles();
-      },
+    onLive(site.lastDate, (got) => {
+      if (got.closesOk) liveCloses = got.closes;
+      const st = { ...got, closes: liveCloses };
+      lastLive = st;
+      status.textContent = statusText(st, site, (ms) => clock(ms));
+      series = priceSeries(data.prices, st.closes, st.rate);
+      chart.setLive(series);
+      refreshStanding();
+      if (candlesWanted && candleState === 'ready') void loadCandles();
     });
     // A handle for the browser checks in tests/e2e and the verify skill.
-    (window as unknown as { __powerLaw: PowerLawChart }).__powerLaw = chart!;
+    (window as unknown as { __powerLaw: PowerLawChart }).__powerLaw = chart;
   </script>
 </Base>

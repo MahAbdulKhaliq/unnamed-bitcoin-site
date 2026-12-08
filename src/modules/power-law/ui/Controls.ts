@@ -14,10 +14,12 @@ export interface ControlsOptions {
   warnings: HTMLElement;
   presets: Presets;
   extremes: Extreme[];
+  /** Called with each view the reader makes; the first view is returned by mountControls instead. */
   onChange: (v: ViewState) => void;
 }
 
-export function mountControls({ form, warnings, presets, extremes, onChange }: ControlsOptions) {
+/** Wires the form and shows the view in the URL (or the latest preset), which it returns. */
+export function mountControls({ form, warnings, presets, extremes, onChange }: ControlsOptions): ViewState {
   const field = <T extends HTMLElement>(name: string) => form.elements.namedItem(name) as T;
   const preset = field<HTMLSelectElement>('preset');
   const anchor = field<HTMLSelectElement>('anchor');
@@ -29,8 +31,8 @@ export function mountControls({ form, warnings, presets, extremes, onChange }: C
   const display = (v: ViewState) => ({ candles: v.candles, candleSize: v.candleSize });
   const presetOf = (v: ViewState) => PRESETS.find((k) => sameView(v, { ...presets[k], ...display(v) })) ?? 'custom';
 
-  /** Shows `v` everywhere except the input being typed into, writes the URL, and redraws. */
-  function show(v: ViewState, typing?: HTMLInputElement) {
+  /** Shows `v` everywhere except the input being typed into, and writes the URL. */
+  function render(v: ViewState, typing?: HTMLInputElement) {
     view = v;
     for (const k of PARAM_KEYS) {
       const input = field<HTMLInputElement>(k);
@@ -47,6 +49,10 @@ export function mountControls({ form, warnings, presets, extremes, onChange }: C
     warnings.hidden = problems.length === 0;
     const q = encodeView(v, presets.latest);
     history.replaceState(null, '', `${q ? `?${q}` : location.pathname}${location.hash}`);
+  }
+  /** Shows a view the reader made, and redraws. */
+  function show(v: ViewState, typing?: HTMLInputElement) {
+    render(v, typing);
     onChange(v);
   }
 
@@ -81,5 +87,6 @@ export function mountControls({ form, warnings, presets, extremes, onChange }: C
   // Reset restores the model; the candle settings belong to the chart and stay.
   field<HTMLButtonElement>('reset').addEventListener('click', () => show({ ...presets.latest, ...display(view) }));
 
-  show(view);
+  render(view);
+  return view;
 }

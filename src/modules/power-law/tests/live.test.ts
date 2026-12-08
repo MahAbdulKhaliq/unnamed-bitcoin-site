@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { candlesUrl, checkLive, startLive, closesUrl, parseCandles, parseCloses, parseRate, RATE_URL, statusText, tAtMs, utcTime, type LiveState } from '../ui/live.ts';
+import { checkLive, closesUrl, parseCloses, parseRate, RATE_URL, startLive, tAtMs, type LiveState } from '../../../lib/live.ts';
+import { candlesUrl, parseCandles, priceSeries, statusText, utcTime } from '../ui/live.ts';
 import { parseUtcDate, tOf } from '../../../lib/time.ts';
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
@@ -181,5 +182,27 @@ describe('startLive', () => {
     expect(logged).toHaveBeenCalledWith(new Error('draw failed'));
     logged.mockRestore();
     stop();
+  });
+});
+
+describe('the price series the chart and the readout share', () => {
+  const t5 = tOf(parseUtcDate('2026-12-05'));
+  const committed: [number, number][] = [[t5 - 1, 41000], [t5, 42000]];
+
+  test('closes after the committed data join it; older ones are ignored', () => {
+    const s = priceSeries(committed, [['2026-12-05', 1], ['2026-12-06', 46100]], null);
+    expect(s.prices).toEqual([...committed, [t5 + 1, 46100]]);
+    expect(s.live).toBeNull();
+  });
+
+  test('with no newer close the committed array itself is used', () => {
+    expect(priceSeries(committed, [], null).prices).toBe(committed);
+  });
+
+  test('the live rate counts only when it is newer than the last close', () => {
+    const rate = { at: Date.parse('2026-12-06T22:25:00Z'), price: 46250.7 };
+    expect(priceSeries(committed, [], rate).live).toEqual({ ...rate, t: tAtMs(rate.at) });
+    // A close for Dec 7 makes the Dec 6 evening rate older than the data.
+    expect(priceSeries(committed, [['2026-12-07', 47000]], rate).live).toBeNull();
   });
 });

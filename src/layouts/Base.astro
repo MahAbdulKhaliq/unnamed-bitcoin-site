@@ -46,7 +46,7 @@ const links = [...navModules().map((m) => ({ href: `/${m.id}/`, title: m.title }
       <nav aria-label="Modules" id="site-nav">
         {links.map((l) => <a href={l.href} aria-current={here.startsWith(l.href) ? 'page' : undefined}>{l.title}</a>)}
       </nav>
-      <p class="site-price" id="site-price"><span class="site-live" id="site-live" hidden><b data-live-price></b><span>live<span class="site-when">, <time data-live-time></time></span></span></span><span class="site-close"><b>{formatPrice(lastClose)}</b><span>close<span class="site-close-date">, {formatDate(tOf(parseUtcDate(dataTo)))}</span></span></span></p>
+      <p class="site-price" id="site-price" data-data-to={dataTo}><span class="site-live" id="site-live" hidden><b data-live-price></b><span>live<span class="site-when">, <time data-live-time data-clock="short"></time></span></span></span><span class="site-close"><b>{formatPrice(lastClose)}</b><span>close<span class="site-close-date">, {formatDate(tOf(parseUtcDate(dataTo)))}</span></span></span></p>
       <SettingsPanel />
       <button class="menu-toggle" id="menu-toggle" type="button" aria-controls="site-nav" aria-expanded="false" aria-label="Menu"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path class="l1" d="M3 6h14" /><path class="l2" d="M3 10h14" /><path class="l3" d="M3 14h14" /></svg></button>
     </header>
@@ -100,6 +100,28 @@ const links = [...navModules().map((m) => ({ href: `/${m.id}/`, title: m.title }
       });
       document.addEventListener('click', (e) => {
         if (isOpen() && !header.contains(e.target as Node)) setOpen(false);
+      });
+    </script>
+    <script>
+      // The live price in the top bar, beside the last close, on every page.
+      import { formatPrice } from '../lib/chart/format.ts';
+      import { onLive } from '../lib/live.ts';
+      import { pulsePrice, rollText } from '../lib/motion.ts';
+      import { clock } from '../lib/settings.ts';
+      const bar = document.getElementById('site-price')!;
+      const live = document.getElementById('site-live')!;
+      const priceEl = live.querySelector<HTMLElement>('[data-live-price]')!;
+      const time = live.querySelector('time')!;
+      // The price before this one, so a rise flashes green and a fall red (the first price has nothing to compare with).
+      let prev: number | null = null;
+      onLive(bar.dataset.dataTo!, ({ rate }) => {
+        live.hidden = !rate;
+        if (!rate) return;
+        rollText(priceEl, formatPrice(rate.price));
+        if (prev !== null && rate.price !== prev) pulsePrice(priceEl, rate.price > prev ? 'up' : 'down');
+        prev = rate.price;
+        time.dateTime = new Date(rate.at).toISOString();
+        time.textContent = clock(rate.at, true);
       });
     </script>
     <script>
