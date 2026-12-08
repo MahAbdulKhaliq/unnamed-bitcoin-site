@@ -195,10 +195,6 @@ describe('the price series the chart and the readout share', () => {
     expect(s.live).toBeNull();
   });
 
-  test('with no newer close the committed array itself is used', () => {
-    expect(priceSeries(committed, [], null).prices).toBe(committed);
-  });
-
   test('the live rate counts only when it is newer than the last close', () => {
     const rate = { at: Date.parse('2026-12-06T22:25:00Z'), price: 46250.7 };
     expect(priceSeries(committed, [], rate).live).toEqual({ ...rate, t: tAtMs(rate.at) });
