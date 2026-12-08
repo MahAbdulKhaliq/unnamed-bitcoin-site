@@ -165,6 +165,14 @@ a:hover { text-decoration-color: currentColor; }
 .panel-body { padding: var(--sp-4); }
 .panel-body > :first-child { margin-top: 0; }
 .panel-body > :last-child { margin-bottom: 0; }
+/* Collapsible panels: the whole header is the button. */
+.panel-head h2 { flex:1; display:flex; }
+.acc { all:unset; box-sizing:border-box; flex:1; display:flex; align-items:baseline; gap:var(--sp-3); cursor:pointer; font:inherit; color:inherit; }
+.acc:focus-visible { outline:2px solid var(--focus); outline-offset:4px; border-radius:2px; }
+.acc::after { content:""; margin-left:auto; align-self:center; width:7px; height:7px; border-right:1.5px solid var(--muted); border-bottom:1.5px solid var(--muted); transform:translateY(-2px) rotate(45deg); transition:transform var(--dur-3) var(--ease-spring); }
+.acc[aria-expanded=false]::after { transform:rotate(-45deg); }
+.acc:hover::after { border-color:var(--text); }
+.panel.closed .panel-head { border-bottom-color:transparent; }
 @media (max-width: 720px) { .panel-body { padding: var(--sp-3); } .panel-head { padding: 8px var(--sp-3); } }
 
 /* Text */

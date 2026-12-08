@@ -34,23 +34,25 @@ export function rollText(el: HTMLElement, text: string) {
 
 /** Counts the first number in `text` up from zero (keeping its decimals and the words around it), ending on `text`. */
 export function countUp(el: HTMLElement, text: string, duration = 1400, delay = 0) {
-  const m = text.match(/\d+(?:\.\d+)?/);
+  const m = text.match(/\d[\d,]*(?:\.\d+)?/);
   if (!motionOn() || !m) {
     el.textContent = text;
     return;
   }
-  const target = Number(m[0]);
+  const target = Number(m[0].replaceAll(',', ''));
   const decimals = m[0].split('.')[1]?.length ?? 0;
+  // Thousands separators stay while it counts (5,986 passes through 2,481, not 2481).
+  const show = (v: number) => (m[0].includes(',') ? Math.round(v).toLocaleString('en-US') : v.toFixed(decimals));
   const [head, tail] = [text.slice(0, m.index), text.slice(m.index! + m[0].length)];
   const start = performance.now() + delay;
-  el.textContent = `${head}${(0).toFixed(decimals)}${tail}`;
+  el.textContent = `${head}${show(0)}${tail}`;
   const step = (now: number) => {
     const x = Math.max(0, (now - start) / duration);
     if (x >= 1 || !el.isConnected) {
       el.textContent = text;
       return;
     }
-    el.textContent = `${head}${(target * easeOutExpo(x)).toFixed(decimals)}${tail}`;
+    el.textContent = `${head}${show(target * easeOutExpo(x))}${tail}`;
     requestAnimationFrame(step);
   };
   requestAnimationFrame(step);
@@ -88,6 +90,36 @@ export function slide(body: HTMLElement, open: boolean) {
       body.style.overflow = '';
       body.hidden = !open;
       running.delete(body);
+    },
+    () => {},
+  );
+}
+
+const pulses = new WeakMap<HTMLElement, Animation>();
+
+/**
+ * Flashes a price green when it rose or red when it fell (the candle colours, --c-up and --c-down), with a soft halo,
+ * easing back to its own colour. `data-trend` holds the direction while it lasts. Nothing happens with motion off.
+ */
+export function pulsePrice(el: HTMLElement, trend: 'up' | 'down') {
+  if (!motionOn()) return;
+  pulses.get(el)?.cancel();
+  const hue = getComputedStyle(document.documentElement).getPropertyValue(trend === 'up' ? '--c-up' : '--c-down').trim();
+  el.dataset.trend = trend;
+  const anim = el.animate(
+    [
+      { color: hue, textShadow: `0 0 10px ${hue}` },
+      // Held for a beat, then eased back.
+      { color: hue, textShadow: `0 0 6px ${hue}`, offset: 0.2, easing: EASE_OUT },
+      {},
+    ],
+    { duration: 1400 },
+  );
+  pulses.set(el, anim);
+  anim.finished.then(
+    () => {
+      delete el.dataset.trend;
+      pulses.delete(el);
     },
     () => {},
   );

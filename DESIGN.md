@@ -115,8 +115,16 @@ The overdrive pass ("Deep field") supersedes the older notes below where they di
 - **Settings.** The gear at the right of the top bar opens a popover with Theme (System, Light, Dark; System by default), Animations (on, unless the device asks for reduced motion), and Time zone for live price times (Local by default; UTC or any IANA zone). `src/lib/settings.ts` owns them; `boot()` runs inline in the head, so `html[data-scheme]` and `html[data-motion]` are set before first paint.
 - **Two schemes.** Dark tokens on `:root`; light ("warm paper", ground #f6f4ee, ink #16181b, today amber #8a6500) under `html[data-scheme=light]` in `src/styles/site.css`. Series colours come from `PALETTES` in `src/lib/chart/theme.ts`, one per scheme, each 3:1 against its plot; server markup uses `var(--c-top)` and friends (`SERIES_VAR`), the canvas uses `colors()` and repaints on a theme change.
 - **Motion tokens.** `--ease-out` (exponential), `--ease-spring` (light overshoot via `linear()`), `--dur-1/2/3` (160/280/480 ms). `html[data-motion=off]` turns every transition and animation off; scripts check `motionOn()`. Helpers in `src/lib/motion.ts`: `slide` (accordions), `rollText` (the live price's changed digits), `countUp` (headline shares).
-- **One authored moment per page.** Home: the deep field (canvas, neutral inks only, drifts with the pointer by depth, runs only on screen) behind a large chart that draws in, today's dot landing with one pulse, the share counting up. Power-law: the share counts up and the gauge tick slides; nothing else enters.
-- **Rule exceptions, deliberately:** the settings popover is the one floating surface besides the tooltip, so it carries a soft shadow; the deep field fades out with a mask at its foot. The No Shading Rule still holds on every chart.
+- **One authored moment per page.**
+  - **Home:** the deep field (canvas, neutral inks, drifting with the pointer by depth, running only on screen) *is* the chart (2026-12-08, overdrive 2). The top, fair and bottom lines and the price draw themselves in on the field's own log axes. The three lines then carry on dotted to 2030 (a fitted envelope, not a forecast). Today's dot lands with one pulse and the share counts up. There is no foreground chart box.
+  - **Power-law:** the share counts up and the gauge tick slides. The live price flashes green on a rise and red on a fall (`pulsePrice`, the candle colours). Enlarge and Shrink are a view transition: the chart is revealed unstretched while the readout slides aside.
+  - **About:** a calmer deep field behind the intro. The figures count up once on view, and "N years in one line" draws the whole price history as you scroll (`animation-timeline: view()`, else once on view). Credits is an accordion.
+  - Full spec: [docs/plan/overdrive-2/DESIGN.md](docs/plan/overdrive-2/DESIGN.md).
+- **Rule exceptions, deliberately:**
+  - The settings popover is the one floating surface besides the tooltip, so it carries a soft shadow.
+  - The deep field fades out with a mask at its foot.
+  - The home and About heroes put a scrim behind their text (owner, 2026-12-08). It is the page ground at 88% opacity, masked to fade out on every side. It is the only gradient on the site, and it never sits on a chart's plot.
+  - The No Shading Rule still holds on every chart.
 
 ## Colors
 
@@ -228,7 +236,7 @@ Small, calm corners: 6px on inputs, buttons, the stale notice and the tooltip; 2
 - **Do** put the method next to the result in note type, and keep "fitted envelope, not a forecast" near projections.
 
 ### Don't:
-- **Don't** add an interface accent colour, gradients, or shadows beyond the tooltip's.
+- **Don't** add an interface accent colour, gradients, or shadows beyond the tooltip's (the hero scrim and the settings popover are the named exceptions).
 - **Don't** shade or fill any area on the chart.
 - **Don't** use cards or boxed panels for content; use hairlines and space. The power-law chart's plot panel is the one exception.
 - **Don't** add uppercase eyebrow labels or kickers.

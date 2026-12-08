@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from './test.ts';
 
 const pages = ['/', '/power-law/', '/power-law/validation/', '/about/'];
@@ -52,4 +53,38 @@ test('About credits the work that inspired the site and no longer says how it is
     await expect(credits.locator(`a[href="${href}"]`)).toHaveCount(1);
   }
   await expect(page.getByRole('heading', { name: 'How it is built' })).toHaveCount(0);
+});
+
+test('About: figures from the data, a timeline with its stops, who built it, and no GitHub link', async ({ page }) => {
+  await page.goto('/about/');
+  const rows = (JSON.parse(readFileSync(new URL('../../data/prices/btc-usd.json', import.meta.url), 'utf8')) as { rows: unknown[] }).rows;
+  const halvings = (JSON.parse(readFileSync(new URL('../../data/chain/halvings.json', import.meta.url), 'utf8')) as { past: unknown[] }).past;
+  await expect(page.locator('[data-figure=closes]')).toHaveText(rows.length.toLocaleString('en-US'));
+  await expect(page.locator('[data-figure=halvings]')).toHaveText(String(halvings.length));
+  await expect(page.locator('[data-figure=accounts]')).toHaveText('0');
+  expect(Number(await page.locator('[data-figure=extremes]').innerText())).toBeGreaterThan(4);
+  // The timeline is a described image, and its stops are text: genesis, first price, each halving, the last close.
+  await expect(page.getByRole('img', { name: /genesis block/ })).toHaveCount(1);
+  await expect(page.locator('[data-stops] li')).toHaveCount(halvings.length + 3);
+  await expect(page.locator('[data-stops] li').first()).toContainText('Genesis block');
+  await expect(page.locator('[data-stops] li').last()).toContainText('Last close');
+  await expect(page.getByRole('heading', { name: 'Who built this' })).toBeVisible();
+  await expect(page.locator('[data-builder]')).toContainText('Mahmood Abdul-Khaliq');
+  await expect(page.locator('a[href*="github.com"]')).toHaveCount(0);
+  // Credits fold away and come back.
+  const credits = page.getByRole('button', { name: /Credits/ });
+  await expect(credits).toHaveAttribute('aria-expanded', 'true');
+  await credits.click();
+  await expect(page.locator('[data-credits]')).toBeHidden();
+  await credits.click();
+  await expect(page.locator('[data-credits]')).toBeVisible();
+});
+
+test('About: every timeline stop label stays inside the content at any width', async ({ page }) => {
+  await page.goto('/about/');
+  for (const width of [1440, 1100, 960, 901, 375]) {
+    await page.setViewportSize({ width, height: 900 });
+    const [right, overflow] = await page.locator('[data-stops]').evaluate((ol) => [ol.getBoundingClientRect().right, Math.max(...[...ol.children].map((li) => li.getBoundingClientRect().right))]);
+    expect(overflow, `${width}px`).toBeLessThanOrEqual(right + 0.5);
+  }
 });

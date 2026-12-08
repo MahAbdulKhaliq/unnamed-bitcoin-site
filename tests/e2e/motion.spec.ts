@@ -6,15 +6,14 @@ test.use({ reducedMotion: 'no-preference' });
 
 test('home: the lines draw in, the share counts up to its value, and today lands', async ({ page }) => {
   await page.goto('/');
+  expect(await page.evaluate(() => (window as unknown as { __field: { drawn(): number } }).__field.drawn())).toBeLessThan(1);
   await expect(page.locator('html')).toHaveAttribute('data-motion', 'on');
   const share = page.locator('[data-home-share]');
   const final = (await share.getAttribute('data-count'))!;
   await expect(share).toHaveText(final, { timeout: 5000 });
-  // Every animation on the chart finishes, leaving the lines fully drawn and the dot at full size.
-  await page.waitForFunction(() => document.getAnimations().filter((a) => a.playState === 'running').length === 0, null, { timeout: 6000 });
-  const drawn = await page.locator('.spark .draw').evaluateAll((ps) => ps.map((p) => parseFloat(getComputedStyle(p).strokeDashoffset)));
-  expect(drawn).toEqual([0, 0, 0, 0]);
-  expect(await page.locator('[data-spark-today]').evaluate((c) => getComputedStyle(c).opacity)).toBe('1');
+  // The chart in the field draws itself in, from part-way to fully drawn, the dot landed and its pulse done.
+  const drawn = () => page.evaluate(() => (window as unknown as { __field: { drawn(): number } }).__field.drawn());
+  await expect.poll(drawn, { timeout: 6000 }).toBe(1);
 });
 
 test('home: the deep field animates while in view and stops when scrolled away or switched off', async ({ page }) => {
@@ -81,4 +80,46 @@ test('the settings panel opens with motion and ends fully shown', async ({ page 
   const panel = page.getByRole('dialog', { name: 'Settings' });
   await expect(panel).toBeVisible();
   await expect.poll(() => panel.evaluate((p) => getComputedStyle(p).opacity)).toBe('1');
+});
+
+test('Enlarge and Shrink run as a view transition and end on the right layout, even when clicked twice quickly', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/power-law/');
+  const enlarge = page.locator('#enlarge');
+  const chartBox = page.locator('#bands');
+  const narrow = (await chartBox.boundingBox())!.width;
+  await enlarge.click();
+  // While it runs the page carries the transition's class, so the panels have their names.
+  await expect(page.locator('html')).toHaveClass(/pl-enlarge/);
+  await expect(page.locator('html')).not.toHaveClass(/pl-enlarge/, { timeout: 3000 });
+  await expect(enlarge).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#standing')).toBeHidden();
+  expect((await chartBox.boundingBox())!.width).toBeGreaterThan(narrow + 300);
+  // Twice in a row: it ends enlarged again, with the class gone and the layout matching the button.
+  await enlarge.click();
+  await enlarge.click();
+  await expect(page.locator('html')).not.toHaveClass(/pl-enlarge/, { timeout: 3000 });
+  await expect(enlarge).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#standing')).toBeHidden();
+  await enlarge.click();
+  await expect(page.locator('html')).not.toHaveClass(/pl-enlarge/, { timeout: 3000 });
+  await expect(page.locator('#standing')).toBeVisible();
+  expect(Math.round((await chartBox.boundingBox())!.width)).toBe(Math.round(narrow));
+});
+
+test('About: the timeline draws as it scrolls through the window, and the figures count up to their values', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/about/');
+  for (const el of await page.locator('[data-figure]').all()) await expect(el).toHaveText((await el.getAttribute('data-count'))!, { timeout: 4000 });
+  const path = page.locator('[data-timeline-path]');
+  const offset = () => path.evaluate((p) => parseFloat(getComputedStyle(p).strokeDashoffset));
+  const top = await page.locator('[data-timeline]').evaluate((el) => el.getBoundingClientRect().top + scrollY);
+  await page.evaluate((y) => scrollTo(0, y), top - 860);
+  await expect.poll(offset).toBeGreaterThan(0.5);
+  await page.evaluate((y) => scrollTo(0, y), top - 450);
+  const mid = await offset();
+  expect(mid).toBeGreaterThan(0.05);
+  expect(mid).toBeLessThan(0.6);
+  await page.evaluate((y) => scrollTo(0, y), top - 100);
+  await expect.poll(offset).toBe(0);
 });
