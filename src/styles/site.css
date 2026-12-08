@@ -129,7 +129,7 @@ h3 { font-size: var(--fs-m); font-weight: 600; margin: var(--sp-5) 0 var(--sp-1)
 table { border-collapse: collapse; font-size: var(--fs-s); margin: 0; width: 100%; }
 th, td { padding: 7px 14px 7px 0; text-align: left; white-space: nowrap; border-bottom: 1px solid var(--grid); }
 th:last-child, td:last-child { padding-right: 0; }
-th { color: var(--muted); font-weight: 500; font-size: var(--fs-xs); letter-spacing: 0.01em; }
+th { white-space: normal; vertical-align: bottom; color: var(--muted); font-weight: 500; font-size: var(--fs-xs); letter-spacing: 0.01em; }
 td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 tbody tr:hover td { background: var(--raised); }
 tfoot td, tr.total td { border-top: 1px solid var(--range); font-weight: 600; }

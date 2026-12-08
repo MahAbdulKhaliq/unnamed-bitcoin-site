@@ -135,9 +135,14 @@ Supersedes D2a's first bullet and its numbering.
 
 ## D6 Owner requests after the typeset pass (2026-12-08)
 - **Candles are chart settings.** The Candles checkbox and Candle size select sit in §1's header beside the expand icon (a "Chart settings" group). They stay fields of form#controls through the form attribute, so the URL keeps c= and cs=. Reset in Model settings restores the model and keeps them.
-- **Show uncertainty removed** (owner: buggy). Gone from the page: the checkbox, the dotted p5/p95 lines and tooltip ranges, the note, the u= URL field (old links ignore it) and the bootstrap points in the page data. The build still writes bootstrap.json; removing it from the pipeline is the owner's call.
-- **Preset renamed:** "Latest fit" is shown as "Personal (latest fit)" in the preset select, the section index, the §4 note and About. Its value stays `latest`.
+- **Show uncertainty removed** (owner: buggy). Gone from the page: the checkbox, the dotted p5/p95 lines and tooltip ranges, the note, the u= URL field (old links ignore it) and the bootstrap points in the page data. The build no longer writes bootstrap.json either (owner, D7).
+- **Preset renamed:** "Latest fit" is shown as "Personal (latest fit)" in the preset select, the section index, the chart notes (§6) and About. Its value stays `latest`.
 - **Site name initials in Bitcoin orange** (#f7931a, token --btc) wherever the name is drawn: top bar, home h1, About's first sentence. Only the name uses --btc; amber stays today's.
+
+## D7 Owner requests after R4.6 (2026-12-08)
+- **No uncertainty in the build.** The nightly build stops computing bootstrap bands: bootstrap.json, its schema and check, and the quantile and bootstrap helpers are removed.
+- **Two See links.** The readout ends "See ‘By halving era’ and ‘Cycle bottoms on these lines’". The second link carries the cycle table's own title (tops when above fair) and opens that panel.
+- **Tables side by side, notes below.** §4 is the cycle table and §5 the era table, side by side from 1100 px. §6 Notes on the chart takes the full width under them, so its paragraphs run longer and take less height. Table headers wrap onto two or more lines, so neither table scrolls sideways in its half of the row.
 
 ## D4 Other pages
 - **Home:**

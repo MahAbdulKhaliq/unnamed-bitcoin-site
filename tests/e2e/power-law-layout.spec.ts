@@ -97,6 +97,27 @@ test('halvings are marked as vertical lines, past and estimated, and the legend 
   expect(await drawn()).toEqual(want);
 });
 
+test('the cycle table (§4) sits beside the era table (§5), and the notes (§6) take the full width below', async ({ page }) => {
+  await open(page, 1440);
+  const sec = (id: string) => page.locator(`#${id} .sec`);
+  await expect(sec('cycles')).toHaveText('§4');
+  await expect(sec('eras')).toHaveText('§5');
+  await expect(sec('notes')).toHaveText('§6');
+  await expect(page.getByRole('navigation', { name: 'Sections' }).locator('.n')).toHaveText(['§1', '§2', '§3', '§4', '§5', '§6', '']);
+  const [cycles, eras, notes] = await Promise.all(['cycles', 'eras', 'notes'].map((id) => page.locator(`#${id}`).boundingBox()));
+  expect(Math.abs(cycles!.y - eras!.y)).toBeLessThan(2);
+  expect(eras!.x).toBeGreaterThan(cycles!.x + cycles!.width - 1);
+  expect(notes!.y).toBeGreaterThan(Math.max(cycles!.y + cycles!.height, eras!.y + eras!.height) - 1);
+  expect(notes!.width).toBeGreaterThan(cycles!.width + eras!.width);
+  // The headers wrap, so neither table scrolls sideways in its half of the row.
+  for (const id of ['standing-extremes', 'standing-eras']) {
+    const wrap = page.locator(`#${id} .table-wrap`);
+    expect(await wrap.evaluate((w) => w.scrollWidth - w.clientWidth), id).toBeLessThanOrEqual(1);
+  }
+  const head = page.locator('#standing-extremes th').last();
+  expect((await head.boundingBox())!.height).toBeGreaterThan(30);
+});
+
 test('the readout links to By halving era and to the cycle table, and opens each', async ({ page }) => {
   await open(page, 1440);
   await page.locator('#eras h2 button').click();

@@ -43,7 +43,7 @@ Treats the model as a hypothesis, not a fact: every fit, extreme and projection 
 
 ## Evidence on Hand
 
-- Committed data: `data/prices/btc-usd.json`, `data/chain/halvings.json`, `data/modules/power-law/` (vintages, validation.json, bootstrap.json).
+- Committed data: `data/prices/btc-usd.json`, `data/chain/halvings.json`, `data/modules/power-law/` (vintages, validation.json).
 - The reference prototype: `docs/plan/prototype/`.
 - No testimonials, users or press. Do not invent any.
 

@@ -12,14 +12,13 @@
 ### Repository layout
 ```
 data/                                    ← committed data layer (the only state the pipeline owns)
-  schema/{prices,halvings,vintages,validation,bootstrap}.schema.json
+  schema/{prices,halvings,vintages,validation}.schema.json
   prices/btc-usd.json                    daily closes, cutoff 00:00 UTC next day (schema v2: [date, close, src])
   prices/btc-ohlc.json                   Bitstamp daily candles [date, open, high, low, close] from 2011-08-18, for the candle view
   chain/halvings.json                    past halvings from block timestamps + future estimates with ranges
   modules/power-law/
     vintages/<year>.json                 fit snapshots, appended only when params/extremes change
     validation.json                      walk-forward + LOCO report
-    bootstrap.json                       cycle-bootstrap percentile bands, invalid-draw share
 pipeline/
   sources/{coinmetrics,bitstamp,mempool}.ts   one fetcher per source → common Row type
   steps/{update-prices,update-halvings,validate,run-modules}.ts
@@ -27,7 +26,7 @@ pipeline/
 src/
   lib/
     time.ts                              GENESIS, tOf(date), dateOf(t), UTC-day helpers
-    stats/{ols,quantile,rng,bootstrap}.ts
+    stats/{ols,rng}.ts
     data/{types.ts (generated from schema), load.ts}
     chart/{setup.ts (tree-shaken Chart.js), theme.ts, dateTooltip.ts, yearTicks.ts, format.ts}
   layouts/Base.astro                     header, nav built from the module registry, footer (disclaimer + CC BY-NC credit)
@@ -37,7 +36,7 @@ src/
       module.ts                          manifest
       public.ts                          the only cross-module import surface (bands(), loadLatestFit())
       model/{extremes,fit,bands,invariants,project}.ts   pure, shared by pipeline and browser
-      build.ts                           pipeline hook: detect → fit → vintage → validation → bootstrap
+      build.ts                           pipeline hook: detect → fit → vintage → validation
       config/extremes.json               windows (halving-relative), overrides, exclusions
       config/prototype.json              the prototype's params, offsets and assumed halvings (preset + golden master)
       ui/{PowerLawChart.ts, Controls.ts, urlState.ts}
@@ -112,7 +111,7 @@ projectCycles(p, halvings: FutureHalving[], offsets): Projection[] // range = ha
 3. **Cross-check.** Flag any day where Coin Metrics and Bitstamp differ by more than 3% (that threshold would have caught Coinbase's 2026-11-13 error). The check applies only to days in the last 30 days that are new or still Bitstamp-sourced, so history (including the first backfill, where 153 days from 2011–2021 differ by more than 3%) isn't re-judged against Bitstamp. Separately, a Coin Metrics revision of more than 3% to any stored Coin Metrics close is flagged, however old (accepted by the operator 2026-12-05).
 4. **Halvings.** Past halvings are fixed. The next three estimates use the last block mined before 00:00 UTC today as the anchor (so a same-day re-run is identical) and the average block time over the 52,416 blocks before it; range ±3% of the remaining time, minimum 7 days (RESEARCH §2: ±2 weeks for 2028, ±1–2 months for 2032). *(Refined 2026-12-05 during phase 1.)*
 5. **Validate** every file against its schema and the contract (Ajv).
-6. **Run module build hooks.** Power-law: detect, fit, write a vintage only if params or extremes changed; recompute validation and bootstrap only on change, with a seeded RNG.
+6. **Run module build hooks.** Power-law: detect, fit, write a vintage only if params or extremes changed; recompute validation only on change.
 7. **Commit only if `git diff` is non-empty**, then POST the Vercel deploy hook (stored in the `VERCEL_DEPLOY_HOOK` secret).
 
 **Idempotency:** files are written with a stable stringify, and `meta.fetchedAt` / `dataHash` update only when rows change. So a re-run on the same day produces byte-identical files and no commit.
@@ -174,4 +173,5 @@ projectCycles(p, halvings: FutureHalving[], offsets): Projection[] // range = ha
 - 2026-12-06, phase 3: `validation.json` and (3.5) `bootstrap.json` are recomputed on every live run, not only on change, and carry `modelAsOf` (the vintage they describe) instead of a run date, so an unchanged model leaves them byte-identical. Validation adds walk-forward top errors and halving-offset date errors in both schemes; a fold whose training set can't be fitted is listed under `skipped` with the reason, and a summary with no scored folds is `null`. `measureOffsets` now delegates to a per-kind `offsetRange`. **Accepted by the operator 2026-12-06**.
 - 2026-12-06, phase 3: `bootstrap.json` is evaluated on the first day of each quarter from 2013 to 2050 (152 points), with 20,000 draws, seed 20261205 and anchor `latest`. It reports `invalid` draws (fewer than 2 distinct tops or bottoms, or a fit error), which are left out, and `divergent` draws (a gap exponent ≤ 0), which are kept and counted; on today's data there are 291 invalid and 0 divergent. A live run takes about 3 s, and the unit suite about 16 s because the hook tests run it. **Accepted by the operator 2026-12-06**.
 - 2026-12-06, phase 3: no JSON Schemas yet for the module outputs (`vintages`, `validation`, `bootstrap`), which DESIGN's layout lists under `data/schema/`. Their shapes are TypeScript types in `model/` and are pinned by tests; `validate:data` still checks only prices and halvings. Proposed: add the schemas in phase 4, when the page starts reading these files (CHECKLIST item 4.7). **Accepted by the operator 2026-12-06**. Resolved in 4.7 (2026-12-06): the three schemas exist and `validate:data` checks the files.
+- 2026-12-08, redesign R4.6–R4.7: the uncertainty toggle is removed (owner: buggy), and the build no longer writes `bootstrap.json` (owner: "Yes, remove it"). Its schema, check, stats helpers (`quantile`, `bootstrap`) and tests are gone.
 - 2026-12-07, owner change: the percentile module is retired. Its readout is the "Where Bitcoin stands" section of /power-law/ (`power-law/model/standing.ts`, `ui/standing.ts`), ranked by place in the band on the current settings and recomputed in the browser; `/percentile/` redirects to `/power-law/#standing`. See `docs/plan/standing/DESIGN.md`. **Requested by the operator 2026-12-07**.
