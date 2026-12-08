@@ -38,14 +38,18 @@ export function stack(ys: number[], h: number, top: number, bottom: number): num
 
 export function axisTags(opts: { tags: () => AxisTag[]; guide?: () => { value: number; color: string } | null }) {
   let placed: PlacedTag[] = [];
+  /** The guide drawn last time, or null when none was. */
+  let drawnGuide: { value: number; color: string } | null = null;
   const plugin: Plugin<'line'> = {
     id: 'axisTags',
     afterDatasetsDraw(chart: Chart<'line'>) {
+      drawnGuide = null;
       const g = opts.guide?.();
       if (!g) return;
       const { ctx, chartArea: a } = chart;
       const y = chart.scales.y!.getPixelForValue(g.value);
       if (!(y >= a.top && y <= a.bottom)) return;
+      drawnGuide = g;
       ctx.save();
       ctx.strokeStyle = g.color;
       ctx.lineWidth = 1;
@@ -83,5 +87,5 @@ export function axisTags(opts: { tags: () => AxisTag[]; guide?: () => { value: n
       ctx.restore();
     },
   };
-  return { plugin, placed: () => placed };
+  return { plugin, placed: () => placed, guide: () => drawnGuide };
 }

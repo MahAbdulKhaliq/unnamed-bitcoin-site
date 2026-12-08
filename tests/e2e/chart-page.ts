@@ -40,7 +40,8 @@ export type Handle = {
   zoomed(): boolean;
   candlesShown(): boolean;
   candlePeriod(): 'day' | 'week' | 'month' | null;
-  tags(): { id: string; value: number; text: string; y: number }[];
+  tags(): { id: string; value: number; text: string; y: number; color: string }[];
+  guide(): { value: number; color: string } | null;
   crosshair(): { date: string; price: string } | null;
   halvings(): number[];
 };

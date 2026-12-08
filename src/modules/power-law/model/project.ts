@@ -54,14 +54,25 @@ export const measureOffsets = (extremes: readonly Extreme[], pastHalvings: reado
   bottom: offsetRange(extremes, pastHalvings, 'bottom'),
 });
 
-/** One top and one bottom per future halving, priced on the fitted lines. */
-export function projectCycles(p: Params, halvings: readonly FutureHalving[], offsets: Record<Kind, OffsetRange>): Projection[] {
+/**
+ * One top and one bottom per future halving, priced on the fitted lines. With `leanToYearEnd` (the chart's view, owner
+ * 2026-12-08) each range keeps its start and runs to 31 December of the year its latest date falls in, since past tops
+ * and bottoms came late in the year; the marker moves to the middle of that range, but never earlier than the mean.
+ */
+export function projectCycles(p: Params, halvings: readonly FutureHalving[], offsets: Record<Kind, OffsetRange>, opts: { leanToYearEnd?: boolean } = {}): Projection[] {
   const line = bands(p);
   return halvings.flatMap((h) =>
     (['top', 'bottom'] as const).map((kind) => {
       const o = offsets[kind];
-      const date = addDays(h.date, Math.round(o.mean));
-      return { kind, halving: h.date, date, earliest: addDays(h.earliest, o.min), latest: addDays(h.latest, o.max), price: line[kind](tOf(date)) };
+      const earliest = addDays(h.earliest, o.min);
+      let date = addDays(h.date, Math.round(o.mean));
+      let latest = addDays(h.latest, o.max);
+      if (opts.leanToYearEnd) {
+        latest = `${latest.slice(0, 4)}-12-31` as UtcDate;
+        const middle = addDays(earliest, Math.round(daysBetween(earliest, latest) / 2));
+        if (middle > date) date = middle;
+      }
+      return { kind, halving: h.date, date, earliest, latest, price: line[kind](tOf(date)) };
     }),
   );
 }

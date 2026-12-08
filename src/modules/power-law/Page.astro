@@ -75,13 +75,14 @@ const sections = [
   { id: 'notes', n: '§6', title: 'Notes on the chart', figure: low ? 'provisional low' : '' },
 ];
 /** The key under the chart. An item with a toggle is a button that hides or shows that group (ChartGroup). */
-type Key = { kind: string; color: string; text: string; alt?: string; id?: string; toggle?: ChartGroup };
+type Key = { kind: string; color: string; text: string; alt?: string; id?: string; toggle?: ChartGroup; off?: boolean };
 const legend: { group: string; items: Key[] }[] = [
   { group: 'Price', items: [
     { kind: 'line', color: COLORS.top, text: 'Above top' },
     { kind: 'line', color: COLORS.price, text: 'Between lines (or before 2013)' },
     { kind: 'line', color: COLORS.bottom, text: 'Below bottom' },
     { kind: 'live', color: COLORS.price, text: 'Live price' },
+    { kind: 'hline', color: 'var(--today)', text: 'Price line', toggle: 'priceLine' },
     { kind: 'candle', color: COLORS.up, alt: COLORS.down, text: 'Bitstamp candle: green up, red down', id: 'key-candle' },
   ] },
   { group: 'Lines', items: [
@@ -96,7 +97,8 @@ const legend: { group: string; items: Key[] }[] = [
     { kind: 'tri', color: COLORS.top, text: 'First close above top', toggle: 'breach' },
     { kind: 'whisker', color: COLORS.top, text: 'Projected date range', toggle: 'whiskers' },
     { kind: 'dot', color: COLORS.excluded, text: 'Excluded (2011, Mar 2020)', toggle: 'excluded' },
-    { kind: 'vline', color: 'var(--muted)', text: 'Halving (fainter: estimated)', toggle: 'halvings' },
+    { kind: 'vline', color: 'var(--muted)', text: 'Halvings', toggle: 'halvings', off: true },
+    { kind: 'vdot', color: 'var(--muted)', text: 'Next halvings (estimated)', toggle: 'nextHalvings', off: true },
   ] },
 ];
 ---
@@ -187,6 +189,9 @@ const legend: { group: string; items: Key[] }[] = [
     .chip.live { width:22px; }
     .chip.live::before { content:""; position:absolute; left:0; right:9px; top:4px; border-top:2px dotted currentColor; }
     .chip.live::after { content:""; position:absolute; right:0; top:0; width:10px; height:10px; border-radius:50%; border:2px solid currentColor; box-sizing:border-box; }
+    .pl-lede { margin:calc(-1 * var(--sp-3)) 0 var(--sp-4); font-size:var(--fs-m); }
+    .chip.hline::before { content:""; position:absolute; left:0; right:0; top:4px; border-top:1.5px dotted currentColor; }
+    .chip.vdot::after { content:""; position:absolute; left:7px; top:-2px; bottom:-2px; border-left:1.5px dotted currentColor; opacity:.7; }
     .chip.vline::after { content:""; position:absolute; left:7px; top:-2px; bottom:-2px; border-left:1.5px dashed currentColor; }
     .chip.tri::after { content:""; position:absolute; left:3px; top:0; border-left:5px solid transparent; border-right:5px solid transparent; border-bottom:10px solid currentColor; }
     .chip.whisker::after { content:""; position:absolute; left:1px; right:1px; top:1px; height:8px; border-left:2px solid currentColor; border-right:2px solid currentColor; background:linear-gradient(currentColor, currentColor) center / 100% 2px no-repeat; }
@@ -238,6 +243,7 @@ const legend: { group: string; items: Key[] }[] = [
     </nav>
     <div class="pl-main">
       <h1>Power-law bands</h1>
+      <p class="lede pl-lede">Bitcoin's daily price on log scales, with a <span style={`color:${COLORS.top}`}>top</span>, <span style={`color:${COLORS.fair}`}>fair</span> and <span style={`color:${COLORS.bottom}`}>bottom</span> line fitted to its past cycle tops and bottoms. The readout says where today sits between the bottom line (0%) and the top line (100%).</p>
 
       <div class="top-row" id="top-row">
         <section class="panel" id="bands" aria-labelledby="bands-h">
@@ -259,7 +265,7 @@ const legend: { group: string; items: Key[] }[] = [
                     const chip = <span class={`chip ${i.kind}`} style={`color:${i.color}${i.alt ? `;--alt:${i.alt}` : ''}`} aria-hidden="true"></span>;
                     return (
                       <li id={i.id} hidden={i.id !== undefined}>
-                        {i.toggle ? <button type="button" class="key" data-toggle={i.toggle} aria-pressed="true">{chip}{i.text}</button> : <span>{chip}{i.text}</span>}
+                        {i.toggle ? <button type="button" class="key" data-toggle={i.toggle} aria-pressed={i.off ? 'false' : 'true'}>{chip}{i.text}</button> : <span>{chip}{i.text}</span>}
                       </li>
                     );
                   })}</ul>
@@ -377,8 +383,8 @@ const legend: { group: string; items: Key[] }[] = [
     addEventListener('hashchange', () => location.hash === '#standing' && setEnlarged(false));
     for (const a of document.querySelectorAll('a[href="#standing"]')) a.addEventListener('click', () => setEnlarged(false));
 
-    // The legend's toggles hide or show their group of lines or markers.
-    const hiddenGroups = new Set<ChartGroup>();
+    // The legend's toggles hide or show their group of lines or markers; some start off (aria-pressed="false").
+    const hiddenGroups = new Set<ChartGroup>([...document.querySelectorAll<HTMLButtonElement>('button.key[aria-pressed="false"]')].map((b) => b.dataset.toggle as ChartGroup));
     for (const b of document.querySelectorAll<HTMLButtonElement>('button.key')) {
       b.addEventListener('click', () => {
         const group = b.dataset.toggle as ChartGroup;
@@ -491,7 +497,10 @@ const legend: { group: string; items: Key[] }[] = [
       extremes: data.extremes,
       onChange: (v) => {
         if (chart) chart.update(v);
-        else chart = createPowerLawChart(document.getElementById('chart')!, document.getElementById('tt')!, data, v, { onZoom: (zoomed) => (zoomReset.hidden = !zoomed), onCandles });
+        else {
+          chart = createPowerLawChart(document.getElementById('chart')!, document.getElementById('tt')!, data, v, { onZoom: (zoomed) => (zoomReset.hidden = !zoomed), onCandles });
+          chart.setHidden(hiddenGroups);
+        }
         candlesWanted = v.candles;
         candlesFit = v.candleSize === 'auto';
         if (candlesWanted && candleState !== 'ready' && candleState !== 'loading') void loadCandles();

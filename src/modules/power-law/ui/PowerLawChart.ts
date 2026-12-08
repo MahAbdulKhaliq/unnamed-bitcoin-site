@@ -46,7 +46,7 @@ const grid = ([a, b]: Span) => Array.from({ length: 400 }, (_, i) => Math.exp(Ma
 const FULL_X: Span = [X_MIN, X_MAX];
 
 /** What a legend toggle hides: a line, or a family of markers (whiskers are the projected date ranges). */
-export type ChartGroup = 'top' | 'fair' | 'bottom' | 'extremes' | 'hollow' | 'breach' | 'whiskers' | 'excluded' | 'halvings';
+export type ChartGroup = 'top' | 'fair' | 'bottom' | 'extremes' | 'hollow' | 'breach' | 'whiskers' | 'excluded' | 'halvings' | 'nextHalvings' | 'priceLine';
 
 interface Marker {
   label: string;
@@ -75,7 +75,7 @@ function scene(data: PowerLawChartData, { params: p, projection }: ChartView) {
     const all = data.extremes.filter((e) => e.kind === kind && e.status === status);
     return all.map((e) => ({ t: tOf(e.date), price: e.price, ...(status === 'provisional' ? { tag: 'provisional' } : tagged(e, all)) }));
   };
-  const projections = projectCycles(p, data.projections[projection].futureHalvings, data.projections[projection].offsets).map((pr) => ({ ...pr, t: tOf(pr.date), tag: `${pr.date.slice(0, 4)} ${pr.kind}`, short: `’${pr.date.slice(2, 4)} ${pr.kind === 'top' ? 'top' : 'low'}` }));
+  const projections = projectCycles(p, data.projections[projection].futureHalvings, data.projections[projection].offsets, { leanToYearEnd: projection === 'measured' }).map((pr) => ({ ...pr, t: tOf(pr.date), tag: `${pr.date.slice(0, 4)} ${pr.kind}`, short: `’${pr.date.slice(2, 4)} ${pr.kind === 'top' ? 'top' : 'low'}` }));
   const markers: Marker[] = [
     { label: 'Cycle top', group: 'extremes', color: COLORS.top, filled: true, labels: { side: 'above', priority: 0 }, pts: ext('top', 'confirmed') },
     { label: 'Cycle bottom', group: 'extremes', color: COLORS.bottom, filled: true, labels: { side: 'below', priority: 0 }, pts: ext('bottom', 'confirmed') },
@@ -121,9 +121,11 @@ export function createPowerLawChart(
   const lines = () => LINES.filter((l) => !hidden.has(l.key));
   const markers = () => s.markers.filter((m) => !hidden.has(m.group));
   const whiskers = () => (hidden.has('whiskers') ? [] : s.projections);
-  /** Halving days, past then estimated ahead (from the projection source), as vertical guides. */
-  const halvingDays = () =>
-    hidden.has('halvings') ? [] : [...data.halvings.map((t) => ({ t, estimated: false })), ...data.projections[view.projection].futureHalvings.map((h) => ({ t: tOf(h.date), estimated: true }))];
+  /** Halving days as vertical guides: past ones, then the estimated ones ahead (from the projection source); each a legend toggle. */
+  const halvingDays = () => [
+    ...(hidden.has('halvings') ? [] : data.halvings.map((t) => ({ t, estimated: false }))),
+    ...(hidden.has('nextHalvings') ? [] : data.projections[view.projection].futureHalvings.map((h) => ({ t: tOf(h.date), estimated: true }))),
+  ];
   /** The labels drawn last time, in canvas pixels, for checks. */
   let placed: PlacedLabel[] = [];
   /** The zoomed view, or null for the default one (the whole axis, price fitted by Chart.js). */
@@ -377,15 +379,29 @@ export function createPowerLawChart(
     },
   };
 
-  // Tags on the price axis: each shown line at the latest day, and today's price (live, else the last close) in
-  // amber with a dotted guide across the plot.
+  // Tags on the price axis: each shown line, and the price, at the last visible day that has a price: today in the
+  // default view (the live price, else the last close, in amber), or the right edge of a zoom (that day's close, in the
+  // price colour). A dotted guide at the price runs across the plot unless the legend turns it off.
   const today = () => (live ? live.price : all.prices.at(-1)![1]);
+  const tagged = () => {
+    const end = range ? Math.min(range.x[1], priceT.at(-1)!) : priceT.at(-1)!;
+    if (end >= priceT.at(-1)!) return { t: priceT.at(-1)!, price: today(), color: theme.today };
+    const i = Math.max(0, priceT.findLastIndex((t) => t <= end));
+    return { t: priceT[i]!, price: all.prices[i]![1], color: COLORS.price };
+  };
   const tags = axisTags({
-    tags: () => [
-      ...lines().map((l) => ({ id: l.key, value: s.line[l.key](priceT.at(-1)!), text: formatPrice(s.line[l.key](priceT.at(-1)!)), color: l.color })),
-      { id: 'today', value: today(), text: formatPrice(today()), color: theme.today },
-    ],
-    guide: () => ({ value: today(), color: theme.today }),
+    tags: () => {
+      const at = tagged();
+      return [
+        ...lines().map((l) => ({ id: l.key, value: s.line[l.key](at.t), text: formatPrice(s.line[l.key](at.t)), color: l.color })),
+        { id: 'today', value: at.price, text: formatPrice(at.price), color: at.color },
+      ];
+    },
+    guide: () => {
+      if (hidden.has('priceLine')) return null;
+      const at = tagged();
+      return { value: at.price, color: at.color };
+    },
   });
   const tooltip = dateTooltip({
     container,
@@ -546,6 +562,8 @@ export function createPowerLawChart(
     halvings: () => halvingDays().map((h) => h.t),
     /** The axis price tags drawn last, for checks. */
     tags: tags.placed,
+    /** The dotted price line drawn last, or null when it is off or out of view, for checks. */
+    guide: tags.guide,
     /** The crosshair's axis labels now, or null, for checks. */
     crosshair: () => tooltip.crosshair(),
     /** The marker labels drawn last, in canvas pixels, for checks. */

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import type { BtcHalvings, BtcUsdDaily } from '../../../lib/data/types.ts';
-import { parseUtcDate, tOf } from '../../../lib/time.ts';
+import { addDays, parseUtcDate, tOf } from '../../../lib/time.ts';
 import config from '../config/extremes.json' with { type: 'json' };
 import prototype from '../config/prototype.json' with { type: 'json' };
 import { bands } from '../model/bands.ts';
@@ -54,6 +54,27 @@ describe('projectCycles', () => {
     const line = bands(prototype.params);
     for (const p of got) expect(p.price).toBe(line[p.kind](tOf(p.date)));
     expect(first.price).not.toBe(line.top(tOf(first.earliest)));
+  });
+
+  test('leaning to the year end stretches each range to 31 December and never moves a marker earlier', () => {
+    const next = halvingFile.estimate.next.map((h): FutureHalving => ({ date: parseUtcDate(h.date), earliest: parseUtcDate(h.earliest), latest: parseUtcDate(h.latest) }));
+    const offsets = measureOffsets(extremes, past);
+    const plain = projectCycles(prototype.params, next, offsets);
+    const lean = projectCycles(prototype.params, next, offsets, { leanToYearEnd: true });
+    const line = bands(prototype.params);
+    lean.forEach((p, i) => {
+      const q = plain[i]!;
+      expect(p.earliest).toBe(q.earliest);
+      expect(p.latest).toBe(`${q.latest.slice(0, 4)}-12-31`);
+      const middle = addDays(p.earliest, Math.round((tOf(p.latest) - tOf(p.earliest)) / 2));
+      expect(p.date).toBe(middle > q.date ? middle : q.date);
+      expect(p.date >= q.date && p.date <= p.latest).toBe(true);
+      expect(p.price).toBe(line[p.kind](tOf(p.date)));
+    });
+    // 2028 halving: the top keeps its mean date (the middle, Aug 18, is earlier); the bottom moves to the middle.
+    expect(lean[0]).toMatchObject({ date: '2029-08-21', earliest: '2029-04-05', latest: '2029-12-31' });
+    expect(lean[1]!.latest).toBe('2030-12-31');
+    expect(lean[1]!.date > plain[1]!.date).toBe(true);
   });
 
   test('offsets need at least one confirmed extreme of each kind', () => {

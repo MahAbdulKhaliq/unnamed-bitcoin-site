@@ -174,3 +174,11 @@ Supersedes D2a's first bullet and its numbering.
 
 ## Out of scope
 New data or model changes, a light theme, pushing or deploying, and the CAGR or other future modules.
+
+## D8 Onboarding pass on the power-law page (owner, 2026-12-08)
+Goal: a first-time visitor understands today's place between the lines without a walkthrough; the owner keeps every control.
+- **Halvings are two legend toggles, both off by default:** "Halving" (past, dashed) and "Next halvings (estimated)" (dotted, fainter). The estimate is the mempool.space block-time forecast already in halvings.json.
+- **The horizontal price line is a legend toggle** ("Price line"), on by default. The tags and the live point stay.
+- **Projected ranges lean to the end of Q4:** each projected range keeps its start and ends on 31 December of the year its latest date falls in; the marker sits at the later of the measured mean (halving + mean offset) and the middle of the stretched range (owner chose "stretch to Dec 31"; the mean floor keeps a marker from moving earlier). Chart only, and only for the measured projections: the Prototype preset keeps reproducing the prototype's fixed +500/+830-day markers, and validation does not use projections.
+- **Axis tags follow the view:** top, fair, bottom and price tags show their values at the last visible day that has a price (the right edge of a zoom, or today in the default view). The price tag and its line stay amber only when that day is today; earlier, they take the price line's colour.
+- **A one-line lede under the title** says what the chart shows and how to read it; the zoom hint stays.
