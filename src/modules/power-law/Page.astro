@@ -223,7 +223,7 @@ const legend: { group: string; items: Key[] }[] = [
     /* §4 the cycle table beside §5 the era table from 1100 px; §6 the notes take the full width below. */
     .pair { display:grid; gap:var(--sp-4); align-items:start; }
     @media (min-width:1100px) { .pair { grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); } }
-    .chart-notes .note { margin:0 0 var(--sp-3); }
+    .chart-notes .note { margin:0 0 var(--sp-3); max-width:none; }
     .chart-notes .note:last-child { margin-bottom:0; }
     .chart-notes .data { color:var(--muted); font-size:var(--fs-xs); }
   </style>

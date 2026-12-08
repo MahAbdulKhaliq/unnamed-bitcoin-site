@@ -109,6 +109,12 @@ test('the cycle table (§4) sits beside the era table (§5), and the notes (§6)
   expect(eras!.x).toBeGreaterThan(cycles!.x + cycles!.width - 1);
   expect(notes!.y).toBeGreaterThan(Math.max(cycles!.y + cycles!.height, eras!.y + eras!.height) - 1);
   expect(notes!.width).toBeGreaterThan(cycles!.width + eras!.width);
+  // Each note fills the panel body's width.
+  const fill = await page.locator('#notes-content').evaluate((body) => {
+    const inner = body.clientWidth - parseFloat(getComputedStyle(body).paddingLeft) - parseFloat(getComputedStyle(body).paddingRight);
+    return [...body.querySelectorAll('.note')].map((p) => inner - p.getBoundingClientRect().width);
+  });
+  for (const gap of fill) expect(gap).toBeLessThan(1);
   // The headers wrap, so neither table scrolls sideways in its half of the row.
   for (const id of ['standing-extremes', 'standing-eras']) {
     const wrap = page.locator(`#${id} .table-wrap`);

@@ -142,7 +142,7 @@ Supersedes D2a's first bullet and its numbering.
 ## D7 Owner requests after R4.6 (2026-12-08)
 - **No uncertainty in the build.** The nightly build stops computing bootstrap bands: bootstrap.json, its schema and check, and the quantile and bootstrap helpers are removed.
 - **Two See links.** The readout ends "See ‘By halving era’ and ‘Cycle bottoms on these lines’". The second link carries the cycle table's own title (tops when above fair) and opens that panel.
-- **Tables side by side, notes below.** §4 is the cycle table and §5 the era table, side by side from 1100 px. §6 Notes on the chart takes the full width under them, so its paragraphs run longer and take less height. Table headers wrap onto two or more lines, so neither table scrolls sideways in its half of the row.
+- **Tables side by side, notes below.** §4 is the cycle table and §5 the era table, side by side from 1100 px. §6 Notes on the chart takes the full width under them, and its paragraphs run the panel's full width (no 72ch measure there), so they take less height. Table headers wrap onto two or more lines, so neither table scrolls sideways in its half of the row.
 
 ## D4 Other pages
 - **Home:**
