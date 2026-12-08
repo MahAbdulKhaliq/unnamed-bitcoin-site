@@ -7,7 +7,7 @@ import { MOBILE_BREAKPOINT, TINY_BREAKPOINT, X_MAX, X_MIN, tickLabel, tickLabels
 
 const years = (ts: number[]) => ts.map((t) => Number(dateOf(t).slice(0, 4)));
 
-test('16 year ticks on a wide chart, 7 below 960 px, 5 below 350 px, each on 1 January', () => {
+test('16 year ticks on a wide chart, 7 below 1000 px, 5 below 350 px, each on 1 January', () => {
   expect(years(yearTicks(1200))).toEqual([2011, 2012, 2013, 2014, 2015, 2017, 2019, 2021, 2023, 2025, 2028, 2031, 2035, 2040, 2045, 2050]);
   expect(years(yearTicks(MOBILE_BREAKPOINT - 1))).toEqual([2011, 2013, 2016, 2020, 2026, 2035, 2050]);
   expect(yearTicks(MOBILE_BREAKPOINT)).toHaveLength(16);

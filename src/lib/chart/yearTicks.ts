@@ -7,8 +7,8 @@ export const X_MIN = jan1(2010);
 export const X_MAX = jan1(2051);
 
 // Tiers go by the chart's width, not the plot's: the plot's width depends on the labels, so a tier chosen by it can flip back.
-/** Charts narrower than this get the short tick list: 16 labels need about 960 px to keep clear space. */
-export const MOBILE_BREAKPOINT = 960;
+/** Charts narrower than this get the short tick list: 16 labels need about 960 px to keep 3 px of clear space; 1000 leaves room for fonts that render a little wider (Linux CI measured 2.99 px at 960). */
+export const MOBILE_BREAKPOINT = 1000;
 /** Charts narrower than this (phones under about 370 px) get the shortest list, so labels keep clear space. */
 export const TINY_BREAKPOINT = 350;
 
