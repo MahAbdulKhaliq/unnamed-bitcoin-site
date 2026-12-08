@@ -171,3 +171,12 @@ test('the arrow keys nudge each param by 1% at any scale, and any typed value st
     expect(await input.evaluate((el: HTMLInputElement) => el.validity.valid), `${k} = 5 is valid`).toBe(true);
   }
 });
+
+test('each fitted number sits in the compartment of its line', async ({ page }) => {
+  await open(page);
+  const compartments = { Fair: ['nFair', 'AFair'], 'Top line': ['topP', 'topC', 'topS'], 'Bottom line': ['botP', 'botC', 'botS'] };
+  for (const [legend, keys] of Object.entries(compartments)) {
+    const group = form(page).getByRole('group', { name: legend, exact: true });
+    expect(await group.locator('input').evaluateAll((els) => els.map((e) => (e as HTMLInputElement).name)), legend).toEqual(keys);
+  }
+});

@@ -2,7 +2,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from './test.ts';
 
-const PAGES = ['/', '/power-law/', '/power-law/validation/', '/power-law/?u=1&topC=-20'];
+const PAGES = ['/', '/power-law/', '/power-law/validation/', '/about/', '/power-law/?u=1&topC=-20'];
 
 for (const colorScheme of ['light', 'dark'] as const) {
   test.describe(`${colorScheme} mode`, () => {
@@ -38,8 +38,8 @@ test.describe('375 px', () => {
       const width = page.viewportSize()!.width;
       const { scrollWidth, wide } = await page.evaluate((width) => ({
         scrollWidth: document.documentElement.scrollWidth,
-        // Tables may scroll inside their own wrapper; anything else wider than the screen is overflow.
-        wide: [...document.querySelectorAll('body *')].filter((e) => !e.closest('.table-wrap') && e.getBoundingClientRect().right > width + 0.5).map((e) => e.textContent?.trim().slice(0, 20) || e.tagName),
+        // Tables and the section index scroll inside their own strip; anything else wider than the screen is overflow.
+        wide: [...document.querySelectorAll('body *')].filter((e) => !e.closest('.table-wrap, .sec-index ol') && e.getBoundingClientRect().right > width + 0.5).map((e) => e.textContent?.trim().slice(0, 20) || e.tagName),
       }), width);
       expect(scrollWidth).toBeLessThanOrEqual(width);
       expect(wide).toEqual([]);

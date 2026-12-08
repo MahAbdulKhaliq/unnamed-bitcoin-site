@@ -102,17 +102,22 @@ test.describe('zoom at 1280 px', () => {
 
     const q = await pointOf(page, tAt('2020-01-01'), 1e4);
     await page.mouse.move(q.x, q.y);
+    // The day under the cursor's whole pixel, before and after: the zoom keeps it there.
+    const dayUnder = (dx = 0) =>
+      page.evaluate((x) => {
+        const { chart } = (window as unknown as { __powerLaw: Handle }).__powerLaw;
+        return chart.scales.x!.getValueForPixel(x - chart.canvas.getBoundingClientRect().left);
+      }, q.x + dx);
+    const underBefore = await dayUnder();
+    expect(Math.abs(underBefore - tAt('2020-01-01'))).toBeLessThan(10);
     await page.keyboard.down('Control');
     await page.mouse.wheel(0, -300);
     await page.keyboard.up('Control');
     const after = await range(page);
     expect(logWidth(after.x)).toBeLessThan(logWidth(before.x) * 0.8);
-    // The day under the cursor stays under it.
-    const under = await page.evaluate((x) => {
-      const { chart } = (window as unknown as { __powerLaw: Handle }).__powerLaw;
-      return chart.scales.x!.getValueForPixel(x - chart.canvas.getBoundingClientRect().left);
-    }, q.x);
-    expect(Math.abs(under - tAt('2020-01-01'))).toBeLessThan(3);
+    // Within a pixel: the wheel event reports the cursor at a whole pixel, and both the test's cursor and the canvas origin can sit between pixels.
+    const onePixel = ((await dayUnder(1)) - (await dayUnder(-1))) / 2;
+    expect(Math.abs((await dayUnder()) - underBefore)).toBeLessThanOrEqual(onePixel);
   });
 
   test('a middle-button drag pans and keeps the zoom width', async ({ page }) => {

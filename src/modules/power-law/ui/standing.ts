@@ -49,10 +49,25 @@ function table(name: string, head: [string, boolean][], rows: { cells: string[];
 export type LiveLabel = (ms: number) => string;
 
 /**
+ * Where the tables and the gauge go when the page gives them sections of their own: the era table into `eras`, the
+ * cycle table into `extremes` with its title written into `extremesTitle`, and today's place onto `gauge`
+ * (as `--pos`, clamped to the band, with the exact place in its label). Without them, the tables follow the detail line.
+ */
+export interface StandingParts {
+  eras: HTMLElement;
+  extremes: HTMLElement;
+  extremesTitle: HTMLElement;
+  gauge: HTMLElement;
+}
+
+/** Today's place on the gauge: 0 at the bottom line, 1 at the top line, clamped so the tick stays on the bar. */
+export const gaugePos = (position: number) => Math.min(1, Math.max(0, position));
+
+/**
  * Fills the section. `headline` is the live region: it is touched only when its text changes, so a screen reader
  * hears a new figure, not every minute's refresh.
  */
-export function renderStanding(headline: HTMLElement, root: HTMLElement, s: Standing | null, live: { at: number; label: LiveLabel } | null) {
+export function renderStanding(headline: HTMLElement, root: HTMLElement, s: Standing | null, live: { at: number; label: LiveLabel } | null, parts?: StandingParts) {
   const say = (side: string, nodes: (Node | string)[]) => {
     const next = el('p');
     next.append(...nodes);
@@ -63,6 +78,12 @@ export function renderStanding(headline: HTMLElement, root: HTMLElement, s: Stan
   if (!s) {
     say('none', ['No ranking with these settings: the top and bottom lines must sit either side of a positive fair price, at prices a computer can hold.']);
     root.replaceChildren();
+    if (parts) {
+      parts.eras.replaceChildren();
+      parts.extremes.replaceChildren();
+      parts.extremesTitle.textContent = 'Cycle extremes on these lines';
+      parts.gauge.hidden = true;
+    }
     return;
   }
   const below = s.now.side === 'below';
@@ -113,12 +134,18 @@ export function renderStanding(headline: HTMLElement, root: HTMLElement, s: Stan
     })),
   );
 
-  root.replaceChildren(
-    ...(since ? [since] : []),
-    detail,
-    el('h3', 'By halving era'),
-    eras,
-    el('h3', `Cycle ${kind}s on these lines`, { 'data-standing-extremes': kind }),
-    extremes,
-  );
+  const extremesTitle = `Cycle ${kind}s on these lines`;
+  if (!parts) {
+    root.replaceChildren(...(since ? [since] : []), detail, el('h3', 'By halving era'), eras, el('h3', extremesTitle, { 'data-standing-extremes': kind }), extremes);
+    return;
+  }
+  root.replaceChildren(...(since ? [since] : []), detail);
+  parts.eras.replaceChildren(eras);
+  parts.extremes.replaceChildren(extremes);
+  parts.extremesTitle.textContent = extremesTitle;
+  parts.extremesTitle.dataset.standingExtremes = kind;
+  parts.gauge.hidden = false;
+  parts.gauge.style.setProperty('--pos', String(gaugePos(s.now.position)));
+  parts.gauge.setAttribute('aria-label', `Today sits at ${place1(s.now.position)} of the band, from the bottom line (0%) to the top line (100%)`);
+  parts.gauge.dataset.position = String(s.now.position);
 }

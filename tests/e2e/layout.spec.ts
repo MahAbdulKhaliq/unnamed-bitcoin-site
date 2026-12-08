@@ -1,6 +1,6 @@
 import { expect, test } from './test.ts';
 
-const pages = ['/', '/power-law/', '/power-law/validation/'];
+const pages = ['/', '/power-law/', '/power-law/validation/', '/about/'];
 
 for (const path of pages) {
   test(`${path} has the shared header, nav and footer, and is not indexable`, async ({ page }) => {
@@ -10,8 +10,8 @@ for (const path of pages) {
     await expect(footer).toContainText('This is not financial advice.');
     await expect(footer).toContainText('Coin Metrics');
     await expect(footer.getByRole('link', { name: 'CC BY-NC 4.0' })).toHaveAttribute('href', 'https://creativecommons.org/licenses/by-nc/4.0/');
-    // Only live modules appear, in registry order.
-    await expect(page.getByRole('navigation', { name: 'Modules' }).getByRole('link')).toHaveText(['Power-law bands']);
+    // Live modules appear in registry order, then About.
+    await expect(page.getByRole('navigation', { name: 'Modules' }).getByRole('link')).toHaveText(['Power-law bands', 'About']);
   });
 }
 
@@ -26,14 +26,21 @@ test('the current module is marked in the nav', async ({ page }) => {
   await expect(page.getByRole('navigation', { name: 'Modules' }).getByRole('link', { name: 'Power-law bands' })).toHaveAttribute('aria-current', 'page');
 });
 
-test('light and dark mode follow the system setting', async ({ page }) => {
-  const background = async (scheme: 'light' | 'dark') => {
+// The site is dark only (owner, 2026-12-07): the system's light setting does not change it.
+test('the site is dark in either system setting', async ({ page }) => {
+  for (const scheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: scheme });
     await page.goto('/');
-    return page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  };
-  const light = await background('light');
-  const dark = await background('dark');
-  expect(light).not.toBe(dark);
-  expect(dark).toBe('rgb(26, 26, 25)');
+    expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), scheme).toBe('rgb(15, 18, 22)');
+  }
+});
+
+test('About is in the nav and leads back to the portfolio', async ({ page, request }) => {
+  await page.goto('/');
+  await page.getByRole('navigation', { name: 'Modules' }).getByRole('link', { name: 'About' }).click();
+  await expect(page).toHaveURL(/\/about\/$/);
+  await expect(page).toHaveTitle('About · Unnamed Bitcoin Site');
+  await expect(page.getByRole('navigation', { name: 'Modules' }).getByRole('link', { name: 'About' })).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('link', { name: /portfolio/ })).toHaveAttribute('href', 'https://mahabdulkhaliq.github.io/');
+  expect((await request.get('/about/')).status()).toBe(200);
 });

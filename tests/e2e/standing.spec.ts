@@ -27,13 +27,13 @@ const pct = ({ n, count }: Share) => `${count < n ? Math.min((count / n) * 100, 
 async function read(page: Page) {
   const body = page.locator('#standing-body');
   const rows = async (name: string) =>
-    body.locator(`[data-table=${name}] tbody tr`).evaluateAll((trs) => trs.map((tr) => [...tr.querySelectorAll('td')].map((td) => td.textContent)));
+    page.locator(`[data-table=${name}] tbody tr`).evaluateAll((trs) => trs.map((tr) => [...tr.querySelectorAll('td')].map((td) => td.textContent)));
   return {
     side: await page.locator('#standing-headline').getAttribute('data-standing-headline'),
     headline: await page.locator('#standing-headline').innerText(),
     detail: await body.locator('[data-standing-detail]').innerText(),
     since: (await body.locator('[data-standing-since]').count()) ? await body.locator('[data-standing-since]').innerText() : null,
-    extremesTitle: await body.locator('[data-standing-extremes]').innerText(),
+    extremesTitle: await page.locator('[data-standing-extremes]').innerText(),
     eras: await rows('standing-eras'),
     extremes: await rows('standing-extremes'),
   };
@@ -153,9 +153,44 @@ test('settings with no band say so instead of showing NaN or Infinity', async ({
   await expect(page.locator('#standing-headline')).toHaveText('No ranking with these settings: the top and bottom lines must sit either side of a positive fair price, at prices a computer can hold.');
   await expect(page.locator('#standing-headline')).toHaveAttribute('data-standing-headline', 'none');
   await expect(page.locator('#standing-body')).toBeEmpty();
+  await expect(page.locator('#standing-eras')).toBeEmpty();
+  await expect(page.locator('#standing-extremes')).toBeEmpty();
+  await expect(page.locator('#standing-gauge')).toBeHidden();
   await expect(page.locator('#standing')).not.toContainText(/NaN|Infinity/);
+  await expect(page.getByRole('navigation', { name: 'Sections' })).toContainText('no ranking');
   await page.locator('input[name=topC]').fill(String(params.topC));
   await check(page, expected(params));
+});
+
+test("the gauge's tick sits at today's place in the band", async ({ page }) => {
+  await page.goto('/power-law/');
+  const s = expected(params);
+  const gauge = page.locator('#standing-gauge');
+  await expect(gauge).toBeVisible();
+  expect(Number(await gauge.getAttribute('data-position'))).toBeCloseTo(s.now.position, 12);
+  const [bar, tick] = await Promise.all([gauge.locator('.gauge-bar').boundingBox(), gauge.locator('.gauge-tick').boundingBox()]);
+  const at = (tick!.x + tick!.width / 2 - bar!.x) / bar!.width;
+  expect(Math.abs(at - Math.min(1, Math.max(0, s.now.position)))).toBeLessThan(0.01);
+  await expect(gauge).toHaveAttribute('aria-label', new RegExp(`Today sits at ${(s.now.position * 100).toFixed(1)}% of the band`));
+});
+
+test('the section index links to every panel and its figures follow the readout and settings', async ({ page }) => {
+  await page.goto('/power-law/');
+  const index = page.getByRole('navigation', { name: 'Sections' });
+  for (const href of await index.getByRole('link').evaluateAll((as) => as.map((a) => a.getAttribute('href')!))) {
+    if (href.startsWith('#')) await expect(page.locator(href), href).toHaveClass(/panel/);
+  }
+  const share = async () => (await page.locator('#standing-headline [data-share]').innerText());
+  const verb = (x: Standing) => (x.now.side === 'below' ? 'worse' : 'better');
+  await expect(index.locator('[data-index=standing]')).toHaveText(`${verb(expected(params))} than ${await share()}`);
+  await expect(index.locator('[data-index=settings]')).toHaveText('Latest fit');
+  await page.locator('select[name=preset]').selectOption('traditional');
+  await expect(index.locator('[data-index=settings]')).toHaveText('Traditional');
+  const p = expected(traditional.params as Params);
+  await expect(index.locator('[data-index=standing]')).toHaveText(`${verb(p)} than ${pct(p.now)}`);
+  await expect(index.locator('[data-index=eras]')).toHaveText(`${p.eras.length} eras`);
+  await expect(index.locator('[data-index=cycles]')).toHaveText(`${p.extremes.length} ranked`);
+  await expect(index.locator('[data-index-label=cycles]')).toHaveText(p.now.side === 'below' ? 'Cycle bottoms' : 'Cycle tops');
 });
 
 test('only the headline is a live region, and an unchanged figure is not rewritten', async ({ page }) => {

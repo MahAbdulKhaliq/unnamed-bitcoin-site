@@ -84,6 +84,15 @@ The direction contract (thesis, palette, first viewport) is in `.impeccable/surf
   - The compartments stack.
   - The chart panel keeps its 436 px height.
 
+## D2a As built (2026-12-08): deviations from D2
+- **Readout above the chart, not beside it.** The year-tick tiers go by canvas width (16 ticks from 960 px). A chart at two thirds of the main column would drop every desktop below 1440 px to 7 ticks. The readout is a full-width strip (§1) above a full-width chart (§2); both still share the first viewport at 1440 x 900. The numbering follows page order: §1 Where Bitcoin stands, §2 Chart, §3 Model settings, §4 Notes, §5 By halving era, §6 Cycle bottoms or tops.
+- **Index breakpoint 1280 px, not 1100 px.** Below 1280 px the index is a scrolling strip above the panels. The measured tick boundaries are now 1026 px (16 ticks from there up) and 375 px (7 ticks); chart-rules rule 2 tests 1280, 1279, 1026, 1025, 375, 360 and 320.
+- **Validation is an index entry linking to its page**, not a panel; the notes (§4) keep the walk-forward figures and the link.
+- **Compartments stack**, one per line, with exponent, coefficient and slope in aligned columns, so the full fitted numbers stay readable.
+- **§4 and §5 split evenly** from 1100 px: the era table needs more than a third of the column.
+- **The top bar is not sticky.** The sticky index does the in-page wayfinding.
+- **On phones the chart panel bleeds to the screen edges**, as the old chart did, so 375 px keeps 7 ticks.
+
 ## D3 Chart finish
 - **Colours:** COLORS are retuned for the dark plot (#11161c):
   - price grey;

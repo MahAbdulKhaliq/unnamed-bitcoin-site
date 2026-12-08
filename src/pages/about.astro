@@ -1,0 +1,36 @@
+---
+// /about/: what the site is, how it is built, and the way back to the owner's portfolio.
+import Base from '../layouts/Base.astro';
+import { PORTFOLIO_URL, SITE_NAME } from '../lib/site.ts';
+---
+<Base title="About">
+  <style>
+    .about { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--sp-4); align-items: start; }
+    @media (max-width: 900px) { .about { grid-template-columns: 1fr; } }
+    .about p { max-width: var(--measure); color: var(--text2); margin: 0 0 var(--sp-3); }
+    .about ul { margin: 0; padding-left: 1.1em; color: var(--text2); }
+    .about li + li { margin-top: var(--sp-2); }
+    .home-link { display: inline-block; margin-top: var(--sp-2); color: var(--text); font-weight: 600; }
+  </style>
+  <h1>About</h1>
+  <div class="about">
+    <section class="panel" aria-labelledby="about-what">
+      <div class="panel-head"><h2 id="about-what">What this is</h2></div>
+      <div class="panel-body">
+        <p>{SITE_NAME} is a portfolio project: a personal study of Bitcoin's price history, kept small and kept honest. It fits power-law lines to past cycle tops and bottoms, ranks today's price against every day since 2010, and tests how well the lines held on data they had not seen.</p>
+        <p>It is not a trading tool and it makes no forecasts. The fitted lines describe past prices.</p>
+        <a class="home-link" href={PORTFOLIO_URL}>More of my work on my portfolio</a>
+      </div>
+    </section>
+    <section class="panel" aria-labelledby="about-how">
+      <div class="panel-head"><h2 id="about-how">How it is built</h2></div>
+      <div class="panel-body">
+        <ul>
+          <li>A static Astro site, rebuilt after each daily close by a scheduled job.</li>
+          <li>Every fit, extreme and projection is reproducible from committed data and covered by tests.</li>
+          <li>The live price comes straight from Coin Metrics in your browser.</li>
+        </ul>
+      </div>
+    </section>
+  </div>
+</Base>

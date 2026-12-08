@@ -1,6 +1,7 @@
 ---
 // The home page: what the site is, then each live module with its summary and one figure from the latest data.
 import Base from '../layouts/Base.astro';
+import { SITE_NAME } from '../lib/site.ts';
 import { formatDate, formatPrice } from '../lib/chart/format.ts';
 import type { BtcHalvings, BtcUsdDaily } from '../lib/data/types.ts';
 import { parseUtcDate, tOf } from '../lib/time.ts';
@@ -27,7 +28,7 @@ const figures: Record<string, string> = {
   'power-law': `On ${on} the close of ${formatPrice(close)} is ${(close / fair).toFixed(2)}× the fair price of ${formatPrice(fair)}, ${now.side === 'below' ? 'worse' : 'better'} than ${share} of days.`,
 };
 ---
-<Base title="Bitcoin research">
+<Base title={SITE_NAME}>
   <style is:global>
     .modules { list-style: none; margin: var(--sp-6) 0 0; padding: 0; max-width: var(--measure); }
     .modules li { padding: var(--sp-4) 0; border-top: 1px solid var(--grid); }
@@ -37,7 +38,7 @@ const figures: Record<string, string> = {
     .modules p { margin: 0 0 var(--sp-1); color: var(--text2); font-size: var(--fs-m); }
     .modules .figure { color: var(--text); font-variant-numeric: tabular-nums; }
   </style>
-  <h1>Bitcoin research</h1>
+  <h1>{SITE_NAME}</h1>
   <p class="lede">A personal study of Bitcoin's price history. It fits power-law lines to past cycles and ranks the latest price against every day since 2010. The site updates after each daily close. The fits are tested out of sample, and they are not forecasts.</p>
   <ul class="modules">
     {navModules().map((m) => (

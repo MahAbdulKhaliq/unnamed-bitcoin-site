@@ -3,7 +3,7 @@ import { navModules } from '../../src/modules/registry.ts';
 
 test('home page renders and is not indexable', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Bitcoin research');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Unnamed Bitcoin Site');
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
 });
 

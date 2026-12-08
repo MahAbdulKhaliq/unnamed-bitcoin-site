@@ -56,19 +56,24 @@ const data: PowerLawChartData & { presets: Presets } = {
 };
 const low = extremes.find((e) => e.status === 'provisional' && e.kind === 'bottom');
 const money = (p: number) => `$${Math.round(p).toLocaleString('en-US')}`;
-const inputs: [keyof Params, string][] = [
-  ['nFair', 'Fair exponent'],
-  ['AFair', 'Fair coefficient'],
-  ['topP', 'Top gap exponent'],
-  ['topC', 'Top gap coefficient'],
-  ['botP', 'Bottom gap exponent'],
-  ['botC', 'Bottom gap coefficient'],
-  ['topS', 'Top gap slope'],
-  ['botS', 'Bottom gap slope'],
+/** The fitted numbers, one compartment per line. */
+const compartments: { id: string; legend: string; keys: [keyof Params, string][] }[] = [
+  { id: 'fair', legend: 'Fair', keys: [['nFair', 'Fair exponent'], ['AFair', 'Fair coefficient']] },
+  { id: 'top', legend: 'Top line', keys: [['topP', 'Top gap exponent'], ['topC', 'Top gap coefficient'], ['topS', 'Top gap slope']] },
+  { id: 'bottom', legend: 'Bottom line', keys: [['botP', 'Bottom gap exponent'], ['botC', 'Bottom gap coefficient'], ['botS', 'Bottom gap slope']] },
 ];
 const { draws } = bootstrap;
 const validation = validationJson as unknown as ValidationReport & { modelAsOf: string };
 const walk = { bottom: validation.bottom.walkForward.summary.latest, top: validation.top.walkForward.summary };
+/** The section index. Figures the browser recomputes (§1, §3, §5, §6) start empty and fill in with the readout. */
+const sections = [
+  { id: 'standing', n: '§1', title: 'Where Bitcoin stands', figure: '' },
+  { id: 'bands', n: '§2', title: 'Chart', figure: `fit of ${validation.modelAsOf}` },
+  { id: 'settings', n: '§3', title: 'Model settings', figure: '' },
+  { id: 'notes', n: '§4', title: 'Notes on the chart', figure: low ? 'provisional low' : '' },
+  { id: 'eras', n: '§5', title: 'By halving era', figure: '' },
+  { id: 'cycles', n: '§6', title: 'Cycle extremes', figure: '' },
+];
 const legend = [
   { group: 'Price', items: [
     { kind: 'line', color: COLORS.top, text: 'Close above the top line' },
@@ -94,9 +99,64 @@ const legend = [
 ---
 <Base title="Power-law bands">
   <style is:global>
-    .legend { display:grid; gap:var(--sp-1); margin:var(--sp-3) 0 var(--sp-4); font-size:var(--fs-xs); color:var(--text2); }
+    /* The page: a sticky section index beside numbered panels from 1280 px, a scrolling strip of the same index above them below that. */
+    .pl { display:grid; grid-template-columns:minmax(0, 1fr); gap:var(--sp-4); }
+    .pl-main { display:grid; gap:var(--sp-4); min-width:0; }
+    .pl-intro h1 { margin:0 0 var(--sp-1); }
+    .pl-intro .lede { margin:0; }
+    .sec-index ol { list-style:none; margin:0; padding:0; display:flex; gap:var(--sp-1); overflow-x:auto; scrollbar-width:thin; }
+    .sec-index a { display:grid; grid-template-columns:2.4em auto; align-items:baseline; column-gap:var(--sp-1); padding:6px 10px; border:1px solid var(--grid); border-radius:var(--radius); background:var(--surface); text-decoration:none; color:var(--text2); font-size:var(--fs-s); white-space:nowrap; }
+    .sec-index a:hover { color:var(--text); border-color:var(--range); }
+    .sec-index .n { color:var(--muted); font-size:var(--fs-xs); font-variant-numeric:tabular-nums; }
+    .sec-index b { grid-column:2; font-weight:500; font-size:var(--fs-xs); color:var(--muted); font-variant-numeric:tabular-nums; }
+    .sec-index b:empty { display:none; }
+    .sec-index b[data-index=standing] { color:var(--today); }
+    .sec-index a.on { color:var(--text); background:var(--raised); }
+    .sec-index a.on .n { color:var(--today); }
+    @media (min-width:1280px) {
+      .pl { grid-template-columns:200px minmax(0, 1fr); gap:var(--sp-5); align-items:start; }
+      .sec-index { position:sticky; top:var(--sp-4); }
+      .sec-index ol { display:grid; gap:2px; overflow:visible; }
+      .sec-index a { border-color:transparent; background:none; white-space:normal; }
+      .sec-index a.on { border-color:var(--grid); background:var(--surface); }
+    }
+    .pl section { scroll-margin-top:var(--sp-4); }
+
+    /* §1 the readout: the headline and the band gauge, beside the since and detail lines. */
+    .readout { display:grid; gap:var(--sp-3) var(--sp-8); }
+    @media (min-width:900px) { .readout { grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); } }
+    .standing-headline { font-size:var(--fs-3xl); font-weight:600; line-height:1.25; margin:0 0 var(--sp-4); text-wrap:balance; }
+    .standing-headline strong { color:var(--today); font-variant-numeric:tabular-nums; }
+    .standing-headline[data-standing-headline=none] { font-size:var(--fs-l); font-weight:500; color:var(--danger); }
+    .gauge { display:grid; gap:6px; max-width:520px; }
+    .gauge[hidden] { display:none; }
+    .gauge-bar { position:relative; height:8px; border-radius:4px; background:var(--grid); }
+    .gauge-tick { position:absolute; top:-5px; left:calc(var(--pos, 0) * 100%); width:3px; height:18px; margin-left:-1.5px; border-radius:1px; background:var(--today); }
+    .gauge-scale { display:flex; justify-content:space-between; gap:var(--sp-3); color:var(--muted); font-size:var(--fs-xs); }
+    .readout-detail #standing-body p { margin:0 0 var(--sp-2); font-size:var(--fs-m); color:var(--text); max-width:var(--measure); }
+    .readout-detail #standing-body p.note { color:var(--text2); font-size:var(--fs-s); }
+    .readout .method { margin:var(--sp-4) 0 0; color:var(--muted); font-size:var(--fs-xs); max-width:60ch; }
+
+    /* §2 the chart. The plot runs to the panel's edges, so the canvas keeps the column's full width (the tick tiers go by canvas width). */
+    .wrap { position:relative; height:576px; background:var(--plot); border-bottom:1px solid var(--grid); }
+    @media (max-width:600px) { .wrap { height:436px; } }
+    @media (max-width:720px) { #bands { margin-inline:calc(-1 * var(--sp-2)); border-inline:0; border-radius:0; } }
+    #chart { position:absolute; inset:var(--sp-2); }
+    .tt { position:absolute; pointer-events:none; z-index:10; display:none; background:var(--tt-bg); color:var(--text); border:1px solid var(--range);
+          border-radius:var(--radius); padding:6px 8px; font-size:var(--fs-xs); line-height:1.5; white-space:nowrap; box-shadow:0 4px 12px rgba(0,0,0,.4); font-variant-numeric:tabular-nums; }
+    .tt-title { font-weight:600; margin-bottom:2px; }
+    .tt-row i { display:inline-block; width:8px; height:8px; border-radius:2px; margin-right:6px; }
+    .chart-foot { padding:var(--sp-2) var(--sp-4) var(--sp-3); }
+    @media (max-width:720px) { .chart-foot { padding:var(--sp-2) var(--sp-3) var(--sp-3); } }
+    .zoom-bar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:var(--sp-1) var(--sp-3); min-height:30px; color:var(--muted); font-size:var(--fs-xs); }
+    .zoom-bar p { margin:0; }
+    .live-status { color:var(--text2); font-size:var(--fs-s); max-width:var(--measure); }
+    .zoom-bar .touch { display:none; }
+    @media (hover:none) { .zoom-bar .mouse { display:none; } .zoom-bar .touch { display:inline; } }
+    .zoom-bar button { font-size:var(--fs-s); }
+    .legend { display:grid; gap:var(--sp-1); margin:var(--sp-3) 0 0; padding-top:var(--sp-3); border-top:1px solid var(--grid); font-size:var(--fs-xs); color:var(--text2); }
     .legend > div { display:flex; flex-wrap:wrap; align-items:baseline; gap:2px var(--sp-4); }
-    .legend h2 { font-size:var(--fs-xs); font-weight:600; color:var(--text); margin:0; min-width:4.5em; }
+    .legend h3 { font-size:var(--fs-xs); font-weight:600; color:var(--text); margin:0; min-width:4.5em; }
     .legend ul { list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; gap:2px var(--sp-4); }
     .chip { display:inline-block; width:16px; height:10px; margin-right:7px; vertical-align:middle; position:relative; }
     .chip.line::after, .chip.dash::after { content:""; position:absolute; left:0; right:0; top:4px; border-top:2px solid currentColor; }
@@ -110,105 +170,152 @@ const legend = [
     .chip.live::after { content:""; position:absolute; right:0; top:0; width:10px; height:10px; border-radius:50%; border:2px solid currentColor; box-sizing:border-box; }
     .chip.tri::after { content:""; position:absolute; left:3px; top:0; border-left:5px solid transparent; border-right:5px solid transparent; border-bottom:10px solid currentColor; }
     .chip.whisker::after { content:""; position:absolute; left:1px; right:1px; top:1px; height:8px; border-left:2px solid currentColor; border-right:2px solid currentColor; background:linear-gradient(currentColor, currentColor) center / 100% 2px no-repeat; }
-    /* The plot sits on its own panel. The panel reaches into the page margin by its padding, so the canvas keeps the column's full width (the tick tiers go by canvas width). */
-    .wrap { position:relative; height:576px; margin-inline:calc(-1 * var(--sp-2) - 1px); background:var(--plot); border:1px solid var(--grid); border-radius:var(--radius); }
-    @media (max-width:600px) { .wrap { height:436px; border-inline:0; border-radius:0; margin-inline:calc(-1 * var(--sp-2)); } }
-    #chart { position:absolute; inset:var(--sp-2); }
-    .tt { position:absolute; pointer-events:none; z-index:10; display:none; background:var(--tt-bg); color:var(--text); border:1px solid var(--grid);
-          border-radius:var(--radius); padding:6px 8px; font-size:var(--fs-xs); line-height:1.5; white-space:nowrap; box-shadow:0 2px 8px rgba(0,0,0,.15); }
-    .tt-title { font-weight:600; margin-bottom:2px; }
-    .tt-row i { display:inline-block; width:8px; height:8px; border-radius:2px; margin-right:6px; }
-    .controls { display:grid; gap:var(--sp-3); margin:0; font-size:var(--fs-s); }
-    .controls .row { display:flex; flex-wrap:wrap; gap:var(--sp-2) var(--sp-4); align-items:end; }
-    .controls .params { display:grid; grid-template-columns:repeat(auto-fill, minmax(170px, 1fr)); gap:var(--sp-2) var(--sp-4); padding-top:var(--sp-3); border-top:1px solid var(--grid); }
-    .controls label { display:grid; gap:2px; color:var(--text2); }
+
+    /* §3 settings: the display row, then one compartment per line. */
+    .controls { display:grid; gap:var(--sp-4); margin:0; font-size:var(--fs-s); }
+    .controls .row { display:flex; flex-wrap:wrap; gap:var(--sp-2) var(--sp-5); align-items:end; }
+    .controls .row button { margin-left:auto; }
+    .compartments { display:grid; gap:var(--sp-3); }
+    .compartments fieldset { margin:0; padding:var(--sp-2) var(--sp-3) var(--sp-3); border:1px solid var(--grid); border-radius:var(--radius); background:var(--bg); min-width:0; }
+    .compartments legend { padding:0 var(--sp-1); font-size:var(--fs-xs); font-weight:600; color:var(--text); }
+    .compartments .inputs { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:var(--sp-2) var(--sp-4); }
+    /* Exponent, coefficient and slope line up in columns across the three compartments. */
+    @media (min-width:900px) { .compartments .inputs { grid-template-columns:repeat(3, minmax(0, 260px)); } }
+    .controls label { display:grid; gap:2px; color:var(--text2); align-content:end; }
     .controls label code { color:var(--muted); font-size:var(--fs-xs); }
-    .controls label.check { display:flex; gap:6px; align-items:center; min-height:28px; }
-    .controls input[type=number], .controls select { font:inherit; color:var(--text); background:var(--surface); border:1px solid var(--grid); border-radius:var(--radius); padding:4px 6px; min-width:0; min-height:28px; }
-    .controls input[type=number] { font-variant-numeric:tabular-nums; }
-    .controls input[type=number]:hover, .controls select:hover { border-color:var(--muted); }
-    .controls button { font:inherit; color:var(--text); background:var(--surface); border:1px solid var(--grid); border-radius:var(--radius); padding:4px 12px; min-height:28px; cursor:pointer; }
-    .controls button:hover { border-color:var(--muted); }
-    .zoom-bar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:var(--sp-1) var(--sp-3); margin:var(--sp-2) 0 0; min-height:28px; color:var(--muted); font-size:var(--fs-xs); }
-    .zoom-bar p { margin:0; }
-    .live-status { color:var(--text2); font-size:var(--fs-s); max-width:var(--measure); }
-    .zoom-bar .touch { display:none; }
-    @media (hover:none) { .zoom-bar .mouse { display:none; } .zoom-bar .touch { display:inline; } }
-    .zoom-bar button { font:inherit; font-size:var(--fs-s); color:var(--text); background:var(--surface); border:1px solid var(--grid); border-radius:var(--radius); padding:4px 12px; min-height:28px; cursor:pointer; }
-    .zoom-bar button:hover { border-color:var(--muted); }
-    .chart-notes { margin:0 0 var(--sp-6); }
-    .chart-notes .note { margin:0 0 var(--sp-2); }
+    .controls label.check { display:flex; gap:6px; align-items:center; min-height:30px; }
+    .controls select:disabled { opacity:.55; cursor:not-allowed; }
     .warnings { color:var(--danger); margin:0; padding-left:18px; }
-    .standing { margin:0 0 var(--sp-6); }
-    .standing h3 { font-size:var(--fs-m); margin:var(--sp-4) 0 var(--sp-1); }
-    .standing-headline { font-size:var(--fs-xl); margin:0 0 var(--sp-2); }
-    .standing-headline strong { font-variant-numeric:tabular-nums; }
+
+    /* §4 beside §5 from 1100 px. */
+    .pair { display:grid; gap:var(--sp-4); align-items:start; }
+    @media (min-width:1100px) { .pair { grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); } }
+    .chart-notes .note { margin:0 0 var(--sp-3); }
+    .chart-notes .note:last-child { margin-bottom:0; }
   </style>
-  <h1>Power-law bands</h1>
-  <p class="lede">A fair price line, a top line and a bottom line, fitted to the cycle tops and bottoms since 2013. The top line sits low enough that every cycle top since then reached it, and the bottom line passes through the latest low. Both axes are logarithmic, and time counts days since 3 January 2009. Prices run to {asOf}.</p>
-  <div class="wrap"><div id="chart"><div class="tt" id="tt"></div></div></div>
-  <div class="zoom-bar">
-    <div>
-    <p class="live-status" id="live-status" aria-live="polite" data-last-date={asOf} data-fetched-at={fetchedAt}>{statusText(null, { lastDate: asOf, fetchedAt })}</p>
-    <p class="candle-hint" id="candle-hint" aria-live="polite" hidden></p>
-    <p id="zoom-hint"><span class="mouse">Drag a box to zoom, Ctrl + scroll to zoom at the cursor, middle-drag to pan, double-click to reset.</span><span class="touch">Pinch with two fingers to zoom and pan.</span></p>
-    </div>
-    <button type="button" id="zoom-reset" hidden>Reset zoom</button>
-  </div>
-  <div class="legend">
-    {legend.map((g) => (
-      <div>
-        <h2>{g.group}</h2>
-        <ul>{g.items.map((i) => <li id={'id' in i ? i.id : undefined} hidden={'id' in i}><span class={`chip ${i.kind}`} style={`color:${i.color}${'alt' in i ? `;--alt:${i.alt}` : ''}`} aria-hidden="true"></span>{i.text}</li>)}</ul>
+  <div class="pl">
+    <nav class="sec-index" aria-label="Sections">
+      <ol>
+        {sections.map((s) => (
+          <li><a href={`#${s.id}`} data-sec={s.id}><span class="n">{s.n}</span><span data-index-label={s.id}>{s.title}</span><b data-index={s.id}>{s.figure}</b></a></li>
+        ))}
+        <li><a href="/power-law/validation/"><span class="n"></span><span>Validation</span><b>typical miss {factorFromLog(walk.bottom.meanAbsLogError)}</b></a></li>
+      </ol>
+    </nav>
+    <div class="pl-main">
+      <header class="pl-intro">
+        <h1>Power-law bands</h1>
+        <p class="lede">A fair price line, a top line and a bottom line, fitted to the cycle tops and bottoms since 2013. The top line sits low enough that every cycle top since then reached it, and the bottom line passes through the latest low. Both axes are logarithmic, and time counts days since 3 January 2009. Prices run to {asOf}.</p>
+      </header>
+
+      <section class="panel" id="standing" aria-labelledby="standing-h">
+        <div class="panel-head"><span class="sec">§1</span><h2 id="standing-h">Where Bitcoin stands</h2><span class="aside">Follows the model settings and the live price</span></div>
+        <div class="panel-body readout">
+          <div>
+            <p class="standing-headline" id="standing-headline" data-standing-headline aria-live="polite"></p>
+            <div class="gauge" id="standing-gauge" role="img" hidden>
+              <div class="gauge-bar"><span class="gauge-tick"></span></div>
+              <div class="gauge-scale" aria-hidden="true"><span>Bottom line, 0%</span><span>Top line, 100%</span></div>
+            </div>
+            <p class="note method">Each day is placed between the bottom line (0%) and the top line (100%) on the log scale, using the model settings below. Below the fair price, today is ranked by how many days sat higher; at or above it, by how many sat lower. Lines before December 2013 extend the fit backwards. These figures describe past prices and are not a forecast.</p>
+          </div>
+          <div class="readout-detail">
+            <div id="standing-body"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" id="bands" aria-labelledby="bands-h">
+        <div class="panel-head"><span class="sec">§2</span><h2 id="bands-h">Chart</h2><span class="aside">Log price against log days since 3 Jan 2009</span></div>
+        <div class="wrap"><div id="chart"><div class="tt" id="tt"></div></div></div>
+        <div class="chart-foot">
+          <div class="zoom-bar">
+            <div>
+            <p class="live-status" id="live-status" aria-live="polite" data-last-date={asOf} data-fetched-at={fetchedAt}>{statusText(null, { lastDate: asOf, fetchedAt })}</p>
+            <p class="candle-hint" id="candle-hint" aria-live="polite" hidden></p>
+            <p id="zoom-hint"><span class="mouse">Drag a box to zoom, Ctrl + scroll to zoom at the cursor, middle-drag to pan, double-click to reset.</span><span class="touch">Pinch with two fingers to zoom and pan.</span></p>
+            </div>
+            <button type="button" id="zoom-reset" hidden>Reset zoom</button>
+          </div>
+          <div class="legend">
+            {legend.map((g) => (
+              <div>
+                <h3>{g.group}</h3>
+                <ul>{g.items.map((i) => <li id={'id' in i ? i.id : undefined} hidden={'id' in i}><span class={`chip ${i.kind}`} style={`color:${i.color}${'alt' in i ? `;--alt:${i.alt}` : ''}`} aria-hidden="true"></span>{i.text}</li>)}</ul>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" id="settings" aria-labelledby="settings-h">
+        <div class="panel-head"><span class="sec">§3</span><h2 id="settings-h">Model settings</h2><span class="aside">Kept in the page address</span></div>
+        <div class="panel-body">
+          <form class="controls" id="controls" aria-label="Model settings">
+            <div class="row">
+              <label>Preset
+                <select name="preset">
+                  <option value="latest">Latest fit</option>
+                  <option value="prototype">Prototype (5 Dec 2026)</option>
+                  <option value="traditional">Traditional</option>
+                  <option value="custom" disabled>Custom</option>
+                </select>
+              </label>
+              <label>Bottom anchor
+                <select name="anchor">
+                  <option value="latest">Through the latest low</option>
+                  <option value="ls">Least squares</option>
+                  <option value="blend:0.5">Halfway between</option>
+                </select>
+              </label>
+              <label class="check"><input type="checkbox" name="uncertainty" /> Show uncertainty (p5 to p95)</label>
+              <label class="check"><input type="checkbox" name="candles" /> Candles (Bitstamp OHLC)</label>
+              <label>Candle size
+                <select name="candleSize">
+                  <option value="auto">Fit the zoom</option>
+                  <option value="day">Daily</option>
+                  <option value="week">Weekly</option>
+                  <option value="month">Monthly</option>
+                </select>
+              </label>
+              <button type="button" name="reset">Reset</button>
+            </div>
+            <div class="compartments">
+              {compartments.map((c) => (
+                <fieldset data-compartment={c.id}>
+                  <legend>{c.legend}</legend>
+                  <div class="inputs">
+                    {c.keys.map(([k, text]) => <label>{text} <code>{k}</code><input type="number" step="any" name={k} value={String(latest.params[k])} /></label>)}
+                  </div>
+                </fieldset>
+              ))}
+            </div>
+            <div role="alert"><ul class="warnings" id="warnings" hidden></ul></div>
+          </form>
+        </div>
+      </section>
+
+      <div class="pair">
+        <section class="panel" id="notes" aria-labelledby="notes-h">
+          <div class="panel-head"><span class="sec">§4</span><h2 id="notes-h">Notes on the chart</h2></div>
+          <div class="panel-body chart-notes">
+            <p class="note" id="uncertainty-note" hidden>Dotted lines: the 5th and 95th percentiles of the top and bottom lines over {draws.total.toLocaleString('en-US')} cycle-bootstrap refits of the latest fit. {draws.invalid} draws ({((draws.invalidShare ?? 0) * 100).toFixed(1)}%) were left out because they had too few distinct cycles to fit. The range belongs to the latest fit, not to edited settings.</p>
+            <p class="note">{low && <>The {low.date} low ({money(low.price)}, daily close) is provisional. The bottom window stays open until 1,050 days after the halving, and the fit moves if a lower close comes. </>}Each projected marker sits at an estimated halving date plus the average offset measured in past cycles. Its whisker spans the earliest and latest offsets seen so far. The lines describe past prices and are not a forecast.</p>
+            <p class="note" id="fit-info">The fit dates from <span data-fit-as-of>{validation.modelAsOf}</span>, the last day a fitted top or bottom changed. Prices run to <span data-data-to>{asOf}</span>. Tested out of sample (walk-forward, anchored through the latest low), the bottom line missed {walk.bottom.n} held-out bottoms by a typical <span data-walk-bottom>{factorFromLog(walk.bottom.meanAbsLogError)}</span> and the top line missed {walk.top.n} tops by a typical <span data-walk-top>{factorFromLog(walk.top.meanAbsLogError)}</span>. <a href="/power-law/validation/">How well the lines hold out of sample</a>.</p>
+          </div>
+        </section>
+        <section class="panel" id="eras" aria-labelledby="eras-h">
+          <div class="panel-head"><span class="sec">§5</span><h2 id="eras-h">By halving era</h2></div>
+          <div class="panel-body" id="standing-eras"></div>
+        </section>
       </div>
-    ))}
-  </div>
-  <div class="chart-notes">
-    <p class="note" id="uncertainty-note" hidden>Dotted lines: the 5th and 95th percentiles of the top and bottom lines over {draws.total.toLocaleString('en-US')} cycle-bootstrap refits of the latest fit. {draws.invalid} draws ({((draws.invalidShare ?? 0) * 100).toFixed(1)}%) were left out because they had too few distinct cycles to fit. The range belongs to the latest fit, not to edited settings.</p>
-    <p class="note">{low && <>The {low.date} low ({money(low.price)}, daily close) is provisional. The bottom window stays open until 1,050 days after the halving, and the fit moves if a lower close comes. </>}Each projected marker sits at an estimated halving date plus the average offset measured in past cycles. Its whisker spans the earliest and latest offsets seen so far. The lines describe past prices and are not a forecast.</p>
-    <p class="note" id="fit-info">The fit dates from <span data-fit-as-of>{validation.modelAsOf}</span>, the last day a fitted top or bottom changed. Prices run to <span data-data-to>{asOf}</span>. Tested out of sample (walk-forward, anchored through the latest low), the bottom line missed {walk.bottom.n} held-out bottoms by a typical <span data-walk-bottom>{factorFromLog(walk.bottom.meanAbsLogError)}</span> and the top line missed {walk.top.n} tops by a typical <span data-walk-top>{factorFromLog(walk.top.meanAbsLogError)}</span>. <a href="/power-law/validation/">How well the lines hold out of sample</a>.</p>
-  </div>
-  <section class="standing" id="standing" aria-labelledby="standing-h">
-    <h2 id="standing-h">Where Bitcoin stands</h2>
-    <p class="standing-headline" id="standing-headline" data-standing-headline aria-live="polite"></p>
-    <div id="standing-body"></div>
-    <p class="note">Each day is placed between the bottom line (0%) and the top line (100%) on the log scale, using the model settings below. Below the fair price, today is ranked by how many days sat higher; at or above it, by how many sat lower. Lines before December 2013 extend the fit backwards. These figures describe past prices and are not a forecast.</p>
-  </section>
-  <h2>Model settings</h2>
-  <form class="controls" id="controls" aria-label="Model settings">
-    <div class="row">
-      <label>Preset
-        <select name="preset">
-          <option value="latest">Latest fit</option>
-          <option value="prototype">Prototype (5 Dec 2026)</option>
-          <option value="traditional">Traditional</option>
-          <option value="custom" disabled>Custom</option>
-        </select>
-      </label>
-      <label>Bottom anchor
-        <select name="anchor">
-          <option value="latest">Through the latest low</option>
-          <option value="ls">Least squares</option>
-          <option value="blend:0.5">Halfway between</option>
-        </select>
-      </label>
-      <label class="check"><input type="checkbox" name="uncertainty" /> Show uncertainty (p5 to p95)</label>
-      <label class="check"><input type="checkbox" name="candles" /> Candles (Bitstamp OHLC)</label>
-      <label>Candle size
-        <select name="candleSize">
-          <option value="auto">Fit the zoom</option>
-          <option value="day">Daily</option>
-          <option value="week">Weekly</option>
-          <option value="month">Monthly</option>
-        </select>
-      </label>
-      <button type="button" name="reset">Reset</button>
+
+      <section class="panel" id="cycles" aria-labelledby="standing-extremes-title">
+        <div class="panel-head"><span class="sec">§6</span><h2 id="standing-extremes-title">Cycle extremes on these lines</h2><span class="aside">Ranked the same way as today</span></div>
+        <div class="panel-body" id="standing-extremes"></div>
+      </section>
     </div>
-    <div class="params">
-      {inputs.map(([k, text]) => <label>{text} <code>{k}</code><input type="number" step="any" name={k} value={String(latest.params[k])} /></label>)}
-    </div>
-    <div role="alert"><ul class="warnings" id="warnings" hidden></ul></div>
-  </form>
+  </div>
   <script type="application/json" id="pl-data" set:html={JSON.stringify(data)} />
   <script>
     import { mountControls, type Presets } from './ui/Controls.ts';
@@ -216,7 +323,7 @@ const legend = [
     import type { ViewState } from './ui/urlState.ts';
     import { candlesUrl, parseCandles, startLive, statusText, tAtMs, utcTime } from './ui/live.ts';
     import { standing } from './model/standing.ts';
-    import { renderStanding } from './ui/standing.ts';
+    import { pct, renderStanding } from './ui/standing.ts';
     import type { CandlePeriod, ChartCandle } from './ui/candles.ts';
     import { parseUtcDate, tOf } from '../../lib/time.ts';
     const data = JSON.parse(document.getElementById('pl-data')!.textContent!) as PowerLawChartData & { presets: Presets };
@@ -277,6 +384,13 @@ const legend = [
     // Where Bitcoin stands: recomputed for every settings change and every live check.
     const standingBody = document.getElementById('standing-body')!;
     const standingHeadline = document.getElementById('standing-headline')!;
+    const standingParts = {
+      eras: document.getElementById('standing-eras')!,
+      extremes: document.getElementById('standing-extremes')!,
+      extremesTitle: document.getElementById('standing-extremes-title')!,
+      gauge: document.getElementById('standing-gauge')!,
+    };
+    const indexFigure = (id: string, text: string) => (document.querySelector(`[data-index=${id}]`)!.textContent = text);
     let standingShown = false;
     let standingView: ViewState | undefined;
     let standingCloses: [number, number][] = [];
@@ -288,7 +402,13 @@ const legend = [
       const last = days.at(-1)!;
       const live = standingRate && standingRate.t > last[0] ? standingRate : null;
       const now = live ? { t: live.t, price: live.price, source: 'live' as const } : { t: last[0], price: last[1], source: 'close' as const };
-      renderStanding(standingHeadline, standingBody, standing({ days, halvings: data.halvings, extremes: data.extremes, params: standingView.params, now }), live && { at: live.at, label: utcTime });
+      const s = standing({ days, halvings: data.halvings, extremes: data.extremes, params: standingView.params, now });
+      renderStanding(standingHeadline, standingBody, s, live && { at: live.at, label: utcTime }, standingParts);
+      const kind = s?.now.side === 'above' ? 'top' : 'bottom';
+      indexFigure('standing', s ? `${s.now.side === 'below' ? 'worse' : 'better'} than ${pct(s.now)}` : 'no ranking');
+      indexFigure('eras', s ? `${s.eras.length} eras` : '');
+      indexFigure('cycles', s ? `${s.extremes.length} ranked` : '');
+      document.querySelector('[data-index-label=cycles]')!.textContent = s ? `Cycle ${kind}s` : 'Cycle extremes';
       // The section fills in after load and the chart above it sizes itself, so a link to it scrolls once it is drawn.
       if (!standingShown && location.hash === '#standing') requestAnimationFrame(() => document.getElementById('standing')!.scrollIntoView());
       standingShown = true;
@@ -308,8 +428,25 @@ const legend = [
         showCandleHint();
         standingView = v;
         refreshStanding();
+        const preset = (document.querySelector('select[name=preset]') as HTMLSelectElement).selectedOptions[0];
+        indexFigure('settings', preset?.textContent ?? '');
       },
     });
+    // The index marks the section at the top of the window.
+    const indexLinks = new Map([...document.querySelectorAll<HTMLAnchorElement>('[data-sec]')].map((a) => [a.dataset.sec!, a]));
+    const onScreen = new Set<string>();
+    const watch = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (e.isIntersecting) onScreen.add(e.target.id);
+          else onScreen.delete(e.target.id);
+        }
+        const top = [...indexLinks.keys()].find((id) => onScreen.has(id));
+        for (const [id, a] of indexLinks) a.classList.toggle('on', id === top);
+      },
+      { rootMargin: '0px 0px -60% 0px' },
+    );
+    for (const id of indexLinks.keys()) watch.observe(document.getElementById(id)!);
     // Newer closes and the live price, straight from Coin Metrics: no redeploy needed.
     const status = document.getElementById('live-status')!;
     const site = { lastDate: status.dataset.lastDate!, fetchedAt: status.dataset.fetchedAt! };
