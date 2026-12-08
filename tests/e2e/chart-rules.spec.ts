@@ -2,7 +2,7 @@
 // Expected values come from the embedded data and the model's formulas, never from the page's tooltip code.
 import { expect, test, type Page } from './test.ts';
 import { formatPrice } from '../../src/lib/chart/format.ts';
-import { COLORS } from '../../src/lib/chart/theme.ts';
+import { PALETTES } from '../../src/lib/chart/theme.ts';
 import { dateOf } from '../../src/lib/time.ts';
 import { bands } from '../../src/modules/power-law/model/bands.ts';
 import { dayAt, open, parseTip, pixelOf, pointOf, tAt, tOfTitle, type Handle, type PageData } from './chart-page.ts';
@@ -208,11 +208,15 @@ test('rule 3: no shaded areas, and empty plot regions stay unpainted', async ({ 
   expect(alpha).toEqual([0, 0, 0, 0]);
 });
 
-test('price colour by zone: orange at the 2017 top, not orange at the 2018 bottom, gray before 2013', async ({ page }) => {
-  await open(page);
-  const colour = (d: string) => page.evaluate((t) => (window as unknown as { __powerLaw: Handle }).__powerLaw.colourOn(t), tAt(d));
-  expect(await colour('2017-12-16')).toBe(COLORS.top);
-  expect([COLORS.price, COLORS.bottom]).toContain(await colour('2018-12-15'));
-  expect(await colour('2011-06-08')).toBe(COLORS.price);
-  expect(await colour('2012-12-31')).toBe(COLORS.price);
+test('price colour by zone: orange at the 2017 top, not orange at the 2018 bottom, gray before 2013, in either scheme', async ({ page }) => {
+  for (const scheme of ['dark', 'light'] as const) {
+    await page.emulateMedia({ colorScheme: scheme });
+    const COLORS = PALETTES[scheme];
+    await open(page);
+    const colour = (d: string) => page.evaluate((t) => (window as unknown as { __powerLaw: Handle }).__powerLaw.colourOn(t), tAt(d));
+    expect(await colour('2017-12-16')).toBe(COLORS.top);
+    expect([COLORS.price, COLORS.bottom]).toContain(await colour('2018-12-15'));
+    expect(await colour('2011-06-08')).toBe(COLORS.price);
+    expect(await colour('2012-12-31')).toBe(COLORS.price);
+  }
 });

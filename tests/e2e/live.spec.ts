@@ -5,6 +5,9 @@ import { datasets, open, parseTip, pointOf, tAt, type Handle } from './chart-pag
 import { statusText, tAtMs } from '../../src/modules/power-law/ui/live.ts';
 import { formatPrice } from '../../src/lib/chart/format.ts';
 
+// Live times follow the reader's zone (local by default); pin it to UTC so the expected times are fixed.
+test.use({ timezoneId: 'UTC' });
+
 const prices = JSON.parse(readFileSync(new URL('../../data/prices/btc-usd.json', import.meta.url), 'utf8')) as { rows: [string, number][]; fetchedAt: string };
 const site = { lastDate: prices.rows.at(-1)![0], fetchedAt: prices.fetchedAt };
 const nextDay = new Date(Date.parse(`${site.lastDate}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
@@ -138,4 +141,59 @@ test('a later check whose closes request fails keeps the close fetched earlier a
   await expect(page.locator('#live-status')).toContainText('fetched live');
   const price = (await datasets(page)).find((d) => d.label === 'BTC price')!.data;
   expect(price.at(-1)).toEqual([tAt(nextDay), CLOSE[1]]);
+});
+
+/** Serves the rates one check after another (the last one repeats), with no newer closes. */
+async function serveRates(page: Page, rates: number[]) {
+  let n = 0;
+  await page.route(LIVE_API, (route) => {
+    if (!route.request().url().includes('ReferenceRateUSD')) return route.fulfill(corsJson({ data: [] }));
+    const price = rates[Math.min(n++, rates.length - 1)]!;
+    return route.fulfill(corsJson({ data: [{ time: new Date(RATE.at).toISOString(), ReferenceRateUSD: String(price) }] }));
+  });
+  return () => n;
+}
+
+test.describe('with animations on', () => {
+  test.use({ reducedMotion: 'no-preference' });
+  test('the live price flashes green when it rises and red when it falls, and not on the first price', async ({ page }) => {
+    await page.clock.install({ time: NOW });
+    const checks = await serveRates(page, [46000, 46500, 46200]);
+    await open(page);
+    const price = page.locator('[data-live-price]');
+    await expect(price).toHaveText(formatPrice(46000));
+    expect(await price.getAttribute('data-trend')).toBeNull();
+    await page.clock.runFor(60_000);
+    await expect.poll(checks).toBe(2);
+    await expect(price).toHaveAttribute('data-trend', 'up');
+    await expect(price).toHaveText(formatPrice(46500));
+    await page.clock.runFor(60_000);
+    await expect.poll(checks).toBe(3);
+    await expect(price).toHaveAttribute('data-trend', 'down');
+    // Mid-flash it is red (the candle colour for a fall), and it settles back to its own colour with no trend.
+    const down = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--c-down').trim());
+    const rgb = (hex: string) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`;
+    const mid = await price.evaluate((el) => {
+      const flash = el.getAnimations().find((a) => (a.effect as KeyframeEffect).getKeyframes().some((k) => 'color' in k))!;
+      flash.pause();
+      flash.currentTime = 200;
+      const color = getComputedStyle(el).color;
+      flash.play();
+      return color;
+    });
+    expect(mid).toBe(rgb(down));
+    await expect(price).not.toHaveAttribute('data-trend', /./, { timeout: 4000 });
+    expect(await price.evaluate((el) => getComputedStyle(el).color)).not.toBe(rgb(down));
+  });
+});
+
+test('with animations off a new live price does not flash', async ({ page }) => {
+  await page.clock.install({ time: NOW });
+  const checks = await serveRates(page, [46000, 46500]);
+  await open(page);
+  await page.clock.runFor(60_000);
+  await expect.poll(checks).toBe(2);
+  const price = page.locator('[data-live-price]');
+  await expect(price).toHaveText(formatPrice(46500));
+  expect(await price.getAttribute('data-trend')).toBeNull();
 });

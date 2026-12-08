@@ -76,12 +76,12 @@ export function utcTime(ms: number): string {
 }
 const day = (date: string) => formatDate(tOf(parseUtcDate(date)));
 
-/** The line under the chart: what is live, when it was checked, and where each close came from. */
-export function statusText(state: LiveState | null, site: { lastDate: string; fetchedAt: string }): string {
-  const siteData = `the site's data (updated ${utcTime(Date.parse(site.fetchedAt))})`;
+/** The line under the chart: what is live, when it was checked, and where each close came from. Times by `time` (UTC unless the page passes the reader's zone). */
+export function statusText(state: LiveState | null, site: { lastDate: string; fetchedAt: string }, time: (ms: number) => string = utcTime): string {
+  const siteData = `the site's data (updated ${time(Date.parse(site.fetchedAt))})`;
   if (!state) return `Daily closes to ${day(site.lastDate)} come from ${siteData}. Checking for newer prices…`;
-  const checked = `checked ${utcTime(state.checkedAt)}`;
-  const live = state.rate ? `Live price ${formatPrice(state.rate.price)} at ${utcTime(state.rate.at)} (Coin Metrics reference rate; ${checked}).` : `Live price unavailable (${checked}).`;
+  const checked = `checked ${time(state.checkedAt)}`;
+  const live = state.rate ? `Live price ${formatPrice(state.rate.price)} at ${time(state.rate.at)} (Coin Metrics reference rate; ${checked}).` : `Live price unavailable (${checked}).`;
   const newest = state.closes.at(-1)?.[0];
   const closes = newest
     ? `Daily closes to ${day(site.lastDate)} come from ${siteData}, and ${state.closes.length === 1 ? `${day(newest)} was` : `${day(state.closes[0]![0])} to ${day(newest)} were`} fetched live.`

@@ -1,11 +1,13 @@
 // Collapsible panels: a button inside each panel's heading (so the heading keeps its role) shows or hides the body
 // its aria-controls names. A link to a panel, or a hash on load, opens it first.
 
+import { slide } from './motion.ts';
+
 const bodyOf = (button: HTMLButtonElement) => document.getElementById(button.getAttribute('aria-controls')!)!;
 
 function setOpen(button: HTMLButtonElement, open: boolean) {
   button.setAttribute('aria-expanded', String(open));
-  bodyOf(button).hidden = !open;
+  slide(bodyOf(button), open);
   button.closest('.panel')?.classList.toggle('closed', !open);
 }
 

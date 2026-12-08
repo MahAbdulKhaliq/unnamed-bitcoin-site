@@ -7,6 +7,9 @@ import { formatPrice } from '../../src/lib/chart/format.ts';
 import { COLORS } from '../../src/lib/chart/theme.ts';
 import { aggregate } from '../../src/modules/power-law/ui/candles.ts';
 
+// Candle colours are checked against the dark palette (COLORS); the light one is checked in settings.spec.
+test.use({ colorScheme: 'dark' });
+
 const ohlc = JSON.parse(readFileSync(new URL('../../data/prices/btc-ohlc.json', import.meta.url), 'utf8')) as { rows: [string, number, number, number, number][] };
 const last = ohlc.rows.at(-1)!;
 const nextDay = new Date(Date.parse(`${last[0]}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);

@@ -2,7 +2,7 @@
 // order when they would overlap, plus an optional dotted guide across the plot. Tags sit outside the plot area,
 // so nothing is filled inside it.
 import type { Chart, Plugin } from 'chart.js';
-import { canvasFont } from './theme.ts';
+import { canvasFont, inkOn } from './theme.ts';
 
 export interface AxisTag {
   id: string;
@@ -19,7 +19,6 @@ export interface PlacedTag extends AxisTag {
 
 export const TAG_H = 18;
 const TAG_FONT = canvasFont(11, 600);
-const TAG_INK = '#0b0e11';
 
 /**
  * Stacks tags in value order (highest at the top) so that none overlap, moving each as little as it can, and keeps
@@ -38,14 +37,18 @@ export function stack(ys: number[], h: number, top: number, bottom: number): num
 
 export function axisTags(opts: { tags: () => AxisTag[]; guide?: () => { value: number; color: string } | null }) {
   let placed: PlacedTag[] = [];
+  /** The guide drawn last time, or null when none was. */
+  let drawnGuide: { value: number; color: string } | null = null;
   const plugin: Plugin<'line'> = {
     id: 'axisTags',
     afterDatasetsDraw(chart: Chart<'line'>) {
+      drawnGuide = null;
       const g = opts.guide?.();
       if (!g) return;
       const { ctx, chartArea: a } = chart;
       const y = chart.scales.y!.getPixelForValue(g.value);
       if (!(y >= a.top && y <= a.bottom)) return;
+      drawnGuide = g;
       ctx.save();
       ctx.strokeStyle = g.color;
       ctx.lineWidth = 1;
@@ -77,11 +80,11 @@ export function axisTags(opts: { tags: () => AxisTag[]; guide?: () => { value: n
         ctx.beginPath();
         ctx.roundRect(x, t.y - TAG_H / 2, w, TAG_H, 2);
         ctx.fill();
-        ctx.fillStyle = TAG_INK;
+        ctx.fillStyle = inkOn(t.color);
         ctx.fillText(t.text, x + 6, t.y + 0.5);
       }
       ctx.restore();
     },
   };
-  return { plugin, placed: () => placed };
+  return { plugin, placed: () => placed, guide: () => drawnGuide };
 }

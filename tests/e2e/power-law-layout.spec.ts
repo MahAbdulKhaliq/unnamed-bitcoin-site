@@ -83,18 +83,41 @@ test('each legend toggle hides its lines or markers with their labels, and shows
   }
 });
 
-test('halvings are marked as vertical lines, past and estimated, and the legend toggles them', async ({ page }) => {
+test('past and estimated halvings are two legend toggles, both off at first, each drawing its own lines', async ({ page }) => {
   const data = await open(page, 1440);
   const future = JSON.parse((await page.locator('#pl-data').textContent())!).projections.measured.futureHalvings as { date: string }[];
   const drawn = () => page.evaluate(() => (window as unknown as { __powerLaw: Handle }).__powerLaw.halvings());
-  const want = [...data.halvings, ...future.map((h) => Math.round((Date.parse(`${h.date}T00:00:00Z`) - Date.UTC(2009, 0, 3)) / 86_400_000))];
-  expect(await drawn()).toEqual(want);
-  const button = page.locator('.legend').getByRole('button', { name: /^Halving/ });
+  const ahead = future.map((h) => Math.round((Date.parse(`${h.date}T00:00:00Z`) - Date.UTC(2009, 0, 3)) / 86_400_000));
+  const legend = page.locator('.legend');
+  const past = legend.getByRole('button', { name: 'Halvings', exact: true });
+  const next = legend.getByRole('button', { name: 'Next halvings (estimated)', exact: true });
+  for (const b of [past, next]) await expect(b).toHaveAttribute('aria-pressed', 'false');
+  expect(await drawn()).toEqual([]);
+  await next.click();
+  await expect(next).toHaveAttribute('aria-pressed', 'true');
+  expect(await drawn()).toEqual(ahead);
+  await past.click();
+  expect(await drawn()).toEqual([...data.halvings, ...ahead]);
+  await next.click();
+  expect(await drawn()).toEqual(data.halvings);
+});
+
+test('the price line across the chart is a legend toggle, on at first', async ({ page }) => {
+  const data = await open(page, 1440);
+  const guide = () => page.evaluate(() => (window as unknown as { __powerLaw: Handle }).__powerLaw.guide());
+  const button = page.locator('.legend').getByRole('button', { name: 'Price line', exact: true });
+  await expect(button).toHaveAttribute('aria-pressed', 'true');
+  expect((await guide())?.value).toBe(data.prices.at(-1)![1]);
   await button.click();
   await expect(button).toHaveAttribute('aria-pressed', 'false');
-  expect(await drawn()).toEqual([]);
-  await button.click();
-  expect(await drawn()).toEqual(want);
+  expect(await guide()).toBeNull();
+  // The price tag stays.
+  expect((await page.evaluate(() => (window as unknown as { __powerLaw: Handle }).__powerLaw.tags())).map((t) => t.id)).toContain('today');
+});
+
+test('a short lede says what the lines are and how the readout places today', async ({ page }) => {
+  await open(page, 1440);
+  await expect(page.locator('.pl-lede')).toHaveText("Bitcoin's daily price on log scales, with a top, fair and bottom line fitted to its past cycle tops and bottoms. The readout says where today sits between the bottom line (0%) and the top line (100%).");
 });
 
 test('the cycle table (§4) sits beside the era table (§5), and the notes (§6) take the full width below', async ({ page }) => {

@@ -11,7 +11,7 @@ The power-law page (`/power-law/`), the surface that sets the world for the whol
 
 ## Audience, job, constraints
 
-The owner first, studying where price sits against the fitted lines and how unusual today is; visitors second, following it without a walkthrough. Everything the page has today stays: chart with zones, markers, projections, live price, candles, zoom; legend; notes; "Where Bitcoin stands" with its since line and two tables; model settings; validation link. Controls keep working exactly as now (owner: unfamiliar controls would feel wrong). Not playful, not sparse. Dark (owner, 2026-12-07). Chart finish at the level of a professional charting site.
+The owner first, studying where price sits against the fitted lines and how unusual today is; visitors second, following it without a walkthrough. Everything the page has today stays: chart with zones, markers, projections, live price, candles, zoom; legend; notes; "Where Bitcoin stands" with its since line and two tables; model settings; validation link. Controls keep working exactly as now (owner: unfamiliar controls would feel wrong). Not playful, not sparse. Dark first (owner, 2026-12-07); since 2026-12-08 the reader picks System, Light or Dark in the settings gear, System by default, and the home page carries the "Deep field" hero, which since overdrive 2 (2026-12-08) is itself the chart, with dotted projections to 2030 and a scrim behind the text; About has a calmer field, count-up figures and a scroll-drawn timeline (DESIGN.md, Settings, themes and motion). Chart finish at the level of a professional charting site.
 
 ## Direction contract
 

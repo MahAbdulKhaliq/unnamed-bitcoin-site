@@ -3,10 +3,9 @@
 import Base from '../layouts/Base.astro';
 import { SITE_MARK_WORDS, SITE_NAME } from '../lib/site.ts';
 import { formatDate, formatPrice } from '../lib/chart/format.ts';
-import { sparkline } from '../lib/chart/sparkline.ts';
-import { COLORS } from '../lib/chart/theme.ts';
+import type { FieldChart } from '../lib/deepField.ts';
 import type { BtcHalvings, BtcUsdDaily } from '../lib/data/types.ts';
-import { parseUtcDate, tOf } from '../lib/time.ts';
+import { GENESIS, parseUtcDate, tOf } from '../lib/time.ts';
 import halvingsJson from '../../data/chain/halvings.json';
 import pricesJson from '../../data/prices/btc-usd.json';
 import { bands, latestFit, standing } from '../modules/power-law/public.ts';
@@ -21,6 +20,7 @@ const t = tOf(asOf);
 const close = prices.at(-1)![1];
 const fair = line.fair(t);
 const on = formatDate(t);
+const GENESIS_MS = Date.parse(`${GENESIS}T00:00:00Z`);
 const days = prices.map(([d, c]) => [tOf(parseUtcDate(d)), c] as const);
 // The latest fit always has a band (its coefficients are positive), so standing() returns a result.
 const { now, recent } = standing({ days, halvings: halvings.map(tOf), extremes, params, now: { t, price: close, source: 'close' } })!;
@@ -29,38 +29,81 @@ const since = `since the ${recent.from.slice(0, 4)} halving`;
 const verb = now.side === 'below' ? 'worse' : 'better';
 const place = `${Math.round(Math.min(1, Math.max(0, now.position)) * 100)}%`;
 
-// The small chart: weekly closes since 2013 and the three lines every 30 days, on log axes, no fill.
-const from = tOf(parseUtcDate('2013-01-01'));
-const shown = days.filter(([d]) => d >= from);
-const closes = shown.filter((_, i) => i % 7 === 0 || i === shown.length - 1);
-const steps = [...Array.from({ length: Math.floor((t - from) / 30) + 1 }, (_, i) => from + i * 30), t];
-const lineAt = (f: (t: number) => number) => steps.map((s) => [s, f(s)] as const);
-const box = { width: 400, height: 190, pad: { top: 8, right: 44, bottom: 20, left: 4 } };
-const spark = sparkline([lineAt(line.top), lineAt(line.fair), lineAt(line.bottom), closes], box);
-const [topPath, fairPath, bottomPath, pricePath] = spark.paths;
-const compact = (v: number) => (v >= 1e6 ? `$${v / 1e6}M` : v >= 1e3 ? `$${v / 1e3}k` : `$${v}`);
+// The chart drawn in the hero's field: weekly closes from the first price and the three lines every 30 days, as
+// [ms, price] pairs on the field's own log axes (src/lib/deepField.ts).
+const msOfT = (d: number) => GENESIS_MS + d * 86_400_000;
+const first = days[0]![0];
+const closes = days.filter((_, i) => i % 7 === 0 || i === days.length - 1).map(([d, c]) => [msOfT(d), c] as [number, number]);
+const steps = [...Array.from({ length: Math.floor((t - first) / 30) + 1 }, (_, i) => first + i * 30), t];
+const lineAt = (f: (t: number) => number) => steps.map((s) => [msOfT(s), f(s)] as [number, number]);
+const end = tOf(parseUtcDate('2030-01-01'));
+const ahead = [...Array.from({ length: Math.floor((end - t) / 30) + 1 }, (_, i) => t + i * 30), end];
+const fieldChart: FieldChart = {
+  series: [
+    { key: 'top', points: lineAt(line.top) },
+    { key: 'fair', points: lineAt(line.fair) },
+    { key: 'bottom', points: lineAt(line.bottom) },
+    { key: 'price', points: closes },
+  ],
+  // To the right edge of the field (2030), every 30 days: the fitted envelope carried on, not a forecast.
+  projections: (['top', 'fair', 'bottom'] as const).map((key) => ({ key, points: ahead.map((s) => [msOfT(s), line[key](s)] as [number, number]) })),
+  today: [msOfT(t), close],
+};
+const firstYear = formatDate(first).slice(-4);
 // The power-law study is the summary panel above, so the module list holds only the others (none yet).
 const others = navModules().filter((m) => m.id !== 'power-law');
-const years = [2013, 2016, 2019, 2022, 2025].map((y) => ({ y, x: spark.x(tOf(parseUtcDate(`${y}-01-01`))) }));
+/** The halvings behind the hero (the deep field), the next one as estimated. */
+const halvingFile = halvingsJson as BtcHalvings;
+const fieldHalvings = JSON.stringify([
+  ...halvingFile.past.map((h) => ({ at: Date.parse(`${h.date}T00:00:00Z`), estimated: false })),
+  ...halvingFile.estimate.next.slice(0, 1).map((h) => ({ at: Date.parse(`${h.date}T00:00:00Z`), estimated: true })),
+]);
 ---
 <Base title={SITE_NAME}>
   <style is:global>
-    .summary { margin: 0 0 var(--sp-6); max-width: 1040px; }
-    .summary .panel-body { display: grid; gap: var(--sp-5); align-items: center; }
-    @media (min-width: 860px) { .summary .panel-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); } }
-    .summary-head { margin: 0 0 var(--sp-4); font-size: var(--fs-2xl); line-height: 1.3; font-weight: 600; }
-    .summary-head strong { color: var(--today); }
-    .summary dl { display: grid; grid-template-columns: auto 1fr; gap: 6px var(--sp-4); margin: 0; font-size: var(--fs-m); font-variant-numeric: tabular-nums; }
-    .summary dt { color: var(--muted); }
-    .summary dd { margin: 0; }
-    .summary .muted { color: var(--muted); }
-    .summary .more { margin: var(--sp-4) 0 0; font-size: var(--fs-s); }
-    .spark { display: block; border-radius: var(--radius); background: var(--plot); }
-    .spark:focus-visible { outline: 2px solid var(--today); outline-offset: 2px; }
-    .spark svg { display: block; width: 100%; height: auto; }
-    .spark .grid { stroke: var(--grid); stroke-width: 1; }
-    .spark text { fill: var(--muted); font-size: var(--fs-xs); font-family: inherit; font-variant-numeric: tabular-nums; }
-    .spark path { fill: none; stroke-linejoin: round; }
+    /* The hero: one chart, drawn in the deep field across the whole hero (src/lib/deepField.ts), with the reading in
+       front of it on a fading scrim. One authored entrance (below). */
+    .hero { position: relative; isolation: isolate; overflow: hidden; border-bottom: 1px solid var(--grid); }
+    .field { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; display: block; mask-image: linear-gradient(to bottom, #000 92%, transparent); }
+    .hero-in { max-width: 1440px; margin: 0 auto; padding: var(--sp-8) var(--sp-6) calc(var(--sp-8) * 1.5); display: grid; gap: var(--sp-6); align-items: center; }
+    @media (min-width: 1000px) { .hero-in { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); min-height: min(640px, calc(100svh - var(--bar) - 32px)); } }
+    @media (max-width: 720px) { .hero-in { padding: var(--sp-6) var(--sp-3) var(--sp-4); } }
+    /* Narrow heroes stack: the chart gets its own rows under the reading instead of running behind it. */
+    .hero-plot { height: 260px; }
+    @media (min-width: 1000px) { .hero-plot { display: none; } }
+    .hero-copy { position: relative; }
+    /* The scrim (owner, 2026-12-08): the page's ground, mostly opaque behind the text, fading out on every side
+       (furthest to the right and the bottom) so the chart behind reads up to the text's edge. The one gradient on the site. */
+    .hero-copy::before { content: ""; position: absolute; z-index: -1; inset: calc(-1 * var(--sp-8)) calc(-1.5 * var(--sp-8)) calc(-2 * var(--sp-8));
+      background: color-mix(in srgb, var(--bg) 92%, transparent);
+      mask-image: linear-gradient(to right, transparent, #000 var(--sp-8), #000 62%, transparent), linear-gradient(to bottom, transparent, #000 var(--sp-6), #000 calc(100% - var(--sp-8)), transparent);
+      mask-composite: intersect; pointer-events: none; }
+    .hero-mark { margin: 0 0 var(--sp-8); font-size: clamp(30px, 3.9vw, 52px); font-weight: 650; letter-spacing: -0.03em; line-height: 1.05; }
+    .hero-label { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-1) var(--sp-3); }
+    .hero-label h2 { margin: 0; font-size: var(--fs-l); font-weight: 600; color: var(--text2); }
+    .hero-label .aside { color: var(--muted); font-size: var(--fs-s); font-variant-numeric: tabular-nums; }
+    .summary-head { margin: var(--sp-2) 0 var(--sp-6); font-size: clamp(26px, 2.9vw, 40px); line-height: 1.14; font-weight: 600; letter-spacing: -0.022em; text-wrap: balance; max-width: 18ch; }
+    .summary-head strong { color: var(--today); font-weight: 650; font-variant-numeric: tabular-nums; }
+    .hero dl { display: grid; grid-template-columns: auto 1fr; gap: 8px var(--sp-5); margin: 0; padding-top: var(--sp-4); border-top: 1px solid var(--grid); font-size: var(--fs-m); font-variant-numeric: tabular-nums; max-width: 46ch; }
+    .hero dt { color: var(--muted); }
+    .hero dd { margin: 0; }
+    .hero .muted { color: var(--muted); }
+    .hero .more { margin: var(--sp-5) 0 0; font-size: var(--fs-m); }
+    .hero .more a::after { content: "→"; display: inline-block; margin-left: .3em; transition: translate var(--dur-2) var(--ease-spring); }
+    .hero .more a:hover::after { translate: 4px 0; }
+    .home-lede { margin-top: var(--sp-6); }
+
+    /* The entrance, once per load with motion on: the field and the scrim settle, the chart draws itself in on the
+       canvas, and the copy rises in while the share counts up (src/lib/motion.ts). */
+    :root[data-motion=on] .hero-copy > * { animation: rise .8s var(--ease-out) backwards; }
+    :root[data-motion=on] .hero-copy > :nth-child(2) { animation-delay: .08s; }
+    :root[data-motion=on] .hero-copy > :nth-child(3) { animation-delay: .16s; }
+    :root[data-motion=on] .hero-copy > :nth-child(4) { animation-delay: .24s; }
+    :root[data-motion=on] .hero-copy > :nth-child(5) { animation-delay: .32s; }
+    :root[data-motion=on] .field, :root[data-motion=on] .hero-copy::before { animation: field-fade 1.2s var(--ease-out) backwards; }
+    @keyframes field-fade { from { opacity: 0; } }
+    @keyframes rise { from { opacity: 0; translate: 0 14px; filter: blur(3px); } }
+
     .modules { list-style: none; margin: var(--sp-6) 0 0; padding: 0; max-width: var(--measure); }
     .modules li { padding: var(--sp-4) 0; border-top: 1px solid var(--grid); }
     .modules h2 { margin: 0 0 var(--sp-1); font-size: var(--fs-xl); }
@@ -68,14 +111,13 @@ const years = [2013, 2016, 2019, 2022, 2025].map((y) => ({ y, x: spark.x(tOf(par
     .modules h2 a:hover { text-decoration: underline; }
     .modules p { margin: 0 0 var(--sp-1); color: var(--text2); font-size: var(--fs-m); }
   </style>
-  <h1><span class="sr-only">{SITE_NAME}</span><span class="site-mark" aria-hidden="true">{SITE_MARK_WORDS.map((w, i) => <>{i > 0 && ' '}<span class="initial">{w[0]}</span>{w.slice(1)}</>)}</span></h1>
-  <p class="lede">A personal study of Bitcoin's price history, starting with power-law lines fitted to past cycles. It ranks the latest price against every day since 2010 and updates after each daily close. The fits are tested out of sample and are not forecasts. More Bitcoin studies will join it here as I think of them.</p>
-
-  <section class="panel summary" aria-labelledby="summary-h" data-home-summary>
-    <div class="panel-head"><h2 id="summary-h">Where Bitcoin stands</h2><span class="aside">{on} close</span></div>
-    <div class="panel-body">
-      <div>
-        <p class="summary-head">Bitcoin is {verb} than <strong data-home-share>{share}</strong> of days {since}.</p>
+  <section class="hero" slot="hero" aria-labelledby="summary-h" data-home-summary>
+    <canvas class="field" role="img" aria-label={`Power-law chart: weekly closes since ${firstYear} with the top, fair and bottom lines, to the ${on} close, and the three lines carried on dotted to 2030 (a fitted envelope, not a forecast)`} data-field data-halvings={fieldHalvings} data-chart={JSON.stringify(fieldChart)}></canvas>
+    <div class="hero-in">
+      <div class="hero-copy">
+        <h1 class="hero-mark"><span class="sr-only">{SITE_NAME}</span><span class="site-mark" aria-hidden="true">{SITE_MARK_WORDS.map((w, i) => <>{i > 0 && ' '}<span class="initial">{w[0]}</span>{w.slice(1)}</>)}</span></h1>
+        <div class="hero-label"><h2 id="summary-h">Where Bitcoin stands</h2><span class="aside">{on} close</span></div>
+        <p class="summary-head">Bitcoin is {verb} than <strong data-home-share data-count={share}>{share}</strong> of days {since}.</p>
         <dl>
           <dt>Close</dt><dd data-home-close>{formatPrice(close)}</dd>
           <dt>Fair price</dt><dd>{formatPrice(fair)} <span class="muted">({(close / fair).toFixed(2)}×)</span></dd>
@@ -83,24 +125,10 @@ const years = [2013, 2016, 2019, 2022, 2025].map((y) => ({ y, x: spark.x(tOf(par
         </dl>
         <p class="more"><a href="/power-law/">Open the power-law chart</a></p>
       </div>
-      <a class="spark" href="/power-law/">
-        <svg role="img" aria-label={`Power-law chart: weekly closes since 2013 with the top, fair and bottom lines, to the ${on} close`} viewBox={`0 0 ${box.width} ${box.height}`} data-spark>
-          {spark.decades.map((v) => (
-            <g>
-              <line class="grid" x1={box.pad.left} x2={box.width - box.pad.right} y1={spark.y(v)} y2={spark.y(v)} />
-              <text x={box.width - box.pad.right + 6} y={spark.y(v) + 4}>{compact(v)}</text>
-            </g>
-          ))}
-          {years.map(({ y, x }, i) => <text x={x} y={box.height - 5} text-anchor={i ? 'middle' : 'start'}>{y}</text>)}
-          <path d={topPath} style={`stroke:${COLORS.top}`} stroke-width="1.25" />
-          <path d={fairPath} style={`stroke:${COLORS.fair}`} stroke-width="1.25" />
-          <path d={bottomPath} style={`stroke:${COLORS.bottom}`} stroke-width="1.25" />
-          <path d={pricePath} style={`stroke:${COLORS.price}`} stroke-width="1.25" data-spark-price />
-          <circle cx={spark.x(t)} cy={spark.y(close)} r="3.5" style="fill:var(--today);stroke:var(--plot);stroke-width:2" data-spark-today />
-        </svg>
-      </a>
+      <div class="hero-plot" aria-hidden="true"></div>
     </div>
   </section>
+  <p class="lede home-lede">A personal study of Bitcoin's price history, starting with power-law lines fitted to past cycles. It ranks the latest price against every day since 2010 and updates after each daily close. The fits are tested out of sample and are not forecasts. More Bitcoin studies will join it here as I think of them.</p>
 
   {others.length > 0 && (
     <ul class="modules">
@@ -112,4 +140,13 @@ const years = [2013, 2016, 2019, 2022, 2025].map((y) => ({ y, x: spark.x(tOf(par
       ))}
     </ul>
   )}
+  <script>
+    import { mountDeepField } from '../lib/deepField.ts';
+    import { countUp } from '../lib/motion.ts';
+    const field = document.querySelector<HTMLCanvasElement>('[data-field]')!;
+    const handle = mountDeepField(field, { halvings: JSON.parse(field.dataset.halvings!), chart: JSON.parse(field.dataset.chart!), plotBand: document.querySelector('.hero-plot') });
+    (window as unknown as { __field: typeof handle }).__field = handle;
+    const share = document.querySelector<HTMLElement>('[data-count]')!;
+    countUp(share, share.dataset.count!, 1500, 250);
+  </script>
 </Base>

@@ -1,0 +1,77 @@
+---
+// The gear at the right of the top bar and the settings it opens: theme, animations and the time zone for live times.
+// A native popover (Esc and an outside click close it); every change applies and saves at once (src/lib/settings.ts).
+---
+<button class="gear" id="settings-gear" type="button" popovertarget="site-settings" aria-label="Settings" aria-haspopup="dialog" aria-expanded="false" title="Settings">
+  <!-- Gear outline after Lucide's "settings" icon (ISC licence). -->
+  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" /><circle cx="12" cy="12" r="3" /></svg>
+</button>
+<div class="settings" id="site-settings" popover role="dialog" aria-labelledby="settings-h">
+  <h2 id="settings-h">Settings</h2>
+  <form class="settings-form" aria-labelledby="settings-h">
+    <fieldset class="seg">
+      <legend>Theme</legend>
+      <div class="seg-track">
+        <span class="seg-thumb" aria-hidden="true"></span>
+        <label><input type="radio" name="theme" value="system" /><span>System</span></label>
+        <label><input type="radio" name="theme" value="light" /><span>Light</span></label>
+        <label><input type="radio" name="theme" value="dark" /><span>Dark</span></label>
+      </div>
+    </fieldset>
+    <label class="row switch-row">
+      <span class="row-text"><span class="row-name">Animations</span><span class="row-note" id="motion-note">Off at first when your device asks for reduced motion.</span></span>
+      <input type="checkbox" role="switch" name="motion" aria-describedby="motion-note" />
+    </label>
+    <label class="row zone-row">
+      <span class="row-text"><span class="row-name">Time zone</span><span class="row-note" id="zone-note">For live price times. Daily closes keep their UTC dates.</span></span>
+      <select name="zone" aria-describedby="zone-note"><option value="local">Local</option><option value="UTC">UTC</option></select>
+    </label>
+  </form>
+</div>
+
+<style is:global>
+  .gear { display: grid; place-items: center; flex: none; width: 34px; height: 34px; min-height: 0; padding: 0; margin-right: calc(-1 * var(--sp-2)); border: 1px solid transparent; border-radius: 50%; background: none; color: var(--muted); }
+  .gear:hover, .gear[aria-expanded="true"] { color: var(--text); background: var(--raised); border-color: var(--grid); }
+  .gear svg { transition: rotate var(--dur-3) var(--ease-spring); }
+  .gear[aria-expanded="true"] svg { rotate: 60deg; }
+
+  /* The panel grows out of the gear: a circle opens from the corner nearest it while the panel settles into place. */
+  .settings { position: fixed; inset: auto; margin: 0; overflow: visible; width: min(320px, calc(100vw - 16px)); padding: var(--sp-4); color: var(--text); background: var(--surface); border: 1px solid var(--grid); border-radius: 8px; box-shadow: 0 12px 32px -8px rgba(0, 0, 0, .45), 0 2px 6px rgba(0, 0, 0, .2);
+    transform-origin: top right; clip-path: circle(150% at calc(100% - 17px) -17px);
+    transition: opacity var(--dur-2) var(--ease-out), translate var(--dur-3) var(--ease-spring), clip-path var(--dur-3) var(--ease-out), overlay var(--dur-3) allow-discrete, display var(--dur-3) allow-discrete; }
+  :root[data-scheme=light] .settings { box-shadow: 0 12px 32px -10px rgba(40, 34, 20, .22), 0 2px 6px rgba(40, 34, 20, .08); }
+  .settings:not(:popover-open) { opacity: 0; translate: 0 -6px; clip-path: circle(0 at calc(100% - 17px) -17px); }
+  @starting-style { .settings:popover-open { opacity: 0; translate: 0 -6px; clip-path: circle(0 at calc(100% - 17px) -17px); } }
+  .settings h2 { margin: 0 0 var(--sp-3); font-size: var(--fs-m); font-weight: 600; }
+  .settings-form { display: grid; gap: var(--sp-4); }
+  .settings fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+  .settings legend, .settings .row-name { padding: 0; margin-bottom: 6px; font-size: var(--fs-s); font-weight: 500; color: var(--text); }
+  .settings .row-note { display: block; color: var(--muted); font-size: var(--fs-xs); line-height: 1.45; }
+
+  /* Theme: three segments with one thumb that slides to the chosen one. */
+  .seg-track { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); padding: 3px; background: var(--input); border: 1px solid var(--input-border); border-radius: 7px; }
+  .seg-thumb { position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px) / 3); border-radius: 5px; background: var(--raised); border: 1px solid var(--range); transition: translate var(--dur-3) var(--ease-spring); }
+  .seg-track:has(input[value=light]:checked) .seg-thumb { translate: 100% 0; }
+  .seg-track:has(input[value=dark]:checked) .seg-thumb { translate: 200% 0; }
+  .seg label { position: relative; display: grid; place-items: center; min-height: 30px; font-size: var(--fs-s); color: var(--muted); cursor: pointer; border-radius: 5px; transition: color var(--dur-2) var(--ease-out); }
+  .seg label:hover, .seg label:has(:checked) { color: var(--text); }
+  .seg label:has(:focus-visible) { outline: 2px solid var(--focus); outline-offset: -1px; }
+  .seg input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
+
+  .settings .row { display: grid; gap: 6px var(--sp-3); }
+  .switch-row { grid-template-columns: 1fr auto; align-items: start; cursor: pointer; }
+  .zone-row select { width: 100%; }
+  /* The animation switch: a track and a knob that springs across. */
+  .settings .switch-row input[type=checkbox] { appearance: none; position: relative; width: 36px; height: 20px; margin: 2px 0 0; border-radius: 10px; background: var(--input); border: 1px solid var(--input-border); cursor: pointer; transition: background-color var(--dur-2) var(--ease-out), border-color var(--dur-2) var(--ease-out); }
+  .settings .switch-row input[type=checkbox]::before { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--muted); transition: translate var(--dur-3) var(--ease-spring), background-color var(--dur-2) var(--ease-out); }
+  .settings .switch-row input[type=checkbox]:checked { background: var(--focus); border-color: var(--focus); }
+  .settings .switch-row input[type=checkbox]:checked::before { translate: 16px 0; background: var(--surface); }
+
+  /* The theme reveal: the new scheme grows as a circle from the gear (src/lib/settingsPanel.ts drives the clip). */
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+</style>
+
+<script>
+  import { mountSettings } from '../lib/settingsPanel.ts';
+  mountSettings();
+</script>

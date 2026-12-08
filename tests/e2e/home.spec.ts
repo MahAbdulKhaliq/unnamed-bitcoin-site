@@ -50,18 +50,23 @@ test('the summary panel ranks the last close like the power-law page and its sma
   await expect(panel.getByRole('heading', { level: 2 })).toHaveText('Where Bitcoin stands');
   await expect(panel.locator('[data-home-share]')).toHaveText(share);
   await expect(panel.locator('.summary-head')).toHaveText(new RegExp(`^Bitcoin is (worse|better) than ${share.replace('.', '\\.')} of days since the \\d{4} halving\\.$`));
-  const chart = panel.getByRole('link', { name: /^Power-law chart:/ });
-  await expect(chart).toHaveAttribute('href', '/power-law/');
-  // Four lines (top, fair, bottom, price), no fill, and today's dot at the right end of the price line.
-  const svg = chart.locator('svg[data-spark]');
-  expect(await svg.locator('path').count()).toBe(4);
-  for (const fill of await svg.locator('path').evaluateAll((ps) => ps.map((p) => getComputedStyle(p).fill))) expect(fill).toBe('none');
-  const [end, dot] = await svg.evaluate((s) => {
-    const price = s.querySelector('[data-spark-price]')!.getAttribute('d')!;
-    const last = price.slice(price.lastIndexOf('L') + 1).split(' ').map(Number);
-    const c = s.querySelector('[data-spark-today]')!;
-    return [last, [Number(c.getAttribute('cx')), Number(c.getAttribute('cy'))]];
-  });
-  expect(Math.abs(end[0]! - dot[0]!)).toBeLessThan(0.1);
-  expect(Math.abs(end[1]! - dot[1]!)).toBeLessThan(0.1);
+  await expect(panel.getByRole('link', { name: 'Open the power-law chart' })).toHaveAttribute('href', '/power-law/');
+  // One chart, drawn in the field behind the reading: four lines (top, fair, bottom, price) ending at the last close,
+  // the three lines carried on dotted, and today's amber dot at the price's end.
+  await expect(panel.locator('svg[data-spark]')).toHaveCount(0);
+  const field = panel.getByRole('img', { name: /^Power-law chart:/ });
+  await expect(field).toHaveAttribute('data-field', '');
+  const chart = JSON.parse((await field.getAttribute('data-chart'))!) as { series: { key: string; points: [number, number][] }[]; projections: { key: string; points: [number, number][] }[]; today: [number, number] };
+  expect(chart.series.map((s) => s.key)).toEqual(['top', 'fair', 'bottom', 'price']);
+  expect(chart.projections.map((s) => s.key)).toEqual(['top', 'fair', 'bottom']);
+  const price = chart.series.find((s) => s.key === 'price')!.points;
+  expect(price.at(-1)).toEqual(chart.today);
+  expect(new Date(chart.projections[0]!.points.at(-1)![0]).toISOString().slice(0, 10)).toBe('2030-01-01');
+  const at = await page.evaluate(() => (window as unknown as { __field: { todayAt(): [number, number] } }).__field.todayAt());
+  const pixel = await field.evaluate((c: HTMLCanvasElement, [x, y]) => {
+    const k = c.width / c.getBoundingClientRect().width;
+    return [...c.getContext('2d')!.getImageData(Math.round(x * k), Math.round(y * k), 1, 1).data];
+  }, at);
+  const today = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--today').trim());
+  expect(pixel.slice(0, 3)).toEqual([1, 3, 5].map((i) => parseInt(today.slice(i, i + 2), 16)));
 });

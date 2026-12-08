@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from './test.ts';
 
 const pages = ['/', '/power-law/', '/power-law/validation/', '/about/'];
@@ -26,12 +27,12 @@ test('the current module is marked in the nav', async ({ page }) => {
   await expect(page.getByRole('navigation', { name: 'Modules' }).getByRole('link', { name: 'Power-law bands' })).toHaveAttribute('aria-current', 'page');
 });
 
-// The site is dark only (owner, 2026-12-07): the system's light setting does not change it.
-test('the site is dark in either system setting', async ({ page }) => {
-  for (const scheme of ['light', 'dark'] as const) {
+// The theme defaults to System (owner, 2026-12-08): graphite in a dark setting, warm paper in a light one.
+test('the site follows the system setting by default', async ({ page }) => {
+  for (const [scheme, bg] of [['light', 'rgb(246, 244, 238)'], ['dark', 'rgb(15, 18, 22)']] as const) {
     await page.emulateMedia({ colorScheme: scheme });
     await page.goto('/');
-    expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), scheme).toBe('rgb(15, 18, 22)');
+    expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), scheme).toBe(bg);
   }
 });
 
@@ -52,4 +53,39 @@ test('About credits the work that inspired the site and no longer says how it is
     await expect(credits.locator(`a[href="${href}"]`)).toHaveCount(1);
   }
   await expect(page.getByRole('heading', { name: 'How it is built' })).toHaveCount(0);
+});
+
+test('About: a timeline with its stops, who built it, the credits in view, and no GitHub link or figures', async ({ page }) => {
+  await page.goto('/about/');
+  const halvings = (JSON.parse(readFileSync(new URL('../../data/chain/halvings.json', import.meta.url), 'utf8')) as { past: unknown[] }).past;
+  // The owner dropped the figures row (2026-12-08): the page stays simple.
+  await expect(page.locator('[data-figure]')).toHaveCount(0);
+  await expect(page.getByText('Accounts needed')).toHaveCount(0);
+  // The timeline is a described image, and its stops are text: genesis, first price, each halving, the last close.
+  await expect(page.getByRole('img', { name: /genesis block/ })).toHaveCount(1);
+  await expect(page.locator('[data-stops] li')).toHaveCount(halvings.length + 3);
+  await expect(page.locator('[data-stops] li').first()).toContainText('Genesis block');
+  await expect(page.locator('[data-stops] li').last()).toContainText('Last close');
+  await expect(page.locator('[data-builder]')).toContainText('Mahmood Abdul-Khaliq');
+  await expect(page.locator('a[href*="github.com"]')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Credits' })).toBeVisible();
+  await expect(page.locator('[data-credits]')).toBeVisible();
+});
+
+test('About fits one desktop screen, with no vertical scroll', async ({ page }) => {
+  for (const [width, height] of [[1920, 1080], [1440, 900], [1366, 768], [1280, 800]] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/about/');
+    const [scroll, inner] = await page.evaluate(() => [document.documentElement.scrollHeight, innerHeight]);
+    expect(scroll, `${width}x${height}`).toBeLessThanOrEqual(inner);
+  }
+});
+
+test('About: every timeline stop label stays inside the content at any width', async ({ page }) => {
+  await page.goto('/about/');
+  for (const width of [1440, 1100, 960, 901, 375]) {
+    await page.setViewportSize({ width, height: 900 });
+    const [right, overflow] = await page.locator('[data-stops]').evaluate((ol) => [ol.getBoundingClientRect().right, Math.max(...[...ol.children].map((li) => li.getBoundingClientRect().right))]);
+    expect(overflow, `${width}px`).toBeLessThanOrEqual(right + 0.5);
+  }
 });

@@ -1,5 +1,5 @@
 import type { Plugin } from 'chart.js';
-import { canvasFont } from './theme.ts';
+import { canvasFont, inkOn } from './theme.ts';
 
 /** Index of the value in ascending `sorted` closest to `t` on a log scale. */
 export function nearestIndex(sorted: readonly number[], t: number): number {
@@ -90,11 +90,12 @@ export function dateTooltip({ container, tip, crosshairColor, html, axisLabels }
       ctx.font = LABEL_FONT;
       ctx.textBaseline = 'middle';
       const box = (x: number, y: number, w: number, text: string, align: 'left' | 'center') => {
-        ctx.fillStyle = crosshairColor();
+        const fill = crosshairColor();
+        ctx.fillStyle = fill;
         ctx.beginPath();
         ctx.roundRect(x, y - LABEL_H / 2, w, LABEL_H, 2);
         ctx.fill();
-        ctx.fillStyle = '#0b0e11';
+        ctx.fillStyle = inkOn(fill);
         ctx.textAlign = align;
         ctx.fillText(text, align === 'center' ? x + w / 2 : x + 6, y + 0.5);
       };

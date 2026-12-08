@@ -27,6 +27,29 @@ test('the price axis is on the right, with a tag per line at the latest day and 
   expect((await hook(page, (h) => h.tags())).map((t) => t.id)).not.toContain('fair');
 });
 
+test('zoomed into the past, the tags give the lines and the close at the last visible day, out of amber', async ({ page }) => {
+  const data = await open(page, 1440);
+  const [from, to] = [tAt('2024-01-01'), tAt('2024-03-31') + 0.4];
+  await page.evaluate(([a, b]) => (window as unknown as { __powerLaw: Handle }).__powerLaw.setRange({ x: [a, b], y: null }), [from, to] as const);
+  const [lastT, lastClose] = data.prices.findLast(([t]) => t <= to)!;
+  expect(lastT).toBe(tAt('2024-03-31'));
+  const line = bands(data.params);
+  const tags = Object.fromEntries((await hook(page, (h) => h.tags())).map((t) => [t.id, t]));
+  for (const k of ['top', 'fair', 'bottom'] as const) {
+    if (tags[k]) expect(tags[k]!.value / line[k](lastT), k).toBeCloseTo(1, 10);
+  }
+  expect(tags.today!.value).toBe(lastClose);
+  expect(tags.today!.text).toBe(formatPrice(lastClose));
+  const amber = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--today').trim());
+  expect(tags.today!.color).not.toBe(amber);
+  expect((await hook(page, (h) => h.guide()))?.value).toBe(lastClose);
+  // Back to the whole chart: today again, in amber.
+  await hook(page, (h) => h.resetZoom());
+  const back = (await hook(page, (h) => h.tags())).find((t) => t.id === 'today')!;
+  expect(back.value).toBe(data.prices.at(-1)![1]);
+  expect(back.color).toBe(amber);
+});
+
 test('the crosshair labels the axes: the same day as the tooltip, and the price at the cursor', async ({ page }) => {
   const data = await open(page, 1440);
   const [t, close] = data.prices.find(([x]) => x === tAt('2021-04-14'))!;
