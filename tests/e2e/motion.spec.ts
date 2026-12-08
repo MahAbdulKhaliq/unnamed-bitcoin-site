@@ -54,9 +54,14 @@ test('an accordion animates its height and ends hidden, and reverses if toggled 
   const button = page.locator('#notes h2 button');
   const body = page.locator(`#${await button.getAttribute('aria-controls')}`);
   const full = (await body.boundingBox())!.height;
-  await button.click();
-  // Pin the close animation to set moments rather than wall-clock waits, which drift on a busy machine.
-  const seek = (ms: number) => body.evaluate((el, t) => { const a = el.getAnimations()[0]!; a.pause(); a.currentTime = t; }, ms);
+  // Click and pause in one task, so a busy machine cannot let the close animation finish before it is pinned; then pin
+  // it to set moments rather than wall-clock waits.
+  const id = (await button.getAttribute('aria-controls'))!;
+  await page.evaluate((id) => {
+    document.querySelector<HTMLButtonElement>(`[aria-controls="${id}"]`)!.click();
+    document.getElementById(id)!.getAnimations()[0]!.pause();
+  }, id);
+  const seek = (ms: number) => body.evaluate((el, t) => { el.getAnimations()[0]!.currentTime = t; }, ms);
   await seek(120);
   const mid = (await body.boundingBox())?.height ?? 0;
   expect(mid).toBeGreaterThan(0);
