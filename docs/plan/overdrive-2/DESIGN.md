@@ -109,6 +109,10 @@ The owner: "'Accounts needed 0' is not needed on the about page. Honestly these 
 - **Timeline:** titled as before, with a muted one-line subtitle. It draws once on load (2.4 s from 0.3 s), with the dots and labels appearing as the line reaches them. The graph height is `clamp(64px, 100svh − 700px, 260px)`: the rest of the page measured 651 to 686 px at widths from 1000 to 1920, so the page fits the window at 1280×800, 1366×768, 1440×900 and 1920×1080.
 - **Tests:** layout.spec checks there are no figures, the stops, the builder, the credits and no GitHub link, plus a no-scroll test at those four sizes. motion.spec checks the draw-in on load.
 
+## D5c Source link (owner, 2026-12-08)
+
+The repo went public as MahAbdulKhaliq/unnamed-bitcoin-site (MIT for the code). The builder line now ends with two buttons, "My portfolio" and "Source on GitHub" (`REPO_URL` in `src/lib/site.ts`). The portfolio label was shortened from "More of my work on my portfolio" so both fit on one row and the page still fits 1280×800. This replaces the "no GitHub link" rules in D5 and D5b; layout.spec now expects exactly one github.com link.
+
 ## D6 Tests
 
 - **home.spec.**
