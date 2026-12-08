@@ -2,32 +2,33 @@
 // The home page: what the site is, where Bitcoin stands at the last close with a small chart, then any other module with its summary.
 import Base from '../layouts/Base.astro';
 import { SITE_MARK_WORDS, SITE_NAME } from '../lib/site.ts';
-import { formatDate, formatPrice } from '../lib/chart/format.ts';
+import { formatDate } from '../lib/chart/format.ts';
 import type { FieldChart } from '../lib/deepField.ts';
 import type { BtcHalvings, BtcUsdDaily } from '../lib/data/types.ts';
 import { GENESIS, parseUtcDate, tOf } from '../lib/time.ts';
 import halvingsJson from '../../data/chain/halvings.json';
 import pricesJson from '../../data/prices/btc-usd.json';
-import { bands, latestFit, standing } from '../modules/power-law/public.ts';
+import { bands, latestFit, standing, summary } from '../modules/power-law/public.ts';
 import { navModules } from '../modules/registry.ts';
 
 const prices = (pricesJson as BtcUsdDaily).rows;
 const halvings = (halvingsJson as BtcHalvings).past.map((h) => parseUtcDate(h.date));
 const asOf = parseUtcDate(prices.at(-1)![0]);
-const { params, extremes } = latestFit(prices, halvings, asOf);
+const { params } = latestFit(prices, halvings, asOf);
 const line = bands(params);
 const t = tOf(asOf);
 const close = prices.at(-1)![1];
-const fair = line.fair(t);
 const on = formatDate(t);
 const GENESIS_MS = Date.parse(`${GENESIS}T00:00:00Z`);
-const days = prices.map(([d, c]) => [tOf(parseUtcDate(d)), c] as const);
-// The latest fit always has a band (its coefficients are positive), so standing() returns a result.
-const { now, recent } = standing({ days, halvings: halvings.map(tOf), extremes, params, now: { t, price: close, source: 'close' } })!;
-const share = `${((recent.count / recent.n) * 100).toFixed(1)}%`;
-const since = `since the ${recent.from.slice(0, 4)} halving`;
-const verb = now.side === 'below' ? 'worse' : 'better';
-const place = `${Math.round(Math.min(1, Math.max(0, now.position)) * 100)}%`;
+const days = prices.map(([d, c]) => [tOf(parseUtcDate(d)), c] as [number, number]);
+// The latest fit always has a band (its coefficients are positive), so standing() returns a result. The headline needs
+// no cycle extremes.
+const reading = standing({ days, halvings: halvings.map(tOf), extremes: [], params, now: { t, price: close, source: 'close' } })!;
+const s = summary(reading, line);
+// The page reranks with each live check, as the power-law page does. The headline compares only the days from the
+// recent span's opening halving, so only those are sent.
+const opens = tOf(reading.recent.from);
+const live = JSON.stringify({ lastDate: prices.at(-1)![0], days: days.filter(([d]) => d >= opens), halvings: halvings.map(tOf), params });
 
 // The chart drawn in the hero's field: weekly closes from the first price and the three lines every 30 days, as
 // [ms, price] pairs on the field's own log axes (src/lib/deepField.ts).
@@ -111,17 +112,17 @@ const fieldHalvings = JSON.stringify([
     .modules h2 a:hover { text-decoration: underline; }
     .modules p { margin: 0 0 var(--sp-1); color: var(--text2); font-size: var(--fs-m); }
   </style>
-  <section class="hero" slot="hero" aria-labelledby="summary-h" data-home-summary>
+  <section class="hero" slot="hero" aria-labelledby="summary-h" data-home-summary data-live={live}>
     <canvas class="field" role="img" aria-label={`Power-law chart: weekly closes since ${firstYear} with the top, fair and bottom lines, to the ${on} close, and the three lines carried on dotted to 2030 (a fitted envelope, not a forecast)`} data-field data-halvings={fieldHalvings} data-chart={JSON.stringify(fieldChart)}></canvas>
     <div class="hero-in">
       <div class="hero-copy">
         <h1 class="hero-mark"><span class="sr-only">{SITE_NAME}</span><span class="site-mark" aria-hidden="true">{SITE_MARK_WORDS.map((w, i) => <>{i > 0 && ' '}<span class="initial">{w[0]}</span>{w.slice(1)}</>)}</span></h1>
-        <div class="hero-label"><h2 id="summary-h">Where Bitcoin stands</h2><span class="aside">{on} close</span></div>
-        <p class="summary-head">Bitcoin is {verb} than <strong data-home-share data-count={share}>{share}</strong> of days {since}.</p>
+        <div class="hero-label"><h2 id="summary-h">Where Bitcoin stands</h2><span class="aside" data-home-when>{on} close</span></div>
+        <p class="summary-head">Bitcoin is <span data-home-verb>{s.verb}</span> than <strong data-home-share data-count={s.share}>{s.share}</strong> of days {s.since}.</p>
         <dl>
-          <dt>Close</dt><dd data-home-close>{formatPrice(close)}</dd>
-          <dt>Fair price</dt><dd>{formatPrice(fair)} <span class="muted">({(close / fair).toFixed(2)}×)</span></dd>
-          <dt>Place in band</dt><dd data-home-place>{place} of the way from bottom to top</dd>
+          <dt data-home-price-label>{s.priceLabel}</dt><dd data-home-price>{s.price}</dd>
+          <dt>Fair price</dt><dd><span data-home-fair>{s.fair}</span> <span class="muted" data-home-ratio>{s.ratio}</span></dd>
+          <dt>Place in band</dt><dd data-home-place>{s.place}</dd>
         </dl>
         <p class="more"><a href="/power-law/">Open the power-law chart</a></p>
       </div>
@@ -148,5 +149,41 @@ const fieldHalvings = JSON.stringify([
     (window as unknown as { __field: typeof handle }).__field = handle;
     const share = document.querySelector<HTMLElement>('[data-count]')!;
     countUp(share, share.dataset.count!, 1500, 250);
+  </script>
+  <script>
+    // The live price reranked on every check, as on the power-law page, so both pages always read the same.
+    import { formatDate } from '../lib/chart/format.ts';
+    import { onLive } from '../lib/live.ts';
+    import { rollText } from '../lib/motion.ts';
+    import { clock, onSettings } from '../lib/settings.ts';
+    import { bands, nowOf, priceSeries, standing, summary, type Params } from '../modules/power-law/public.ts';
+    const panel = document.querySelector<HTMLElement>('[data-home-summary]')!;
+    const input = JSON.parse(panel.dataset.live!) as { lastDate: string; days: [number, number][]; halvings: number[]; params: Params };
+    const line = bands(input.params);
+    const part = (name: string) => panel.querySelector<HTMLElement>(`[data-home-${name}]`)!;
+    let series = priceSeries(input.days, [], null);
+    const show = () => {
+      const now = nowOf(series);
+      const s = summary(standing({ days: series.prices, halvings: input.halvings, extremes: [], params: input.params, now })!, line);
+      part('when').textContent = series.live ? `Live price, ${clock(series.live.at, true)}` : `${formatDate(now.t)} close`;
+      part('verb').textContent = s.verb;
+      // Compared with its target, not its text, so an unchanged share lets the entrance count-up finish.
+      const share = part('share');
+      if (share.dataset.count !== s.share) {
+        share.dataset.count = s.share;
+        rollText(share, s.share);
+      }
+      part('price-label').textContent = s.priceLabel;
+      rollText(part('price'), s.price);
+      part('fair').textContent = s.fair;
+      part('ratio').textContent = s.ratio;
+      part('place').textContent = s.place;
+    };
+    onLive(input.lastDate, ({ closes, rate }) => {
+      series = priceSeries(input.days, closes, rate);
+      show();
+    });
+    // Live times follow the reader's time zone.
+    onSettings(show);
   </script>
 </Base>

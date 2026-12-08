@@ -212,3 +212,23 @@ test('with animations off a new live price does not flash', async ({ page }) => 
   await expect(price).toHaveText(formatPrice(46500));
   expect(await price.getAttribute('data-trend')).toBeNull();
 });
+
+test('the home summary ranks the live price, and reads the same as the power-law page', async ({ page }) => {
+  await page.clock.setFixedTime(NOW);
+  // Well below the last close, so the ranking moves away from the build's.
+  const rate = { at: RATE.at, price: prices.rows.at(-1)![1] * 0.8 };
+  await serve(page, [], rate);
+  await page.goto('/power-law/');
+  const share = page.locator('#standing-headline [data-share]');
+  await expect(page.locator('[data-standing-detail]')).toContainText('live price');
+  const expected = await share.innerText();
+  await page.goto('/');
+  const panel = page.locator('[data-home-summary]');
+  // The share the build wrote, before any live check.
+  const built = (await (await page.request.get('/')).text()).match(/data-count="([^"]+)"/)![1];
+  await expect(panel.locator('[data-home-share]')).toHaveText(expected);
+  expect(expected).not.toBe(built);
+  await expect(panel.locator('[data-home-when]')).toHaveText(`Live price, ${new Date(rate.at).toISOString().slice(11, 16)} UTC`);
+  await expect(panel.locator('[data-home-price-label]')).toHaveText('Live price');
+  await expect(panel.locator('[data-home-price]')).toHaveText(formatPrice(rate.price));
+});

@@ -2,6 +2,7 @@
 import { formatDate, formatPrice } from '../../../lib/chart/format.ts';
 import { positive, tAtMs, type LiveState } from '../../../lib/live.ts';
 import { parseUtcDate, tOf } from '../../../lib/time.ts';
+import type { StandingInput } from '../model/standing.ts';
 
 /** The prices the chart and the readout share: the committed closes, then those fetched live after them, and the live
  * rate when it is newer than the last close (t is fractional: the time of day). */
@@ -16,6 +17,12 @@ export function priceSeries(committed: [number, number][], closes: [string, numb
   const prices = [...committed, ...newer];
   const live = rate && { ...rate, t: tAtMs(rate.at) };
   return { prices, live: live && live.t > prices.at(-1)![0] ? live : null };
+}
+
+/** What "Where Bitcoin stands" ranks: the live price when there is one, else the last close. */
+export function nowOf({ prices, live }: PriceSeries): StandingInput['now'] {
+  const [t, price] = prices.at(-1)!;
+  return live ? { t: live.t, price: live.price, source: 'live' } : { t, price, source: 'close' };
 }
 
 const MONTH = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];

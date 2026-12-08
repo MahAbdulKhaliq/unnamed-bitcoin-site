@@ -10,6 +10,7 @@ const easeOutExpo = (x: number) => (x >= 1 ? 1 : 1 - 2 ** (-10 * x));
  * left) slide up into place one after another. The element ends holding the plain text.
  */
 export function rollText(el: HTMLElement, text: string) {
+  counting.delete(el);
   const old = el.textContent ?? '';
   if (!motionOn() || !old || old === text) {
     el.textContent = text;
@@ -32,13 +33,19 @@ export function rollText(el: HTMLElement, text: string) {
   }
 }
 
+/** The count-up running on an element; a later count-up or `rollText` on it ends the earlier one where it stands. */
+const counting = new WeakMap<HTMLElement, object>();
+
 /** Counts the first number in `text` up from zero (keeping its decimals and the words around it), ending on `text`. */
 export function countUp(el: HTMLElement, text: string, duration = 1400, delay = 0) {
   const m = text.match(/\d[\d,]*(?:\.\d+)?/);
   if (!motionOn() || !m) {
+    counting.delete(el);
     el.textContent = text;
     return;
   }
+  const run = {};
+  counting.set(el, run);
   const target = Number(m[0].replaceAll(',', ''));
   const decimals = m[0].split('.')[1]?.length ?? 0;
   // Thousands separators stay while it counts (5,986 passes through 2,481, not 2481).
@@ -47,8 +54,10 @@ export function countUp(el: HTMLElement, text: string, duration = 1400, delay = 
   const start = performance.now() + delay;
   el.textContent = `${head}${show(0)}${tail}`;
   const step = (now: number) => {
+    if (counting.get(el) !== run) return;
     const x = Math.max(0, (now - start) / duration);
     if (x >= 1 || !el.isConnected) {
+      counting.delete(el);
       el.textContent = text;
       return;
     }

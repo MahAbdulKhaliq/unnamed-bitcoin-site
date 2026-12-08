@@ -118,7 +118,8 @@ let feed: Feed | undefined;
 
 /**
  * Calls `onUpdate` with every check of the page's live feed. `lastDate` is the build's last close, the same for every
- * subscriber on a page. A subscriber that throws does not keep the check from the others.
+ * subscriber on a page. A check whose closes request failed carries the closes an earlier check fetched. A subscriber
+ * that throws does not keep the check from the others.
  */
 export function onLive(lastDate: string, onUpdate: (s: LiveState) => void) {
   if (!feed) {
@@ -126,7 +127,8 @@ export function onLive(lastDate: string, onUpdate: (s: LiveState) => void) {
     feed = f;
     startLive({
       lastDate,
-      onUpdate: (s) => {
+      onUpdate: (got) => {
+        const s = got.closesOk ? got : { ...got, closes: f.latest?.closes ?? [] };
         f.latest = s;
         for (const l of f.listeners) {
           try {
