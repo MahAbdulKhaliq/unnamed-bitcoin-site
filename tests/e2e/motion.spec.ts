@@ -121,3 +121,18 @@ test('About: the timeline draws itself in once on load, and ends fully drawn', a
   expect(await offset()).toBe(0);
   await expect(page.locator('.tl-stops li').last()).toHaveCSS('opacity', '1');
 });
+
+test('the phone menu slides open and closed with motion on', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 700 });
+  await page.goto('/');
+  const nav = page.locator('#site-nav');
+  const finished = () => nav.evaluate((n) => Promise.all(n.getAnimations().map((a) => a.finished)));
+  await page.locator('#menu-toggle').click();
+  expect(await nav.evaluate((n) => n.getAnimations().length)).toBe(1);
+  await finished();
+  await expect(nav).toBeVisible();
+  await page.locator('#menu-toggle').click();
+  expect(await nav.evaluate((n) => n.getAnimations().length)).toBe(1);
+  await finished();
+  await expect(nav).toBeHidden();
+});

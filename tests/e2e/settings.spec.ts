@@ -2,6 +2,7 @@
 import { corsJson, expect, LIVE_API, test, type Page } from './test.ts';
 import { PALETTES } from '../../src/lib/chart/theme.ts';
 import { formatClock } from '../../src/lib/settings.ts';
+import { formatPrice } from '../../src/lib/chart/format.ts';
 import type { Handle } from './chart-page.ts';
 
 const html = (page: Page) => page.locator('html');
@@ -190,6 +191,26 @@ test.describe('time zone', () => {
     expect(Math.abs(g.y + g.height / 2 - (name.y + name.height / 2))).toBeLessThan(6);
     expect(g.x + g.width).toBeLessThanOrEqual(375);
   });
+  test('phones show the live price and the last close together in the bar, labelled down to 360 px', async ({ page }) => {
+    await page.route(LIVE_API, (route) =>
+      route.fulfill(route.request().url().includes('ReferenceRateUSD') ? corsJson({ data: [{ time: new Date(RATE.at).toISOString(), ReferenceRateUSD: String(RATE.price) }] }) : corsJson({ data: [] })),
+    );
+    for (const width of [414, 375, 320]) {
+      await page.setViewportSize({ width, height: 760 });
+      await page.goto('/power-law/');
+      const [live, close] = [page.locator('#site-live'), page.locator('.site-close')];
+      await expect(live).toBeVisible();
+      await expect(close).toBeVisible();
+      await expect(live.locator('b')).toHaveText(formatPrice(RATE.price));
+      // The live price sits above the close, and the bar stays one row.
+      expect((await live.boundingBox())!.y).toBeLessThan((await close.boundingBox())!.y);
+      expect((await page.locator('.site-header').boundingBox())!.height, `${width}px`).toBeLessThan(60);
+      if (width > 360) {
+        await expect(live).toContainText('live');
+        await expect(close).toContainText('close');
+      }
+    }
+  });
 
   test('a stored zone the browser does not know falls back to local, with no error', async ({ page }) => {
     const errors: string[] = [];
@@ -203,12 +224,18 @@ test.describe('time zone', () => {
   });
 });
 
+
 test('at 320 px the panel fits the window and the header keeps the gear on its first row', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto('/power-law/');
   const g = (await gear(page).boundingBox())!;
   expect(g.y).toBeLessThan(20);
   expect(g.x + g.width).toBeGreaterThan(280);
+  // The menu button (2026-12-08) sits at the left end of the same row, before the name.
+  const [m, name] = [(await page.locator('#menu-toggle').boundingBox())!, (await page.locator('.site-name').boundingBox())!];
+  expect(m.x).toBeGreaterThanOrEqual(0);
+  expect(m.x + m.width).toBeLessThanOrEqual(name.x);
+  expect(Math.abs(m.y - g.y)).toBeLessThan(6);
   await gear(page).click();
   const p = (await panel(page).boundingBox())!;
   expect(p.x).toBeGreaterThanOrEqual(0);

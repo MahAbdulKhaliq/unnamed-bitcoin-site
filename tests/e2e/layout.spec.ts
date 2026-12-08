@@ -74,6 +74,37 @@ test('About: a timeline with its stops, who built it, the credits in view, the s
   await expect(page.locator('[data-credits]')).toBeVisible();
 });
 
+
+test('phones fold the nav into a menu that opens, closes on Esc or a tap outside, and unfolds on a wide screen', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 760 });
+  await page.goto('/power-law/');
+  const nav = page.getByRole('navigation', { name: 'Modules' });
+  const menu = page.getByRole('button', { name: 'Menu' });
+  await expect(nav).toBeHidden();
+  await expect(menu).toHaveAttribute('aria-expanded', 'false');
+  // The bar is one row: name, prices, gear and menu button.
+  expect((await page.locator('.site-header').boundingBox())!.height).toBeLessThan(60);
+  // Reduced motion (the suite default): it opens at once, with no animation.
+  await menu.click();
+  expect(await nav.evaluate((n) => n.getAnimations().length)).toBe(0);
+  await expect(nav).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Close menu' })).toHaveAttribute('aria-expanded', 'true');
+  await expect(nav.getByRole('link', { name: 'Power-law bands' })).toHaveAttribute('aria-current', 'page');
+  await page.keyboard.press('Escape');
+  await expect(nav).toBeHidden();
+  await expect(menu).toBeFocused();
+  await menu.click();
+  await page.locator('main h1').click();
+  await expect(nav).toBeHidden();
+  // Opened, then widened past the phone width: the nav is back in the bar and the button is gone.
+  await menu.click();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(nav).toBeVisible();
+  await expect(page.locator('#menu-toggle')).toBeHidden();
+  await page.setViewportSize({ width: 375, height: 760 });
+  await expect(nav).toBeHidden();
+  await expect(page.locator('#menu-toggle')).toHaveAttribute('aria-expanded', 'false');
+});
 test('About fits one desktop screen, with no vertical scroll', async ({ page }) => {
   for (const [width, height] of [[1920, 1080], [1440, 900], [1366, 768], [1280, 800]] as const) {
     await page.setViewportSize({ width, height });

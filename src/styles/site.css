@@ -131,22 +131,46 @@ a:hover { text-decoration-color: currentColor; }
 .site-price b { color: var(--today); font-size: var(--fs-l); font-weight: 700; margin-right: 6px; }
 /* A live price is today; the last close then steps back to plain ink. */
 .site-live:not([hidden]) + .site-close b { color: var(--text); font-size: var(--fs-m); }
+/* The menu button shows on phones only, at the left end of the bar; its three lines fold into a cross while the menu is open. */
+.menu-toggle { display: none; place-items: center; flex: none; width: 44px; height: 44px; min-height: 0; padding: 0; margin-left: calc(-1 * var(--sp-2)); border: 1px solid transparent; border-radius: var(--radius); background: none; color: var(--text2); }
+.menu-toggle:hover, .menu-toggle[aria-expanded="true"] { color: var(--text); background: var(--raised); border-color: var(--grid); }
+.menu-toggle path { transform-box: fill-box; transform-origin: center; transition: transform var(--dur-3) var(--ease-out), opacity var(--dur-2) var(--ease-out); }
+.menu-toggle[aria-expanded="true"] .l1 { transform: translateY(4px) rotate(45deg); }
+.menu-toggle[aria-expanded="true"] .l2 { opacity: 0; transform: scaleX(0.2); }
+.menu-toggle[aria-expanded="true"] .l3 { transform: translateY(-4px) rotate(-45deg); }
+.site-header nav[hidden] { display: none; }
 /* Up to 900 px (tablets), the bar keeps one price, the live one when it shows, so both nav links keep their room. */
 @media (max-width: 900px) {
   .site-live:not([hidden]) + .site-close { display: none; }
 }
+/* Phones: one row of menu button, name, prices and gear. The nav folds into a menu under the row, one link per
+   full-width row, a dot at its left marking the current page. Both prices show, stacked and labelled: the live price on top in amber, the last close under it. */
 @media (max-width: 720px) {
-  .site-header { flex-wrap: wrap; padding: 0 var(--sp-3); gap: 0 var(--sp-4); }
-  .site-header nav { order: 3; width: 100%; }
-  .site-header nav a { padding: 6px 0 8px; }
-  .site-price { padding: 10px 0; }
-  /* Without one, the close drops its date to stay on the name's row; the page carries the date. */
-  .site-close-date { display: none; }
+  .site-header { flex-wrap: wrap; padding: 0 var(--sp-3); gap: 0 var(--sp-2); }
+  .menu-toggle { display: grid; order: -1; }
+  :root[data-motion] .site-header:not([data-menu-ready]) nav { display: none; }
+  .site-header nav { order: 3; flex-direction: column; gap: 0; width: calc(100% + 2 * var(--sp-3)); margin: 0 calc(-1 * var(--sp-3)); }
+  .site-header nav a { display: flex; align-items: center; gap: var(--sp-3); min-height: 48px; padding: 0 var(--sp-3); border-top: 1px solid var(--grid); border-bottom: 0; }
+  .site-header nav a::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; }
+  .site-header nav a[aria-current="page"] { font-weight: 600; }
+  .site-header nav a[aria-current="page"]::before { background: var(--text); }
+  .site-price { flex-direction: column; align-items: flex-end; gap: 1px; margin: 0; padding: 6px 0; line-height: 1.2; }
+  .site-price b { font-size: var(--fs-m); margin-right: 5px; }
+  .site-price > span > span { font-size: var(--fs-xs); }
+  .site-live:not([hidden]) + .site-close { display: block; }
+  .site-live:not([hidden]) + .site-close b { font-size: var(--fs-s); color: var(--text2); font-weight: 600; }
+  .site-when, .site-close-date { display: none; }
 }
-/* Phones keep name, price and gear on one row: the price drops its "live, time" or "close" label (both are on the page). */
-@media (max-width: 480px) {
-  .site-header { gap: 0 var(--sp-3); }
-  .site-close > span, .site-live > span { display: none; }
+/* Smaller phones tighten the row; under 360 px the two prices keep their colours (amber live, grey close) but drop
+   their word labels, which the page itself carries. */
+@media (max-width: 400px) {
+  .site-header { gap: 0 var(--sp-1); }
+  .site-name { font-size: var(--fs-m); }
+}
+@media (max-width: 360px) {
+  .site-name { font-size: var(--fs-s); }
+  .site-price > span > span { display: none; }
+  .site-header .gear, .menu-toggle { width: 40px; height: 40px; }
 }
 
 .page { max-width: 1440px; margin: 0 auto; padding: var(--sp-5) var(--sp-6) var(--sp-8); }

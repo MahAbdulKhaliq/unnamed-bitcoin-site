@@ -63,9 +63,10 @@ const running = new WeakMap<HTMLElement, Animation>();
 /**
  * Shows or hides `body` (its `hidden` attribute). With motion on, the height and the vertical padding ease between
  * closed (all zero) and natural while the content fades and rises a little. A toggle mid-way starts from the values
- * on screen at that moment, so it reverses without a jump.
+ * on screen at that moment, so it reverses without a jump. `easing` defaults to the site ease-out; the phone menu passes
+ * an ease-in-out, so it both starts and settles gently.
  */
-export function slide(body: HTMLElement, open: boolean) {
+export function slide(body: HTMLElement, open: boolean, easing = EASE_OUT) {
   const prev = running.get(body);
   if (!motionOn()) {
     prev?.cancel();
@@ -83,7 +84,7 @@ export function slide(body: HTMLElement, open: boolean) {
   const rest = getComputedStyle(body);
   const shown = { height: `${body.getBoundingClientRect().height}px`, paddingTop: rest.paddingTop, paddingBottom: rest.paddingBottom, opacity: '1', transform: 'none' };
   const closed = { height: '0px', paddingTop: '0px', paddingBottom: '0px', opacity: '0', transform: 'translateY(-6px)' };
-  const anim = body.animate([from, open ? shown : closed], { duration: open ? 380 : 300, easing: EASE_OUT });
+  const anim = body.animate([from, open ? shown : closed], { duration: open ? 380 : 300, easing });
   running.set(body, anim);
   anim.finished.then(
     () => {

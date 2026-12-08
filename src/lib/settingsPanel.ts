@@ -39,10 +39,14 @@ export function mountSettings() {
   const place = () => {
     const r = gear.getBoundingClientRect();
     panel.style.top = `${Math.round(r.bottom + 6)}px`;
-    // Right-aligned to the gear, but never past either edge of the window.
+    // Right-aligned to the gear, but never past either edge of the window. The panel is not laid out yet when this runs
+    // (beforetoggle), so its width comes from the same rule as its CSS: min(320px, 100vw - 16px).
     const cw = document.documentElement.clientWidth;
-    const right = Math.max(8, Math.round(cw - r.right));
-    panel.style.right = `${Math.min(right, Math.max(8, cw - 8 - panel.offsetWidth))}px`;
+    const width = Math.min(320, cw - 16);
+    const right = Math.min(Math.max(8, Math.round(cw - r.right)), Math.max(8, cw - 8 - width));
+    panel.style.right = `${right}px`;
+    // The reveal grows from the gear, wherever it sits along the panel's top edge.
+    panel.style.setProperty('--gear-x', `${Math.round(r.left + r.width / 2 - (cw - right - width))}px`);
   };
   panel.addEventListener('beforetoggle', (e) => {
     if ((e as ToggleEvent).newState !== 'open') return;
