@@ -11,11 +11,6 @@ export interface Extreme {
   source: 'detected' | 'override';
 }
 
-/**
- * ln Fair = ln AFair + nFair·ln t; ln Top = ln Fair + topC·t^−topP + topS·ln t; ln Bottom = ln Fair − botC·t^−botP + botS·ln t,
- * with t in days since GENESIS. The slopes are 0 when absent: the fit never sets them. With a gap exponent of 0 a slope
- * makes that line its own power law, as in the Traditional preset.
- */
 /** The six numbers a fit produces. */
 export interface FitParams {
   nFair: number;
@@ -26,6 +21,11 @@ export interface FitParams {
   botC: number;
 }
 
+/**
+ * ln Fair = ln AFair + nFair·ln t; ln Top = ln Fair + topC·t^−topP + topS·ln t; ln Bottom = ln Fair − botC·t^−botP + botS·ln t,
+ * with t in days since GENESIS. The slopes are 0 when absent: the fit never sets them. With a gap exponent of 0 a slope
+ * makes that line its own power law, as in the Traditional preset.
+ */
 export interface Params extends FitParams {
   topS?: number;
   botS?: number;
