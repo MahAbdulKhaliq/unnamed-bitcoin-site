@@ -5,7 +5,7 @@ import { formatDate, formatPrice } from '../lib/chart/format.ts';
 import type { BtcUsdDaily } from '../lib/data/types.ts';
 import { MAX_DATA_AGE_DAYS } from '../lib/staleness.ts';
 import { parseUtcDate, tOf } from '../lib/time.ts';
-import { SITE_NAME } from '../lib/site.ts';
+import { SITE_MARK, SITE_NAME } from '../lib/site.ts';
 import { navModules } from '../modules/registry.ts';
 import '../styles/site.css';
 
@@ -31,7 +31,7 @@ const links = [...navModules().map((m) => ({ href: `/${m.id}/`, title: m.title }
   </head>
   <body>
     <header class="site-header">
-      <a class="site-name" href="/">{SITE_NAME}</a>
+      <a class="site-name" href="/"><span class="sr-only">{SITE_NAME}</span><span aria-hidden="true">{SITE_MARK}</span></a>
       <nav aria-label="Modules">
         {links.map((l) => <a href={l.href} aria-current={here.startsWith(l.href) ? 'page' : undefined}>{l.title}</a>)}
       </nav>

@@ -3,24 +3,37 @@ import { navModules } from '../../src/modules/registry.ts';
 
 test('home page renders and is not indexable', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Unnamed Bitcoin Site');
+  // The name is drawn with the Bitcoin sign but read (and named) as plain text.
+  await expect(page.getByRole('heading', { level: 1, name: 'Unnamed Bitcoin Site', exact: true })).toBeVisible();
+  await expect(page.locator('h1 [aria-hidden="true"]')).toHaveText('Unnamed ₿itcoin Site');
+  await expect(page.getByRole('link', { name: 'Unnamed Bitcoin Site', exact: true })).toHaveAttribute('href', '/');
+  await expect(page).toHaveTitle('Unnamed Bitcoin Site');
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
 });
 
-test('each live module has a block with its link, summary and a dated figure that matches its own page', async ({ page }) => {
+test('the power-law study is the summary panel, and every other live module gets a block with its link and summary', async ({ page }) => {
   await page.goto('/');
-  for (const m of navModules()) {
+  await expect(page.locator('li[data-module="power-law"]')).toHaveCount(0);
+  await expect(page.locator('[data-home-summary]').getByRole('link', { name: 'Open the power-law chart' })).toHaveAttribute('href', '/power-law/');
+  const others = navModules().filter((m) => m.id !== 'power-law');
+  await expect(page.locator('li[data-module]')).toHaveCount(others.length);
+  for (const m of others) {
     const block = page.locator(`li[data-module="${m.id}"]`);
     await expect(block.getByRole('link', { name: m.title })).toHaveAttribute('href', `/${m.id}/`);
     await expect(block).toContainText(m.summary);
   }
-  const pl = (await page.locator('li[data-module="power-law"] [data-figure]').innerText());
-  // The power-law page ranks the same last close (the e2e fixture serves no live price), so the share matches its headline.
+  await expect(page.locator('.lede')).toContainText('More Bitcoin studies will join it');
+});
+
+test('the summary panel is dated and sided like the power-law page', async ({ page }) => {
+  // The power-law page ranks the same last close (the e2e fixture serves no live price).
   await page.goto('/power-law/');
-  const share = await page.locator('#standing-headline [data-share]').innerText();
   const date = (await page.locator('[data-standing-detail]').innerText()).match(/\(the (\w{3} \d+, \d{4}) close\)/)![1]!;
   const verb = (await page.locator('#standing-headline').getAttribute('data-standing-headline')) === 'below' ? 'worse' : 'better';
-  expect(pl).toMatch(new RegExp(`^On ${date} the close of \\$[\\d,]+ is \\d+\\.\\d\\d× the fair price of \\$[\\d,]+, ${verb} than ${share.replace('.', '\\.')} of days since the \\d{4} halving\\.$`));
+  await page.goto('/');
+  const panel = page.locator('[data-home-summary]');
+  await expect(panel.locator('.aside')).toHaveText(`${date} close`);
+  await expect(panel.locator('.summary-head')).toContainText(`Bitcoin is ${verb} than`);
 });
 
 test('the summary panel ranks the last close like the power-law page and its small chart links there', async ({ page }) => {

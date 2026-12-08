@@ -125,3 +125,6 @@ input[type=number]:hover, select:hover { border-color: var(--range); }
 input[type=checkbox] { accent-color: var(--focus); width: 15px; height: 15px; margin: 0; }
 button { font: inherit; color: var(--text); background: var(--raised); border: 1px solid var(--input-border); border-radius: var(--radius); padding: 5px 14px; min-height: 30px; cursor: pointer; }
 button:hover { border-color: var(--range); background: #222a35; }
+
+/* Read by screen readers, not shown: the plain site name beside its drawn mark. */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }

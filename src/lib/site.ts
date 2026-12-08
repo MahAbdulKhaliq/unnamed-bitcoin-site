@@ -3,3 +3,6 @@ export const SITE_NAME = 'Unnamed Bitcoin Site';
 
 /** Where the About page leads back to. */
 export const PORTFOLIO_URL = 'https://mahabdulkhaliq.github.io/';
+
+/** The name as it is drawn in the top bar and the home heading, with the Bitcoin sign (U+20BF) for the B. Screen readers get SITE_NAME instead. */
+export const SITE_MARK = 'Unnamed ₿itcoin Site';

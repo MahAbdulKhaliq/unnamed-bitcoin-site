@@ -44,3 +44,12 @@ test('About is in the nav and leads back to the portfolio', async ({ page, reque
   await expect(page.getByRole('link', { name: /portfolio/ })).toHaveAttribute('href', 'https://mahabdulkhaliq.github.io/');
   expect((await request.get('/about/')).status()).toBe(200);
 });
+
+test('About credits the work that inspired the site and no longer says how it is built', async ({ page }) => {
+  await page.goto('/about/');
+  const credits = page.locator('[data-credits]');
+  for (const href of ['https://charts.bitbo.io/long-term-power-law/', 'https://x.com/Giovann35084111', 'https://www.reddit.com/user/Econophysicist1', 'https://betirement.com/', 'https://btcpowerlaw.nl/']) {
+    await expect(credits.locator(`a[href="${href}"]`)).toHaveCount(1);
+  }
+  await expect(page.getByRole('heading', { name: 'How it is built' })).toHaveCount(0);
+});

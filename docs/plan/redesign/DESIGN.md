@@ -131,11 +131,15 @@ Supersedes D2a's first bullet and its numbering.
 - **Home:**
   - The h1 is "Unnamed Bitcoin Site", plus the one-paragraph lede.
   - A live summary panel holds the headline share from `standing()` at the last close, today's close, fair and place in the band, and a small static SVG chart. The chart shows the closes since 2013 and the three lines on log axes, with no fill, and links to /power-law/.
-  - The module list stays (`li[data-module]`, `[data-figure]`).
+  - The module list shows only modules the summary panel does not cover (owner, 2026-12-08): none yet, so it is hidden. The power-law figure line under it is gone, as it repeated the panel's headline.
+  - The lede says more Bitcoin studies will join over time (owner, 2026-12-08).
+  - The name is drawn as "Unnamed ₿itcoin Site" (U+20BF) in the top bar and the h1 (owner, 2026-12-08). Screen readers, the page title and the tab keep "Unnamed Bitcoin Site": the mark is aria-hidden beside an sr-only plain name.
   - As built (2026-12-08): the panel "Where Bitcoin stands" ranks the last close at build time (the top bar carries the live price). The chart is `src/lib/chart/sparkline.ts` (unit-tested): weekly closes and the three lines every 30 days, decade gridlines, years 2013 to 2025, and today in amber. The link takes its name from the chart image (role=img), which keeps axe clean.
 - **Validation:** the same shell. Each scheme is a numbered panel; the tables are unchanged in content and keep their data hooks.
 - **About:** /about/ in the same shell.
-  - It covers what the site is, a portfolio project kept as a personal study, and how it is built (static Astro, daily data update, tested model).
+  - It covers what the site is, a portfolio project kept as a personal study. "How it is built" was dropped (owner, 2026-12-08): that belongs on the portfolio page.
+  - A Credits panel (owner, 2026-12-08): Bitbo's long-term power law chart; Giovanni Santostasi (X and Reddit), the power law's original discoverer; Betirement, whose conservative top model gave the idea of a more conservative power law (the Latest fit itself is the owner's own); btcpowerlaw.nl.
+- **Power-law Notes (owner, 2026-12-08):** two notes in §4. Latest fit is the conservative model: it leaves out the 2011 cycle and fits only the cycles after the first halving, and its fair line sits below the traditional power law (exponents and both fair prices at the last close, computed at build). The lines move: the fit is redone after each close and passes through the latest low, which can look like moving the goalposts; the validation page scores each fit only on cycles after its data.
   - It links to the portfolio and carries the footer disclaimer.
   - The copy is plain and goes to the owner for approval.
   - About appears in the nav but is not in the module registry.

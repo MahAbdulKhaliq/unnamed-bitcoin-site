@@ -1,6 +1,7 @@
 ---
 // Module 1: the fit runs here at build time from the committed data; the chart redraws in the browser.
 import Base from '../../layouts/Base.astro';
+import { formatDate } from '../../lib/chart/format.ts';
 import { COLORS } from '../../lib/chart/theme.ts';
 import type { BtcHalvings, BtcUsdDaily } from '../../lib/data/types.ts';
 import { parseUtcDate, tOf } from '../../lib/time.ts';
@@ -11,6 +12,7 @@ import pricesJson from '../../../data/prices/btc-usd.json';
 import prototype from './config/prototype.json';
 import traditional from './config/traditional.json';
 import type { BootstrapReport } from './model/bootstrap.ts';
+import { bands } from './model/bands.ts';
 import { latestFit } from './model/latest.ts';
 import { measureOffsets } from './model/project.ts';
 import type { Params } from './model/types.ts';
@@ -56,6 +58,9 @@ const data: PowerLawChartData & { presets: Presets } = {
 };
 const low = extremes.find((e) => e.status === 'provisional' && e.kind === 'bottom');
 const money = (p: number) => `$${Math.round(p).toLocaleString('en-US')}`;
+// Latest fit against the Traditional preset at the last close, for the note on why the default is lower.
+const nowT = tOf(asOf);
+const fairAt = { latest: bands(latestParams).fair(nowT), traditional: bands(traditional.params).fair(nowT) };
 /** The fitted numbers, one compartment per line. */
 const compartments: { id: string; legend: string; keys: [keyof Params, string][] }[] = [
   { id: 'fair', legend: 'Fair', keys: [['nFair', 'Fair exponent'], ['AFair', 'Fair coefficient']] },
@@ -332,6 +337,8 @@ const legend: { group: string; items: Key[] }[] = [
           <div class="panel-head"><span class="sec">§4</span><h2 id="notes-h"><button type="button" class="acc" aria-expanded="true" aria-controls="notes-content">Notes on the chart</button></h2></div>
           <div class="panel-body chart-notes" id="notes-content">
             <p class="note">A fair price line, a top line and a bottom line, fitted to the cycle tops and bottoms since 2013. The top line sits low enough that every cycle top since then reached it, and the bottom line passes through the latest low. Both axes are logarithmic, and time counts days since 3 January 2009. Lines before December 2013 extend the fit backwards.</p>
+            <p class="note" id="conservative-note"><strong>Latest fit is the conservative model.</strong> It leaves out the 2011 cycle, when Bitcoin was a far smaller and less mature market, and fits only the cycles after the first halving. Its fair line rises more slowly than the traditional power law (exponent {latestParams.nFair.toFixed(2)} against {traditional.params.nFair.toFixed(2)}), so it sits well below it: <span data-fair-latest>{money(fairAt.latest)}</span> against <span data-fair-traditional>{money(fairAt.traditional)}</span> at the {formatDate(nowT)} close. Choose Traditional in Model settings to compare.</p>
+            <p class="note"><strong>The lines move.</strong> The fit is redone after each close, and the bottom line passes through the latest cycle low, so a new top or low shifts every line. That can look like moving the goalposts. The <a href="/power-law/validation/">validation page</a> tests it fairly: each fit uses only the data before the cycles it is scored on.</p>
             <p class="note" id="uncertainty-note" hidden>Dotted lines: the 5th and 95th percentiles of the top and bottom lines over {draws.total.toLocaleString('en-US')} cycle-bootstrap refits of the latest fit. {draws.invalid} draws ({((draws.invalidShare ?? 0) * 100).toFixed(1)}%) were left out because they had too few distinct cycles to fit. The range belongs to the latest fit, not to edited settings.</p>
             <p class="note">{low && <>The {low.date} low ({money(low.price)}, daily close) is provisional. The bottom window stays open until 1,050 days after the halving, and the fit moves if a lower close comes. </>}Each projected marker sits at an estimated halving date plus the average offset measured in past cycles. Its whisker spans the earliest and latest offsets seen so far. The lines describe past prices and are not a forecast.</p>
             <p class="note" id="fit-info">The fit dates from <span data-fit-as-of>{validation.modelAsOf}</span>, the last day a fitted top or bottom changed. Prices run to <span data-data-to>{asOf}</span>. Tested out of sample (walk-forward, anchored through the latest low), the bottom line missed {walk.bottom.n} held-out bottoms by a typical <span data-walk-bottom>{factorFromLog(walk.bottom.meanAbsLogError)}</span> and the top line missed {walk.top.n} tops by a typical <span data-walk-top>{factorFromLog(walk.top.meanAbsLogError)}</span>. <a href="/power-law/validation/">How well the lines hold out of sample</a>.</p>

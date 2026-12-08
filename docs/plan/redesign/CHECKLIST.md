@@ -37,6 +37,7 @@ Design: [DESIGN.md](DESIGN.md). QA: [QA.md](QA.md). Each phase ends with `npm ru
 - [x] R4.1 Home live summary with a small SVG chart. **Done when:** home.spec passes, the summary share matches the power-law headline, and the chart links to /power-law/.
 - [ ] R4.2 Validation page in panels. **Done when:** validation.spec passes.
 - [x] R4.3 About page linking to the portfolio. **Done when:** /about/ returns 200, it is in the nav, its link goes to https://mahabdulkhaliq.github.io/, and axe is clean.
+- [x] R4.4 Owner requests after R4.1: home drops the power-law module block and its repeated sentence, and the lede says more studies will come; the ₿ site mark; About drops "How it is built" and gains Credits; §4 Notes explain the conservative Latest fit and that its lines move. **Done when:** home.spec (accessible name stays "Unnamed Bitcoin Site", no power-law block), layout.spec (five credit links, no "How it is built") and power-law-layout.spec (note figures match `bands()` for both fits at the last close) pass, and axe is clean.
 
 ## Phase R5: Finish
 - [ ] R5.1 `impeccable first-viewport` captures (desktop and mobile), plus `detect --json` fixes. **Done when:** the captures are valid and the detector findings are fixed or passed on.
