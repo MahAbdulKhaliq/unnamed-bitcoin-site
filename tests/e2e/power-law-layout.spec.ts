@@ -97,14 +97,24 @@ test('halvings are marked as vertical lines, past and estimated, and the legend 
   expect(await drawn()).toEqual(want);
 });
 
-test("the readout links to By halving era and opens it", async ({ page }) => {
+test('the readout links to By halving era and to the cycle table, and opens each', async ({ page }) => {
   await open(page, 1440);
   await page.locator('#eras h2 button').click();
   await expect(page.locator('#standing-eras')).toBeHidden();
-  await page.locator('#standing').getByRole('link', { name: 'See By halving era' }).click();
+  const see = page.locator('#standing .see');
+  await expect(see).toHaveText('See ‘By halving era’ and ‘Cycle bottoms on these lines’');
+  await see.getByRole('link', { name: 'By halving era' }).click();
   await expect(page).toHaveURL(/#eras$/);
   await expect(page.locator('#standing-eras')).toBeVisible();
   await expect(page.locator('#eras h2')).toBeInViewport();
+  // The second link opens the cycle table and is named as its panel is.
+  await page.locator('#cycles h2 button').click();
+  await expect(page.locator('#standing-extremes')).toBeHidden();
+  const cycles = see.getByRole('link', { name: 'Cycle bottoms on these lines' });
+  await expect(cycles).toHaveText(await page.locator('#standing-extremes-title').innerText());
+  await cycles.click();
+  await expect(page).toHaveURL(/#cycles$/);
+  await expect(page.locator('#standing-extremes')).toBeVisible();
 });
 
 test('the notes say Personal (latest fit) is the conservative model, with fair prices that match both fits at the last close', async ({ page }) => {

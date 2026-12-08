@@ -108,8 +108,8 @@ describe('power-law hook on the committed data', () => {
   const vintages = () => (JSON.parse(readFileSync(join(root, 'modules/power-law/vintages/2026.json'), 'utf8')) as VintageFile).vintages;
 
   test('writes only under data/modules/power-law/', () => {
-    expect(run(real)).toEqual([{ id: 'power-law', written: ['vintages/2026.json', 'validation.json', 'bootstrap.json'] }]);
-    expect(relFiles()).toEqual(['modules/power-law/bootstrap.json', 'modules/power-law/validation.json', 'modules/power-law/vintages/2026.json']);
+    expect(run(real)).toEqual([{ id: 'power-law', written: ['vintages/2026.json', 'validation.json'] }]);
+    expect(relFiles()).toEqual(['modules/power-law/validation.json', 'modules/power-law/vintages/2026.json']);
     expect(vintages()).toHaveLength(1);
     expect(vintages()[0]).toMatchObject({ asOf, kind: 'live', anchor: 'latest' });
   });
@@ -125,7 +125,7 @@ describe('power-law hook on the committed data', () => {
     const before = vintages()[0]!.extremes.find((e) => e.status === 'provisional' && e.kind === 'bottom')!;
     const rows = prices.rows.map((r): PriceRow => (r[0] === '2026-12-05' ? [r[0], before.price - 1000, r[2]] : r));
     const lower: LoadedData = { ...real, prices: rows };
-    expect(run(lower)).toEqual([{ id: 'power-law', written: ['vintages/2026.json', 'validation.json', 'bootstrap.json'] }]);
+    expect(run(lower)).toEqual([{ id: 'power-law', written: ['vintages/2026.json', 'validation.json'] }]);
     expect(run(lower)).toEqual([{ id: 'power-law', written: [] }]);
     const after = vintages();
     expect(after).toHaveLength(2);
@@ -135,7 +135,7 @@ describe('power-law hook on the committed data', () => {
 
   test('a date without 2 confirmed bottoms writes no vintage', () => {
     expect(run(real, d('2018-06-08'))).toEqual([{ id: 'power-law', written: [] }]);
-    expect(run(real, d('2018-06-09'))).toEqual([{ id: 'power-law', written: ['vintages/2018.json', 'validation.json', 'bootstrap.json'] }]);
+    expect(run(real, d('2018-06-09'))).toEqual([{ id: 'power-law', written: ['vintages/2018.json', 'validation.json'] }]);
   });
 
   test('validation.json is dated by the model in force and matches the walk-forward check', () => {

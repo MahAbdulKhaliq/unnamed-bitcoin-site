@@ -3,7 +3,7 @@ import Ajv, { type ValidateFunction } from 'ajv';
 import addFormats from 'ajv-formats';
 
 /** Every file kind with a schema in data/schema/: the shared datasets and the power-law module's outputs. */
-export const SCHEMA_IDS = ['prices', 'ohlc', 'halvings', 'vintages', 'validation', 'bootstrap'] as const;
+export const SCHEMA_IDS = ['prices', 'ohlc', 'halvings', 'vintages', 'validation'] as const;
 export type SchemaId = (typeof SCHEMA_IDS)[number];
 export type Validation = { ok: true } | { ok: false; errors: string[] };
 

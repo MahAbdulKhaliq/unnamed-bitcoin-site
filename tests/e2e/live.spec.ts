@@ -115,6 +115,9 @@ test('no requests while the tab is hidden; one check on return, then one a minut
 
   await page.evaluate(() => (window as unknown as { setVisible: (v: boolean) => void }).setVisible(true));
   await expect.poll(() => seen.rate).toBe(3);
+  // The next check is scheduled when this one finishes: let it finish before moving the clock on.
+  await expect.poll(() => seen.closes).toBe(3);
+  await page.waitForTimeout(300);
   await page.clock.runFor(60_000);
   await expect.poll(() => seen.rate).toBe(4);
   expect(seen.closes).toBe(4);

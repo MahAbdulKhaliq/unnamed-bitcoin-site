@@ -1,10 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
-import type { BtcHalvings, BtcUsdDaily, PowerLawBootstrap, PowerLawValidation, PowerLawVintages, PriceRow } from '../../src/lib/data/types.ts';
+import type { BtcHalvings, BtcUsdDaily, PowerLawValidation, PowerLawVintages, PriceRow } from '../../src/lib/data/types.ts';
 import { sha256 } from '../json-file.ts';
 import { PRICE_SOURCES } from './update-prices.ts';
 import { forecastHalvings, WINDOW_BLOCKS } from './update-halvings.ts';
-import { checkBootstrap, checkHalvings, checkPrices, checkValidation, checkVintages } from './validate.ts';
+import { checkHalvings, checkPrices, checkValidation, checkVintages } from './validate.ts';
 
 const CLEAN: PriceRow[] = [
   ['2010-07-18', 0.08584, 'cm'],
@@ -151,30 +151,5 @@ describe('checkValidation', () => {
     const r = committed<PowerLawValidation>('validation.json');
     r.bottom.leaveOneCycleOut.summary.ls.n += 1;
     expect(checkValidation(r)).toEqual([`bottom.leaveOneCycleOut.summary.ls.n is ${r.bottom.leaveOneCycleOut.folds.length + 1}, but there are ${r.bottom.leaveOneCycleOut.folds.length} folds`]);
-  });
-});
-
-describe('checkBootstrap', () => {
-  test('the committed file passes', () => {
-    expect(checkBootstrap(committed('bootstrap.json'))).toEqual([]);
-  });
-
-  test('a band with p5 > p50 fails', () => {
-    const b = committed<PowerLawBootstrap>('bootstrap.json');
-    const band = b.points[10]!.top;
-    band[0] = band[1] * 1.01;
-    expect(checkBootstrap(b)).toEqual([`points[10].top is not ordered p5 <= p50 <= p95: [${band[0]}, ${band[1]}, ${band[2]}]`]);
-  });
-
-  test('points out of date order, a t that does not match its date, or a wrong invalid share fail', () => {
-    const b = committed<PowerLawBootstrap>('bootstrap.json');
-    b.points[3]!.t += 1;
-    b.draws.invalidShare = 0.5;
-    const errors = checkBootstrap(b);
-    expect(errors).toContain(`points[3] t ${b.points[3]!.t} does not match ${b.points[3]!.date}`);
-    expect(errors).toContain(`invalidShare 0.5 != ${b.draws.invalid}/${b.draws.total}`);
-    const c = committed<PowerLawBootstrap>('bootstrap.json');
-    [c.points[5], c.points[6]] = [c.points[6]!, c.points[5]!];
-    expect(checkBootstrap(c)).toContain(`points[6] ${c.points[6]!.date} is not after ${c.points[5]!.date}`);
   });
 });

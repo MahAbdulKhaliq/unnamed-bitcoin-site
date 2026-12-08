@@ -278,7 +278,7 @@ const legend: { group: string; items: Key[] }[] = [
               <div class="gauge-scale" aria-hidden="true"><span>Bottom line, 0%</span><span>Top line, 100%</span></div>
             </div>
             <div id="standing-body"></div>
-            <p class="see"><a href="#eras">See By halving era</a></p>
+            <p class="see">See ‘<a href="#eras">By halving era</a>’ and ‘<a href="#cycles" id="see-cycles">Cycle bottoms on these lines</a>’</p>
             <p class="method">Each day sits between the bottom line (0%) and the top line (100%) on the log scale, with the settings below. Below fair, today is ranked by how many days sat higher; above it, by how many sat lower. Not a forecast.</p>
           </div>
         </section>
@@ -458,6 +458,7 @@ const legend: { group: string; items: Key[] }[] = [
       eras: document.getElementById('standing-eras')!,
       extremes: document.getElementById('standing-extremes')!,
       extremesTitle: document.getElementById('standing-extremes-title')!,
+      extremesLink: document.getElementById('see-cycles')!,
       gauge: document.getElementById('standing-gauge')!,
     };
     const indexFigure = (id: string, text: string) => (document.querySelector(`[data-index=${id}]`)!.textContent = text);

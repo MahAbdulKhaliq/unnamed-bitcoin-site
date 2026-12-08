@@ -1,7 +1,5 @@
-import { parseUtcDate, type UtcDate } from '../../lib/time.ts';
 import type { BuildContext } from '../types.ts';
 import config from './config/extremes.json' with { type: 'json' };
-import { bootstrapBands } from './model/bootstrap.ts';
 import { detectExtremes, type ExtremesConfig } from './model/extremes.ts';
 import { fit, hasEnoughCycles } from './model/fit.ts';
 import type { Anchor } from './model/types.ts';
@@ -10,14 +8,6 @@ import { sameModel, type Vintage, type VintageFile } from './model/vintages.ts';
 
 export const ANCHOR: Anchor = 'latest';
 const vintagePath = (year: number) => `vintages/${year}.json`;
-const BOOTSTRAP = { draws: 20_000, seed: 20261205 };
-
-/** Where the uncertainty bands are drawn: each quarter's first day, 2013 to 2050, plus the prototype's 2029 top and 2030 bottom dates. */
-const bandDates = (): UtcDate[] => {
-  const out = ['2029-09-02', '2030-07-29'];
-  for (let y = 2013; y <= 2050; y++) for (const m of ['01', '04', '07', '10']) out.push(`${y}-${m}-01`);
-  return out.sort().map(parseUtcDate);
-};
 
 /**
  * Pipeline hook: detect, fit, and append a vintage when the model changed. A live run also writes the
@@ -38,7 +28,6 @@ export function build(ctx: BuildContext): void {
   const halvings = ctx.load('halvings');
   const meta = { schemaVersion: 1, modelAsOf: current.asOf };
   ctx.writeJson('validation.json', { ...meta, dataset: 'power-law-validation', ...validate(extremes, halvings) });
-  ctx.writeJson('bootstrap.json', { ...meta, dataset: 'power-law-bootstrap', ...bootstrapBands(extremes, halvings, { ...BOOTSTRAP, dates: bandDates() }) });
 }
 
 /** Appends `v` unless it matches the latest stored vintage; returns the vintage now in force. */

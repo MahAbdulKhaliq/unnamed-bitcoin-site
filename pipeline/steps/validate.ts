@@ -1,5 +1,5 @@
-import type { BootstrapBand, BtcHalvings, BtcOhlcDaily, BtcUsdDaily, PowerLawBootstrap, PowerLawValidation, PowerLawVintages } from '../../src/lib/data/types.ts';
-import { addDays, parseUtcDate, tOf } from '../../src/lib/time.ts';
+import type { BtcHalvings, BtcOhlcDaily, BtcUsdDaily, PowerLawValidation, PowerLawVintages } from '../../src/lib/data/types.ts';
+import { addDays, parseUtcDate } from '../../src/lib/time.ts';
 import { sha256 } from '../json-file.ts';
 import { validateDataset } from '../schema.ts';
 
@@ -122,23 +122,3 @@ export function checkValidation(value: unknown): string[] {
   return errors;
 }
 
-/** Contract checks for bootstrap.json: ordered bands, dates matching t in increasing order, and consistent draw counts. */
-export function checkBootstrap(value: unknown): string[] {
-  const schema = validateDataset('bootstrap', value);
-  if (!schema.ok) return schema.errors;
-  const { draws, params, points } = value as PowerLawBootstrap;
-  const errors: string[] = [];
-  const ordered = (where: string, [p5, p50, p95]: BootstrapBand) => {
-    if (!(p5 <= p50 && p50 <= p95)) errors.push(`${where} is not ordered p5 <= p50 <= p95: [${p5}, ${p50}, ${p95}]`);
-  };
-  for (const [k, band] of Object.entries(params ?? {})) ordered(`params.${k}`, band);
-  points.forEach((pt, i) => {
-    for (const line of ['fair', 'top', 'bottom'] as const) ordered(`points[${i}].${line}`, pt[line]);
-    if (pt.t !== tOf(parseUtcDate(pt.date))) errors.push(`points[${i}] t ${pt.t} does not match ${pt.date}`);
-    if (i > 0 && pt.t <= points[i - 1]!.t) errors.push(`points[${i}] ${pt.date} is not after ${points[i - 1]!.date}`);
-  });
-  if (params === null && points.length > 0) errors.push('points exist although no draw was fitted');
-  if (draws.invalid + draws.divergent > draws.total) errors.push(`invalid (${draws.invalid}) + divergent (${draws.divergent}) exceed total (${draws.total})`);
-  if (draws.invalidShare !== draws.invalid / draws.total) errors.push(`invalidShare ${draws.invalidShare} != ${draws.invalid}/${draws.total}`);
-  return errors;
-}

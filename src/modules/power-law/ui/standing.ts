@@ -50,13 +50,15 @@ export type LiveLabel = (ms: number) => string;
 
 /**
  * Where the tables and the gauge go when the page gives them sections of their own: the era table into `eras`, the
- * cycle table into `extremes` with its title written into `extremesTitle`, and today's place onto `gauge`
+ * cycle table into `extremes` with its title written into `extremesTitle` and the link `extremesLink`, and today's place onto `gauge`
  * (as `--pos`, clamped to the band, with the exact place in its label). Without them, the tables follow the detail line.
  */
 export interface StandingParts {
   eras: HTMLElement;
   extremes: HTMLElement;
   extremesTitle: HTMLElement;
+  /** The readout's link to the cycle table, named as the table is. */
+  extremesLink: HTMLElement;
   gauge: HTMLElement;
 }
 
@@ -81,7 +83,7 @@ export function renderStanding(headline: HTMLElement, root: HTMLElement, s: Stan
     if (parts) {
       parts.eras.replaceChildren();
       parts.extremes.replaceChildren();
-      parts.extremesTitle.textContent = 'Cycle extremes on these lines';
+      parts.extremesTitle.textContent = parts.extremesLink.textContent = 'Cycle extremes on these lines';
       parts.gauge.hidden = true;
     }
     return;
@@ -145,7 +147,7 @@ export function renderStanding(headline: HTMLElement, root: HTMLElement, s: Stan
   root.replaceChildren(allDays, ...(since ? [since] : []), detail);
   parts.eras.replaceChildren(eras);
   parts.extremes.replaceChildren(extremes);
-  parts.extremesTitle.textContent = extremesTitle;
+  parts.extremesTitle.textContent = parts.extremesLink.textContent = extremesTitle;
   parts.extremesTitle.dataset.standingExtremes = kind;
   parts.gauge.hidden = false;
   parts.gauge.style.setProperty('--pos', String(gaugePos(s.now.position)));

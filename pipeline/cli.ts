@@ -14,7 +14,7 @@ import { runModules, type LoadedData } from './steps/run-modules.ts';
 import { updateHalvingsOrKeep } from './steps/update-halvings.ts';
 import { updateOhlcOrKeep } from './steps/update-ohlc.ts';
 import { updatePrices } from './steps/update-prices.ts';
-import { checkBootstrap, checkHalvings, checkOhlc, checkPrices, checkValidation, checkVintages } from './steps/validate.ts';
+import { checkHalvings, checkOhlc, checkPrices, checkValidation, checkVintages } from './steps/validate.ts';
 
 const DATA = fileURLToPath(new URL('../data/', import.meta.url));
 const dataPath = (rel: string) => DATA + rel;
@@ -22,7 +22,6 @@ const PRICES = dataPath('prices/btc-usd.json');
 const OHLC = dataPath('prices/btc-ohlc.json');
 const HALVINGS = dataPath('chain/halvings.json');
 const VALIDATION = dataPath('modules/power-law/validation.json');
-const BOOTSTRAP = dataPath('modules/power-law/bootstrap.json');
 
 /** Every year file of the power-law vintages, checked in year order so asOf order holds across files. */
 function vintageResults() {
@@ -46,7 +45,6 @@ function validate(): boolean {
     { path: HALVINGS, errors: checkHalvings(readJson(HALVINGS)) },
     ...vintageResults(),
     { path: VALIDATION, errors: checkValidation(readJson(VALIDATION)) },
-    { path: BOOTSTRAP, errors: checkBootstrap(readJson(BOOTSTRAP)) },
   ];
   for (const { path, errors } of results) {
     console.log(errors.length ? `✗ ${path}\n  ${errors.slice(0, 20).join('\n  ')}` : `✓ ${path}`);
