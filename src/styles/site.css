@@ -131,13 +131,15 @@ a:hover { text-decoration-color: currentColor; }
 .site-price b { color: var(--today); font-size: var(--fs-l); font-weight: 700; margin-right: 6px; }
 /* A live price is today; the last close then steps back to plain ink. */
 .site-live:not([hidden]) + .site-close b { color: var(--text); font-size: var(--fs-m); }
+/* Up to 900 px (tablets), the bar keeps one price, the live one when it shows, so both nav links keep their room. */
+@media (max-width: 900px) {
+  .site-live:not([hidden]) + .site-close { display: none; }
+}
 @media (max-width: 720px) {
   .site-header { flex-wrap: wrap; padding: 0 var(--sp-3); gap: 0 var(--sp-4); }
   .site-header nav { order: 3; width: 100%; }
   .site-header nav a { padding: 6px 0 8px; }
   .site-price { padding: 10px 0; }
-  /* On a phone the bar keeps one price: the live one when it shows (the last close is on the page). */
-  .site-live:not([hidden]) + .site-close { display: none; }
   /* Without one, the close drops its date to stay on the name's row; the page carries the date. */
   .site-close-date { display: none; }
 }
@@ -196,6 +198,11 @@ tfoot td, tr.total td { border-top: 1px solid var(--range); font-weight: 600; }
 
 /* Form controls, shared by every page that has them. */
 input[type=number], select { font: inherit; color: var(--text); background: var(--input); border: 1px solid var(--input-border); border-radius: var(--radius); padding: 5px 8px; min-width: 0; min-height: 30px; }
+/* On touch screens, fields use 16 px text (iOS Safari zooms into smaller ones on focus) and 44 px targets. */
+@media (pointer: coarse) {
+  input[type=number], select { font-size: 16px; min-height: 44px; }
+  input[type=checkbox] { width: 20px; height: 20px; }
+}
 input[type=number] { font-variant-numeric: tabular-nums; }
 input[type=number]:hover, select:hover { border-color: var(--range); }
 input[type=checkbox] { accent-color: var(--focus); width: 15px; height: 15px; margin: 0; }

@@ -31,6 +31,7 @@
 
 <style is:global>
   .gear { display: grid; place-items: center; flex: none; width: 34px; height: 34px; min-height: 0; padding: 0; margin-right: calc(-1 * var(--sp-2)); border: 1px solid transparent; border-radius: 50%; background: none; color: var(--muted); }
+  @media (pointer: coarse) { .gear { width: 44px; height: 44px; } }
   .gear:hover, .gear[aria-expanded="true"] { color: var(--text); background: var(--raised); border-color: var(--grid); }
   .gear svg { transition: rotate var(--dur-3) var(--ease-spring); }
   .gear[aria-expanded="true"] svg { rotate: 60deg; }

@@ -55,13 +55,16 @@ test('an accordion animates its height and ends hidden, and reverses if toggled 
   const body = page.locator(`#${await button.getAttribute('aria-controls')}`);
   const full = (await body.boundingBox())!.height;
   await button.click();
-  await page.waitForTimeout(120);
+  // Pin the close animation to set moments rather than wall-clock waits, which drift on a busy machine.
+  const seek = (ms: number) => body.evaluate((el, t) => { const a = el.getAnimations()[0]!; a.pause(); a.currentTime = t; }, ms);
+  await seek(120);
   const mid = (await body.boundingBox())?.height ?? 0;
   expect(mid).toBeGreaterThan(0);
   expect(mid).toBeLessThan(full);
   // The padding closes with the height, so it does not sit at its padding and then snap shut.
-  await page.waitForTimeout(150);
+  await seek(270);
   expect((await body.boundingBox())?.height ?? 0).toBeLessThan(12);
+  await body.evaluate((el) => el.getAnimations().forEach((a) => a.finish()));
   await expect(body).toBeHidden();
   // Open, and close again before it finishes: it ends closed.
   await button.click();

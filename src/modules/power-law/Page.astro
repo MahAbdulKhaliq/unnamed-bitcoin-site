@@ -192,6 +192,15 @@ const legend: { group: string; items: Key[] }[] = [
     /* A toggle reads as a key entry with a hover state; switched off, it dims and is struck through. */
     .key { all:unset; box-sizing:border-box; cursor:pointer; padding:2px 6px; margin:0 -6px; border-radius:var(--radius); color:var(--text2); }
     .key:hover { background:var(--raised); color:var(--text); }
+    /* Touch: the key entries, the chart options and Enlarge grow to finger size. */
+    @media (pointer:coarse) {
+      .legend, .legend ul, .legend > div { row-gap:var(--sp-2); }
+      .key { padding:10px 8px; margin:-8px -8px; }
+      .chart-opts select { min-height:44px; }
+      .chart-opts label.check, .controls label.check { min-height:44px; }
+      #enlarge { width:44px; height:44px; }
+      .zoom-bar button { min-height:44px; }
+    }
     .key:focus-visible { outline:2px solid var(--focus); outline-offset:1px; }
     .key[aria-pressed=false] { color:var(--muted); text-decoration:line-through; text-decoration-color:var(--muted); }
     .key[aria-pressed=false] .chip { opacity:.35; }
@@ -234,6 +243,7 @@ const legend: { group: string; items: Key[] }[] = [
     .compartments fieldset { margin:0; padding:var(--sp-2) var(--sp-3) var(--sp-3); border:1px solid var(--grid); border-radius:var(--radius); background:var(--bg); min-width:0; }
     .compartments legend { padding:0 var(--sp-1); font-size:var(--fs-xs); font-weight:600; color:var(--text); }
     .compartments .inputs { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:var(--sp-2) var(--sp-4); }
+    @media (max-width:520px) { .compartments .inputs { grid-template-columns:minmax(0, 1fr); } }
     @media (min-width:900px) { .compartments .inputs { grid-template-columns:repeat(3, minmax(0, 260px)); } }
     .controls label { display:grid; gap:2px; color:var(--text2); align-content:end; }
     .controls label code { color:var(--muted); font-size:var(--fs-xs); }
