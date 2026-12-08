@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { expect, test } from './test.ts';
+import { corsJson, expect, LIVE_API, test } from './test.ts';
 
 const pages = ['/', '/power-law/', '/power-law/validation/', '/about/'];
 
@@ -16,10 +16,35 @@ for (const path of pages) {
   });
 }
 
-test('the site icon is served', async ({ page, request }) => {
+test('the site icons are served', async ({ page, request }) => {
   await page.goto('/');
-  const href = await page.locator('link[rel="icon"]').getAttribute('href');
-  expect((await request.get(href!)).status()).toBe(200);
+  const hrefs = await page.locator('link[rel="icon"], link[rel="apple-touch-icon"]').evaluateAll((ls) => ls.map((l) => l.getAttribute('href')!));
+  expect(hrefs).toEqual(['/favicon.ico', '/icon-192.png', '/apple-touch-icon.png']);
+  for (const href of hrefs) {
+    const res = await request.get(href);
+    expect(res.status()).toBe(200);
+    expect((await res.body()).length).toBeGreaterThan(1000);
+  }
+});
+
+test('the gear never wraps under the name: a row too narrow for it shortens the name to U₿S', async ({ page }) => {
+  // A live price shows both prices, the row at its widest.
+  await page.route(LIVE_API, (route) =>
+    route.fulfill(corsJson({ data: route.request().url().includes('ReferenceRateUSD') ? [{ time: new Date().toISOString(), ReferenceRateUSD: '147669.12' }] : [] })),
+  );
+  const header = page.locator('.site-header');
+  const mark = header.locator('.site-mark');
+  for (const [width, compact] of [[300, true], [320, true], [375, false], [414, false], [800, false], [1280, false]] as const) {
+    await page.setViewportSize({ width, height: 700 });
+    await page.goto('/power-law/');
+    await expect(page.locator('#site-live')).toBeVisible();
+    const gear = await header.locator('.gear').boundingBox();
+    const name = await header.locator('.site-name').boundingBox();
+    expect(gear!.y, `gear on the first row at ${width} px`).toBeLessThan(name!.y + name!.height);
+    await expect(mark).toHaveText(compact ? 'U₿S' : 'Unnamed ₿itcoin Site', { useInnerText: true });
+    // The initials keep their orange.
+    await expect(mark.locator('.initial')).toHaveText(['U', '₿', 'S']);
+  }
 });
 
 test('the current module is marked in the nav', async ({ page }) => {

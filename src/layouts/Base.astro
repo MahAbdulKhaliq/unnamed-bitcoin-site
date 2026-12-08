@@ -37,12 +37,14 @@ const links = [...navModules().map((m) => ({ href: `/${m.id}/`, title: m.title }
     <script is:inline set:html={bootScript}></script>
     <style is:inline set:html={paletteCss()}></style>
     <link rel="preload" href={plexLatin} as="font" type="font/woff2" crossorigin />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
+    <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <title>{title === SITE_NAME ? title : `${title} · ${SITE_NAME}`}</title>
   </head>
   <body>
     <header class="site-header">
-      <a class="site-name" href="/"><span class="sr-only">{SITE_NAME}</span><span class="site-mark" aria-hidden="true">{SITE_MARK_WORDS.map((w, i) => <>{i > 0 && ' '}<span class="initial">{w[0]}</span>{w.slice(1)}</>)}</span></a>
+      <a class="site-name" href="/"><img class="site-logo" src="/icon-192.png" alt="" width="28" height="28" /><span class="sr-only">{SITE_NAME}</span><span class="site-mark" aria-hidden="true">{SITE_MARK_WORDS.map((w, i) => <>{i > 0 && <span class="mark-rest"> </span>}<span class="initial">{w[0]}</span><span class="mark-rest">{w.slice(1)}</span></>)}</span></a>
       <nav aria-label="Modules" id="site-nav">
         {links.map((l) => <a href={l.href} aria-current={here.startsWith(l.href) ? 'page' : undefined}>{l.title}</a>)}
       </nav>
@@ -91,6 +93,19 @@ const links = [...navModules().map((m) => ({ href: `/${m.id}/`, title: m.title }
       };
       fit();
       phone.addEventListener('change', fit);
+      // The gear never wraps under the name: when the row cannot hold the full name beside the prices (which change
+      // width as they update), the name shortens to its initials.
+      const siteName = header.querySelector<HTMLElement>('.site-name')!;
+      const gear = header.querySelector<HTMLElement>('.gear')!;
+      const condense = () => {
+        delete header.dataset.compact;
+        if (gear.getBoundingClientRect().top >= siteName.getBoundingClientRect().bottom) header.dataset.compact = '';
+      };
+      condense();
+      // Measured in the next frame, so the change it makes is not reported back to the observer in the same one.
+      const watchRow = new ResizeObserver(() => requestAnimationFrame(condense));
+      watchRow.observe(header);
+      watchRow.observe(document.getElementById('site-price')!);
       toggle.addEventListener('click', () => setOpen(!isOpen()));
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && isOpen()) {
