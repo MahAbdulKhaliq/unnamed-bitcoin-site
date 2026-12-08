@@ -9,8 +9,8 @@ export const X_MAX = jan1(2051);
 // Tiers go by the chart's width, not the plot's: the plot's width depends on the labels, so a tier chosen by it can flip back.
 /** Charts narrower than this get the short tick list: 16 labels need about 960 px to keep 3 px of clear space; 1000 leaves room for fonts that render a little wider (Linux CI measured 2.99 px at 960). */
 export const MOBILE_BREAKPOINT = 1000;
-/** Charts narrower than this (phones under about 370 px) get the shortest list, so labels keep clear space. */
-export const TINY_BREAKPOINT = 350;
+/** Charts narrower than this (phones under about 396 px) get the shortest list: at 359 px (a 375 px phone) Linux CI measured 2.42 px between 2026 and 2035. */
+export const TINY_BREAKPOINT = 380;
 
 const WIDE = [2011, 2012, 2013, 2014, 2015, 2017, 2019, 2021, 2023, 2025, 2028, 2031, 2035, 2040, 2045, 2050].map(jan1);
 const NARROW = [2011, 2013, 2016, 2020, 2026, 2035, 2050].map(jan1);
