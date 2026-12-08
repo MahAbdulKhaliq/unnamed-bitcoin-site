@@ -16,6 +16,18 @@ for (const path of pages) {
   });
 }
 
+test('a shared link gets a preview: LinkedInBot may crawl, og tags point at a served image', async ({ page, request }) => {
+  const robots = await (await request.get('/robots.txt')).text();
+  expect(robots).toMatch(/User-agent: LinkedInBot\s+Allow: \//);
+  expect(robots).toMatch(/User-agent: \*\s+Disallow: \//);
+  await page.goto('/power-law/');
+  await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', 'https://unnamed-bitcoin-site.vercel.app/power-law/');
+  await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', /Unnamed Bitcoin Site$/);
+  const image = await page.locator('meta[property="og:image"]').getAttribute('content');
+  expect(image).toBe('https://unnamed-bitcoin-site.vercel.app/og.png');
+  expect((await request.get(new URL(image!).pathname)).status()).toBe(200);
+});
+
 test('the site icons are served', async ({ page, request }) => {
   await page.goto('/');
   const hrefs = await page.locator('link[rel="icon"], link[rel="apple-touch-icon"]').evaluateAll((ls) => ls.map((l) => l.getAttribute('href')!));

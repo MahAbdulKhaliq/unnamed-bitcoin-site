@@ -22,7 +22,7 @@ Treats the model as a hypothesis, not a fact: every fit, extreme and projection 
 
 - Data updates by a scheduled GitHub Action (01:17 and 07:17 UTC); a staleness notice appears when the data is more than 3 days old.
 - Hosted on Vercel Hobby from a private repo; deploys on every push to main.
-- Public but unlisted (noindex, robots disallow), shared by direct link; the owner confirmed on 2026-12-07 that it stays unlisted for now.
+- Public but unlisted (noindex, robots disallow), shared by direct link; the owner confirmed on 2026-12-07 that it stays unlisted for now. Since 2026-12-08 robots.txt lets LinkedInBot in and every page carries og: tags (`public/og.png`), so a link shared on LinkedIn shows a preview; search engines stay out.
 - Readers hover the chart, change parameters and presets (kept in the URL), read the "Where Bitcoin stands" readout and the validation tables.
 
 ## Capabilities and Constraints
