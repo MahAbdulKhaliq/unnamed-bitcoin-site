@@ -120,9 +120,16 @@ test('About: the timeline draws itself in once on load, and ends fully drawn', a
   await page.goto('/about/');
   const path = page.locator('[data-timeline-path]');
   const offset = () => path.evaluate((p) => parseFloat(getComputedStyle(p).strokeDashoffset));
+  // Seek the draw rather than catch it part-way by the clock: a busy machine can finish it before the first look.
+  const name = await path.evaluate((p) => {
+    const a = p.getAnimations()[0] as CSSAnimation;
+    a.pause();
+    a.currentTime = 900;
+    return a.animationName;
+  });
+  expect(name).toBe('tl-draw');
   expect(await offset()).toBeGreaterThan(0.3);
-  // Wait for the draw itself to finish rather than a fixed time: a busy machine slows the frames, not the outcome.
-  await path.evaluate((p) => Promise.all(p.getAnimations().map((a) => a.finished)));
+  await path.evaluate((p) => p.getAnimations().forEach((a) => a.finish()));
   expect(await offset()).toBe(0);
   await expect(page.locator('.tl-stops li').last()).toHaveCSS('opacity', '1');
 });
