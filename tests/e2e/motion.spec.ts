@@ -113,6 +113,8 @@ test('About: the timeline draws itself in once on load, and ends fully drawn', a
   const path = page.locator('[data-timeline-path]');
   const offset = () => path.evaluate((p) => parseFloat(getComputedStyle(p).strokeDashoffset));
   expect(await offset()).toBeGreaterThan(0.3);
-  await expect.poll(offset, { timeout: 5000 }).toBe(0);
+  // Wait for the draw itself to finish rather than a fixed time: a busy machine slows the frames, not the outcome.
+  await path.evaluate((p) => Promise.all(p.getAnimations().map((a) => a.finished)));
+  expect(await offset()).toBe(0);
   await expect(page.locator('.tl-stops li').last()).toHaveCSS('opacity', '1');
 });

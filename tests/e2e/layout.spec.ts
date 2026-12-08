@@ -55,7 +55,7 @@ test('About credits the work that inspired the site and no longer says how it is
   await expect(page.getByRole('heading', { name: 'How it is built' })).toHaveCount(0);
 });
 
-test('About: a timeline with its stops, who built it, the credits in view, and no GitHub link or figures', async ({ page }) => {
+test('About: a timeline with its stops, who built it, the credits in view, the source link, and no figures', async ({ page }) => {
   await page.goto('/about/');
   const halvings = (JSON.parse(readFileSync(new URL('../../data/chain/halvings.json', import.meta.url), 'utf8')) as { past: unknown[] }).past;
   // The owner dropped the figures row (2026-12-08): the page stays simple.
@@ -67,7 +67,9 @@ test('About: a timeline with its stops, who built it, the credits in view, and n
   await expect(page.locator('[data-stops] li').first()).toContainText('Genesis block');
   await expect(page.locator('[data-stops] li').last()).toContainText('Last close');
   await expect(page.locator('[data-builder]')).toContainText('Mahmood Abdul-Khaliq');
-  await expect(page.locator('a[href*="github.com"]')).toHaveCount(0);
+  // The repo went public on 2026-12-08: one link to it, beside the portfolio link.
+  await expect(page.locator('a[href*="github.com"]')).toHaveCount(1);
+  await expect(page.locator('[data-builder] [data-repo-link]')).toHaveAttribute('href', 'https://github.com/MahAbdulKhaliq/unnamed-bitcoin-site');
   await expect(page.getByRole('heading', { name: 'Credits' })).toBeVisible();
   await expect(page.locator('[data-credits]')).toBeVisible();
 });
