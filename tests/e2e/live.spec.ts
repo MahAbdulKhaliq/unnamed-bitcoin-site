@@ -38,7 +38,12 @@ test('a newer close joins the price line and the live price is a point after it,
   const status = page.locator('#live-status');
   await expect(status).toHaveText(statusText({ closes: [CLOSE], rate: RATE, checkedAt: NOW, ok: true, closesOk: true }, site));
   await expect(status).toContainText(`Live price ${formatPrice(RATE.price)}`);
-  await expect(page.locator('.legend')).toContainText('Live price since the last close, dotted to a hollow point');
+  await expect(page.locator('.legend')).toContainText('Live price');
+  // The top bar shows it beside the last close, with its UTC time.
+  const bar = page.locator('#site-live');
+  await expect(bar).toBeVisible();
+  await expect(bar).toContainText(formatPrice(RATE.price));
+  await expect(bar.locator('time')).toHaveText(`${new Date(RATE.at).toISOString().slice(11, 16)} UTC`);
 
   const sets = await datasets(page);
   const price = sets.find((d) => d.label === 'BTC price')!.data;

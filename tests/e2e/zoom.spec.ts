@@ -1,6 +1,6 @@
 // Zoom and pan on the power-law chart: each gesture with the real mouse (or CDP touch), and what the chart shows after.
 import { expect, test, type Page } from './test.ts';
-import { X_MAX, X_MIN } from '../../src/lib/chart/yearTicks.ts';
+import { X_MAX, X_MIN, yearTicks } from '../../src/lib/chart/yearTicks.ts';
 import { dateOf } from '../../src/lib/time.ts';
 import { open, pointOf, tAt, type Handle } from './chart-page.ts';
 
@@ -52,7 +52,7 @@ test.describe('zoom at 1280 px', () => {
     await page.locator('#zoom-reset').click();
     expect((await range(page)).x).toEqual([X_MIN, X_MAX]);
     await expect(page.locator('#zoom-reset')).toBeHidden();
-    expect(await hook(page, (h) => h.chart.scales.x!.ticks.length)).toBe(16);
+    expect(await hook(page, (h) => h.chart.scales.x!.ticks.length)).toBe(yearTicks(await hook(page, (h) => h.chart.width)).length);
   });
 
   test('dragging a box zooms to it on both axes; a double-click resets', async ({ page }) => {

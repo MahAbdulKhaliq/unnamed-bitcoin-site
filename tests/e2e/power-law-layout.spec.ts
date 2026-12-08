@@ -1,0 +1,79 @@
+// The power-law page's own controls around the chart: Enlarge chart, the collapsible panels and the legend toggles.
+import { expect, test, type Page } from './test.ts';
+import { open, type Handle } from './chart-page.ts';
+
+const chartInfo = (page: Page) =>
+  page.evaluate(() => {
+    const h = (window as unknown as { __powerLaw: Handle }).__powerLaw;
+    return { ticks: h.chart.scales.x!.ticks.length, labels: h.chart.data.datasets.map((d) => d.label!), placed: h.labels().map((l) => l.text) };
+  });
+
+test('the chart sits beside the readout; Enlarge gives it the row and 16 year ticks, and a link to the readout brings it back', async ({ page }) => {
+  await open(page, 1440);
+  const [chart, readout] = await Promise.all([page.locator('#bands').boundingBox(), page.locator('#standing').boundingBox()]);
+  expect(readout!.x).toBeGreaterThan(chart!.x + chart!.width - 1);
+  expect(Math.abs(readout!.y - chart!.y)).toBeLessThan(2);
+  expect((await chartInfo(page)).ticks).toBe(7);
+
+  const enlarge = page.getByRole('button', { name: 'Enlarge chart' });
+  await enlarge.click();
+  await expect(enlarge).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#standing')).toBeHidden();
+  await expect.poll(async () => (await chartInfo(page)).ticks).toBe(16);
+
+  await page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: /Where Bitcoin stands/ }).click();
+  await expect(page.locator('#standing')).toBeVisible();
+  await expect(enlarge).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('every panel but the chart collapses from its heading, and an index link opens a closed panel', async ({ page }) => {
+  await open(page, 1440);
+  for (const id of ['standing', 'settings', 'notes', 'eras', 'cycles']) {
+    const button = page.locator(`#${id} h2 button`);
+    const body = page.locator(`#${await button.getAttribute("aria-controls")}`);
+    await expect(button, id).toHaveAttribute('aria-expanded', 'true');
+    await button.click();
+    await expect(button, id).toHaveAttribute('aria-expanded', 'false');
+    await expect(body, id).toBeHidden();
+    // The heading keeps its role and name.
+    await expect(page.locator(`#${id}`).getByRole('heading', { level: 2 })).toBeVisible();
+  }
+  await expect(page.locator('#bands h2 button')).toHaveCount(0);
+  await page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: /Model settings/ }).click();
+  await expect(page.locator('#settings h2 button')).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.getByRole('form', { name: 'Model settings' })).toBeVisible();
+});
+
+const GROUPS = {
+  Top: { datasets: ['Top line'] },
+  Fair: { datasets: ['Fair price'] },
+  Bottom: { datasets: ['Bottom line'] },
+  'Cycle tops and bottoms': { datasets: ['Cycle top', 'Cycle bottom'] },
+  'Provisional and projected': { datasets: ['Provisional low', 'Projected top', 'Projected bottom'] },
+  'First close above top': { datasets: ['Breach'] },
+  'Excluded (2011, Mar 2020)': { datasets: ['Excluded'] },
+} as const;
+
+test('each legend toggle hides its lines or markers with their labels, and shows them again', async ({ page }) => {
+  await open(page, 1440);
+  const legend = page.locator('.legend');
+  const before = await chartInfo(page);
+  for (const [name, { datasets }] of Object.entries(GROUPS)) {
+    const button = legend.getByRole('button', { name, exact: true });
+    await button.click();
+    await expect(button, name).toHaveAttribute('aria-pressed', 'false');
+    const off = await chartInfo(page);
+    for (const d of datasets) expect(off.labels, `${name} hides ${d}`).not.toContain(d);
+    expect(off.labels.length).toBe(before.labels.length - datasets.length);
+    await button.click();
+    await expect(button, name).toHaveAttribute('aria-pressed', 'true');
+    expect((await chartInfo(page)).labels).toEqual(before.labels);
+  }
+  // The provisional and projected labels go with their markers.
+  await legend.getByRole('button', { name: 'Provisional and projected' }).click();
+  expect((await chartInfo(page)).placed.filter((t) => /provisional|top|low|bottom/.test(t) && !/^\d{4}$/.test(t))).toEqual([]);
+  // Price, live price and candles are keys, not toggles.
+  for (const name of ['Above top', 'Between lines (or before 2013)', 'Below bottom', 'Live price', 'Dashed: outside the fitted data']) {
+    await expect(legend.getByRole('button', { name, exact: true })).toHaveCount(0);
+  }
+});

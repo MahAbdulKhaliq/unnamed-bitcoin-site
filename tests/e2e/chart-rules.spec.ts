@@ -165,7 +165,7 @@ for (const width of [1280, 375, 320]) {
 }
 
 test('rule 2: x tick labels are years, each on 1 January, with clear space between (16 wide, 7 narrow, 5 tiny)', async ({ page }) => {
-  for (const [width, count] of [[1280, 16], [1279, 16], [1026, 16], [1025, 7], [375, 7], [360, 5], [320, 5]] as const) {
+  for (const [width, count] of [[1099, 16], [1026, 16], [1025, 7], [1100, 7], [375, 7], [360, 5], [320, 5]] as const) {
     await open(page, width);
     const ts = await page.evaluate(() => {
       const ax = (window as unknown as { __powerLaw: Handle }).__powerLaw.chart.scales.x!;

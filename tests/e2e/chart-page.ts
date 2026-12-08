@@ -16,6 +16,7 @@ type Scale = {
 export type Handle = {
   chart: {
     canvas: HTMLCanvasElement;
+    width: number;
     scales: Record<string, Scale>;
     chartArea: { top: number; bottom: number; left: number; right: number };
     options: { scales: Record<string, { ticks: { color: string } }> };

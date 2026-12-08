@@ -17,7 +17,7 @@ import type { Params } from './model/types.ts';
 import type { ValidationReport } from './model/validation.ts';
 import { factorFromLog } from './ui/reportFormat.ts';
 import { statusText } from './ui/live.ts';
-import type { PowerLawChartData } from './ui/PowerLawChart.ts';
+import type { ChartGroup, PowerLawChartData } from './ui/PowerLawChart.ts';
 import type { Presets } from './ui/Controls.ts';
 import type { ViewState } from './ui/urlState.ts';
 
@@ -65,35 +65,37 @@ const compartments: { id: string; legend: string; keys: [keyof Params, string][]
 const { draws } = bootstrap;
 const validation = validationJson as unknown as ValidationReport & { modelAsOf: string };
 const walk = { bottom: validation.bottom.walkForward.summary.latest, top: validation.top.walkForward.summary };
-/** The section index. Figures the browser recomputes (§1, §3, §5, §6) start empty and fill in with the readout. */
+/** The section index, in page order. Figures the browser recomputes (§2, §3, §5, §6) start empty and fill in with the readout. */
 const sections = [
-  { id: 'standing', n: '§1', title: 'Where Bitcoin stands', figure: '' },
-  { id: 'bands', n: '§2', title: 'Chart', figure: `fit of ${validation.modelAsOf}` },
+  { id: 'bands', n: '§1', title: 'Chart', figure: `fit of ${validation.modelAsOf}` },
+  { id: 'standing', n: '§2', title: 'Where Bitcoin stands', figure: '' },
   { id: 'settings', n: '§3', title: 'Model settings', figure: '' },
   { id: 'notes', n: '§4', title: 'Notes on the chart', figure: low ? 'provisional low' : '' },
   { id: 'eras', n: '§5', title: 'By halving era', figure: '' },
   { id: 'cycles', n: '§6', title: 'Cycle extremes', figure: '' },
 ];
-const legend = [
+/** The key under the chart. An item with a toggle is a button that hides or shows that group (ChartGroup). */
+type Key = { kind: string; color: string; text: string; alt?: string; id?: string; toggle?: ChartGroup };
+const legend: { group: string; items: Key[] }[] = [
   { group: 'Price', items: [
-    { kind: 'line', color: COLORS.top, text: 'Close above the top line' },
-    { kind: 'line', color: COLORS.price, text: 'Between the lines, or before 2013' },
-    { kind: 'line', color: COLORS.bottom, text: 'Close below the bottom line' },
-    { kind: 'live', color: COLORS.price, text: 'Live price since the last close, dotted to a hollow point' },
-    { kind: 'candle', color: COLORS.up, alt: COLORS.down, text: 'Bitstamp candle, daily, weekly or monthly. The wick spans the high and low, the body the open and close. Green closed up, red closed down.', id: 'key-candle' },
+    { kind: 'line', color: COLORS.top, text: 'Above top' },
+    { kind: 'line', color: COLORS.price, text: 'Between lines (or before 2013)' },
+    { kind: 'line', color: COLORS.bottom, text: 'Below bottom' },
+    { kind: 'live', color: COLORS.price, text: 'Live price' },
+    { kind: 'candle', color: COLORS.up, alt: COLORS.down, text: 'Bitstamp candle: green up, red down', id: 'key-candle' },
   ] },
   { group: 'Lines', items: [
-    { kind: 'line', color: COLORS.top, text: 'Top' },
-    { kind: 'line', color: COLORS.fair, text: 'Fair' },
-    { kind: 'line', color: COLORS.bottom, text: 'Bottom' },
-    { kind: 'dash', color: COLORS.price, text: 'Dashed outside the fitted data' },
+    { kind: 'line', color: COLORS.top, text: 'Top', toggle: 'top' },
+    { kind: 'line', color: COLORS.fair, text: 'Fair', toggle: 'fair' },
+    { kind: 'line', color: COLORS.bottom, text: 'Bottom', toggle: 'bottom' },
+    { kind: 'dash', color: COLORS.price, text: 'Dashed: outside the fitted data' },
   ] },
   { group: 'Markers', items: [
-    { kind: 'dot', color: COLORS.top, text: 'Cycle top or bottom, filled' },
-    { kind: 'ring', color: COLORS.bottom, text: 'Provisional or projected, hollow' },
-    { kind: 'tri', color: COLORS.top, text: 'First close above the top line in a cycle' },
-    { kind: 'whisker', color: COLORS.top, text: 'Projected date range' },
-    { kind: 'dot', color: COLORS.excluded, text: 'Excluded (2011, Mar 2020)' },
+    { kind: 'dot', color: COLORS.top, text: 'Cycle tops and bottoms', toggle: 'extremes' },
+    { kind: 'ring', color: COLORS.bottom, text: 'Provisional and projected', toggle: 'hollow' },
+    { kind: 'tri', color: COLORS.top, text: 'First close above top', toggle: 'breach' },
+    { kind: 'whisker', color: COLORS.top, text: 'Projected date range', toggle: 'whiskers' },
+    { kind: 'dot', color: COLORS.excluded, text: 'Excluded (2011, Mar 2020)', toggle: 'excluded' },
   ] },
 ];
 ---
@@ -102,8 +104,7 @@ const legend = [
     /* The page: a sticky section index beside numbered panels from 1280 px, a scrolling strip of the same index above them below that. */
     .pl { display:grid; grid-template-columns:minmax(0, 1fr); gap:var(--sp-4); }
     .pl-main { display:grid; gap:var(--sp-4); min-width:0; }
-    .pl-intro h1 { margin:0 0 var(--sp-1); }
-    .pl-intro .lede { margin:0; }
+    .pl-main > h1 { margin:0; }
     .sec-index ol { list-style:none; margin:0; padding:0; display:flex; gap:var(--sp-1); overflow-x:auto; scrollbar-width:thin; }
     .sec-index a { display:grid; grid-template-columns:2.4em auto; align-items:baseline; column-gap:var(--sp-1); padding:6px 10px; border:1px solid var(--grid); border-radius:var(--radius); background:var(--surface); text-decoration:none; color:var(--text2); font-size:var(--fs-s); white-space:nowrap; }
     .sec-index a:hover { color:var(--text); border-color:var(--range); }
@@ -122,23 +123,28 @@ const legend = [
     }
     .pl section { scroll-margin-top:var(--sp-4); }
 
-    /* §1 the readout: the headline and the band gauge, beside the since and detail lines. */
-    .readout { display:grid; gap:var(--sp-3) var(--sp-8); }
-    @media (min-width:900px) { .readout { grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); } }
-    .standing-headline { font-size:var(--fs-3xl); font-weight:600; line-height:1.25; margin:0 0 var(--sp-4); text-wrap:balance; }
-    .standing-headline strong { color:var(--today); font-variant-numeric:tabular-nums; }
-    .standing-headline[data-standing-headline=none] { font-size:var(--fs-l); font-weight:500; color:var(--danger); }
-    .gauge { display:grid; gap:6px; max-width:520px; }
-    .gauge[hidden] { display:none; }
-    .gauge-bar { position:relative; height:8px; border-radius:4px; background:var(--grid); }
-    .gauge-tick { position:absolute; top:-5px; left:calc(var(--pos, 0) * 100%); width:3px; height:18px; margin-left:-1.5px; border-radius:1px; background:var(--today); }
-    .gauge-scale { display:flex; justify-content:space-between; gap:var(--sp-3); color:var(--muted); font-size:var(--fs-xs); }
-    .readout-detail #standing-body p { margin:0 0 var(--sp-2); font-size:var(--fs-m); color:var(--text); max-width:var(--measure); }
-    .readout-detail #standing-body p.note { color:var(--text2); font-size:var(--fs-s); }
-    .readout .method { margin:var(--sp-4) 0 0; color:var(--muted); font-size:var(--fs-xs); max-width:60ch; }
+    /* Collapsible panels: the whole header is the button. */
+    .panel-head h2 { flex:1; display:flex; }
+    .acc { all:unset; box-sizing:border-box; flex:1; display:flex; align-items:baseline; gap:var(--sp-3); cursor:pointer; font:inherit; color:inherit; }
+    .acc:focus-visible { outline:2px solid var(--focus); outline-offset:4px; border-radius:2px; }
+    .acc::after { content:""; margin-left:auto; align-self:center; width:7px; height:7px; border-right:1.5px solid var(--muted); border-bottom:1.5px solid var(--muted); transform:translateY(-2px) rotate(45deg); transition:transform .15s ease-out; }
+    .acc[aria-expanded=false]::after { transform:rotate(-45deg); }
+    .acc:hover::after { border-color:var(--text); }
+    .panel.closed .panel-head { border-bottom-color:transparent; }
 
-    /* §2 the chart. The plot runs to the panel's edges, so the canvas keeps the column's full width (the tick tiers go by canvas width). */
-    .wrap { position:relative; height:576px; background:var(--plot); border-bottom:1px solid var(--grid); }
+    /* §1 the chart beside §2 the readout from 1100 px; Enlarge gives the chart the whole row. */
+    .top-row { display:grid; gap:var(--sp-4); align-items:start; }
+    @media (min-width:1100px) {
+      .top-row { grid-template-columns:minmax(0, 1fr) 330px; }
+      .top-row.enlarged { grid-template-columns:minmax(0, 1fr); }
+      .top-row.enlarged #standing { display:none; }
+    }
+    #enlarge { margin-left:auto; padding:2px 10px; min-height:26px; font-size:var(--fs-xs); }
+    @media (max-width:1099px) { #enlarge { display:none; } }
+
+    /* §1 the chart. The plot runs to the panel's edges, so the canvas keeps the column's full width (the tick tiers go by canvas width). */
+    .wrap { position:relative; height:480px; background:var(--plot); border-bottom:1px solid var(--grid); }
+    .enlarged .wrap { height:576px; }
     @media (max-width:600px) { .wrap { height:436px; } }
     @media (max-width:720px) { #bands { margin-inline:calc(-1 * var(--sp-2)); border-inline:0; border-radius:0; } }
     #chart { position:absolute; inset:var(--sp-2); }
@@ -148,16 +154,23 @@ const legend = [
     .tt-row i { display:inline-block; width:8px; height:8px; border-radius:2px; margin-right:6px; }
     .chart-foot { padding:var(--sp-2) var(--sp-4) var(--sp-3); }
     @media (max-width:720px) { .chart-foot { padding:var(--sp-2) var(--sp-3) var(--sp-3); } }
-    .zoom-bar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:var(--sp-1) var(--sp-3); min-height:30px; color:var(--muted); font-size:var(--fs-xs); }
+    .zoom-bar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:var(--sp-1) var(--sp-3); min-height:28px; color:var(--muted); font-size:var(--fs-xs); }
     .zoom-bar p { margin:0; }
-    .live-status { color:var(--text2); font-size:var(--fs-s); max-width:var(--measure); }
+    .candle-hint { color:var(--text2); }
     .zoom-bar .touch { display:none; }
     @media (hover:none) { .zoom-bar .mouse { display:none; } .zoom-bar .touch { display:inline; } }
-    .zoom-bar button { font-size:var(--fs-s); }
-    .legend { display:grid; gap:var(--sp-1); margin:var(--sp-3) 0 0; padding-top:var(--sp-3); border-top:1px solid var(--grid); font-size:var(--fs-xs); color:var(--text2); }
-    .legend > div { display:flex; flex-wrap:wrap; align-items:baseline; gap:2px var(--sp-4); }
+    .zoom-bar button { font-size:var(--fs-xs); padding:2px 10px; min-height:26px; }
+    .legend { display:grid; gap:var(--sp-1); margin:var(--sp-2) 0 0; padding-top:var(--sp-2); border-top:1px solid var(--grid); font-size:var(--fs-xs); color:var(--text2); }
+    .legend > div { display:flex; flex-wrap:wrap; align-items:baseline; gap:2px var(--sp-3); }
     .legend h3 { font-size:var(--fs-xs); font-weight:600; color:var(--text); margin:0; min-width:4.5em; }
-    .legend ul { list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; gap:2px var(--sp-4); }
+    .legend ul { list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; gap:2px var(--sp-3); }
+    .legend li > span:not(.chip) { padding:2px 0; display:inline-block; }
+    /* A toggle reads as a key entry with a hover state; switched off, it dims and is struck through. */
+    .key { all:unset; box-sizing:border-box; cursor:pointer; padding:2px 6px; margin:0 -6px; border-radius:var(--radius); color:var(--text2); }
+    .key:hover { background:var(--raised); color:var(--text); }
+    .key:focus-visible { outline:2px solid var(--focus); outline-offset:1px; }
+    .key[aria-pressed=false] { color:var(--muted); text-decoration:line-through; text-decoration-color:var(--muted); }
+    .key[aria-pressed=false] .chip { opacity:.35; }
     .chip { display:inline-block; width:16px; height:10px; margin-right:7px; vertical-align:middle; position:relative; }
     .chip.line::after, .chip.dash::after { content:""; position:absolute; left:0; right:0; top:4px; border-top:2px solid currentColor; }
     .chip.dash::after { border-top-style:dashed; }
@@ -171,7 +184,20 @@ const legend = [
     .chip.tri::after { content:""; position:absolute; left:3px; top:0; border-left:5px solid transparent; border-right:5px solid transparent; border-bottom:10px solid currentColor; }
     .chip.whisker::after { content:""; position:absolute; left:1px; right:1px; top:1px; height:8px; border-left:2px solid currentColor; border-right:2px solid currentColor; background:linear-gradient(currentColor, currentColor) center / 100% 2px no-repeat; }
 
-    /* §3 settings: the display row, then one compartment per line. */
+    /* §2 the readout: the headline, the band gauge, the since and detail lines, the method. */
+    .standing-headline { font-size:var(--fs-2xl); font-weight:600; line-height:1.25; margin:0 0 var(--sp-4); text-wrap:balance; }
+    .standing-headline strong { color:var(--today); font-variant-numeric:tabular-nums; }
+    .standing-headline[data-standing-headline=none] { font-size:var(--fs-l); font-weight:500; color:var(--danger); }
+    .gauge { display:grid; gap:6px; margin:0 0 var(--sp-4); }
+    .gauge[hidden] { display:none; }
+    .gauge-bar { position:relative; height:8px; border-radius:4px; background:linear-gradient(to right, var(--g-bottom), var(--g-top)); }
+    .gauge-tick { position:absolute; top:-5px; left:calc(var(--pos, 0) * 100%); width:4px; height:18px; margin-left:-2px; border-radius:1px; background:var(--today); box-shadow:0 0 0 2px var(--surface); }
+    .gauge-scale { display:flex; justify-content:space-between; gap:var(--sp-3); color:var(--muted); font-size:var(--fs-xs); }
+    #standing-body p { margin:0 0 var(--sp-2); font-size:var(--fs-s); color:var(--text); }
+    #standing-body p.note { color:var(--text2); }
+    .readout .method { margin:var(--sp-3) 0 0; color:var(--muted); font-size:var(--fs-xs); }
+
+    /* §3 settings: the display row, then one compartment per line, with exponent, coefficient and slope in columns. */
     .controls { display:grid; gap:var(--sp-4); margin:0; font-size:var(--fs-s); }
     .controls .row { display:flex; flex-wrap:wrap; gap:var(--sp-2) var(--sp-5); align-items:end; }
     .controls .row button { margin-left:auto; }
@@ -179,7 +205,6 @@ const legend = [
     .compartments fieldset { margin:0; padding:var(--sp-2) var(--sp-3) var(--sp-3); border:1px solid var(--grid); border-radius:var(--radius); background:var(--bg); min-width:0; }
     .compartments legend { padding:0 var(--sp-1); font-size:var(--fs-xs); font-weight:600; color:var(--text); }
     .compartments .inputs { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:var(--sp-2) var(--sp-4); }
-    /* Exponent, coefficient and slope line up in columns across the three compartments. */
     @media (min-width:900px) { .compartments .inputs { grid-template-columns:repeat(3, minmax(0, 260px)); } }
     .controls label { display:grid; gap:2px; color:var(--text2); align-content:end; }
     .controls label code { color:var(--muted); font-size:var(--fs-xs); }
@@ -192,6 +217,7 @@ const legend = [
     @media (min-width:1100px) { .pair { grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); } }
     .chart-notes .note { margin:0 0 var(--sp-3); }
     .chart-notes .note:last-child { margin-bottom:0; }
+    .chart-notes .data { color:var(--muted); font-size:var(--fs-xs); }
   </style>
   <div class="pl">
     <nav class="sec-index" aria-label="Sections">
@@ -203,54 +229,55 @@ const legend = [
       </ol>
     </nav>
     <div class="pl-main">
-      <header class="pl-intro">
-        <h1>Power-law bands</h1>
-        <p class="lede">A fair price line, a top line and a bottom line, fitted to the cycle tops and bottoms since 2013. The top line sits low enough that every cycle top since then reached it, and the bottom line passes through the latest low. Both axes are logarithmic, and time counts days since 3 January 2009. Prices run to {asOf}.</p>
-      </header>
+      <h1>Power-law bands</h1>
 
-      <section class="panel" id="standing" aria-labelledby="standing-h">
-        <div class="panel-head"><span class="sec">§1</span><h2 id="standing-h">Where Bitcoin stands</h2><span class="aside">Follows the model settings and the live price</span></div>
-        <div class="panel-body readout">
-          <div>
+      <div class="top-row" id="top-row">
+        <section class="panel" id="bands" aria-labelledby="bands-h">
+          <div class="panel-head"><span class="sec">§1</span><h2 id="bands-h">Chart</h2><button type="button" id="enlarge" aria-pressed="false">Enlarge chart</button></div>
+          <div class="wrap"><div id="chart"><div class="tt" id="tt"></div></div></div>
+          <div class="chart-foot">
+            <div class="zoom-bar">
+              <div>
+              <p class="candle-hint" id="candle-hint" aria-live="polite" hidden></p>
+              <p id="zoom-hint"><span class="mouse">Drag to zoom, Ctrl + scroll to zoom at the cursor, middle-drag to pan, double-click to reset.</span><span class="touch">Pinch to zoom and pan.</span></p>
+              </div>
+              <button type="button" id="zoom-reset" hidden>Reset zoom</button>
+            </div>
+            <div class="legend">
+              {legend.map((g) => (
+                <div>
+                  <h3>{g.group}</h3>
+                  <ul>{g.items.map((i) => {
+                    const chip = <span class={`chip ${i.kind}`} style={`color:${i.color}${i.alt ? `;--alt:${i.alt}` : ''}`} aria-hidden="true"></span>;
+                    return (
+                      <li id={i.id} hidden={i.id !== undefined}>
+                        {i.toggle ? <button type="button" class="key" data-toggle={i.toggle} aria-pressed="true">{chip}{i.text}</button> : <span>{chip}{i.text}</span>}
+                      </li>
+                    );
+                  })}</ul>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section class="panel" id="standing" aria-labelledby="standing-h">
+          <div class="panel-head"><span class="sec">§2</span><h2 id="standing-h"><button type="button" class="acc" aria-expanded="true" aria-controls="standing-content">Where Bitcoin stands</button></h2></div>
+          <div class="panel-body readout" id="standing-content">
             <p class="standing-headline" id="standing-headline" data-standing-headline aria-live="polite"></p>
-            <div class="gauge" id="standing-gauge" role="img" hidden>
+            <div class="gauge" id="standing-gauge" role="img" style={`--g-bottom:${COLORS.bottom};--g-top:${COLORS.top}`} hidden>
               <div class="gauge-bar"><span class="gauge-tick"></span></div>
               <div class="gauge-scale" aria-hidden="true"><span>Bottom line, 0%</span><span>Top line, 100%</span></div>
             </div>
-            <p class="note method">Each day is placed between the bottom line (0%) and the top line (100%) on the log scale, using the model settings below. Below the fair price, today is ranked by how many days sat higher; at or above it, by how many sat lower. Lines before December 2013 extend the fit backwards. These figures describe past prices and are not a forecast.</p>
-          </div>
-          <div class="readout-detail">
             <div id="standing-body"></div>
+            <p class="method">Each day sits between the bottom line (0%) and the top line (100%) on the log scale, with the settings below. Below fair, today is ranked by how many days sat higher; above it, by how many sat lower. Not a forecast.</p>
           </div>
-        </div>
-      </section>
-
-      <section class="panel" id="bands" aria-labelledby="bands-h">
-        <div class="panel-head"><span class="sec">§2</span><h2 id="bands-h">Chart</h2><span class="aside">Log price against log days since 3 Jan 2009</span></div>
-        <div class="wrap"><div id="chart"><div class="tt" id="tt"></div></div></div>
-        <div class="chart-foot">
-          <div class="zoom-bar">
-            <div>
-            <p class="live-status" id="live-status" aria-live="polite" data-last-date={asOf} data-fetched-at={fetchedAt}>{statusText(null, { lastDate: asOf, fetchedAt })}</p>
-            <p class="candle-hint" id="candle-hint" aria-live="polite" hidden></p>
-            <p id="zoom-hint"><span class="mouse">Drag a box to zoom, Ctrl + scroll to zoom at the cursor, middle-drag to pan, double-click to reset.</span><span class="touch">Pinch with two fingers to zoom and pan.</span></p>
-            </div>
-            <button type="button" id="zoom-reset" hidden>Reset zoom</button>
-          </div>
-          <div class="legend">
-            {legend.map((g) => (
-              <div>
-                <h3>{g.group}</h3>
-                <ul>{g.items.map((i) => <li id={'id' in i ? i.id : undefined} hidden={'id' in i}><span class={`chip ${i.kind}`} style={`color:${i.color}${'alt' in i ? `;--alt:${i.alt}` : ''}`} aria-hidden="true"></span>{i.text}</li>)}</ul>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+        </section>
+      </div>
 
       <section class="panel" id="settings" aria-labelledby="settings-h">
-        <div class="panel-head"><span class="sec">§3</span><h2 id="settings-h">Model settings</h2><span class="aside">Kept in the page address</span></div>
-        <div class="panel-body">
+        <div class="panel-head"><span class="sec">§3</span><h2 id="settings-h"><button type="button" class="acc" aria-expanded="true" aria-controls="settings-content">Model settings</button></h2></div>
+        <div class="panel-body" id="settings-content">
           <form class="controls" id="controls" aria-label="Model settings">
             <div class="row">
               <label>Preset
@@ -297,21 +324,23 @@ const legend = [
 
       <div class="pair">
         <section class="panel" id="notes" aria-labelledby="notes-h">
-          <div class="panel-head"><span class="sec">§4</span><h2 id="notes-h">Notes on the chart</h2></div>
-          <div class="panel-body chart-notes">
+          <div class="panel-head"><span class="sec">§4</span><h2 id="notes-h"><button type="button" class="acc" aria-expanded="true" aria-controls="notes-content">Notes on the chart</button></h2></div>
+          <div class="panel-body chart-notes" id="notes-content">
+            <p class="note">A fair price line, a top line and a bottom line, fitted to the cycle tops and bottoms since 2013. The top line sits low enough that every cycle top since then reached it, and the bottom line passes through the latest low. Both axes are logarithmic, and time counts days since 3 January 2009. Lines before December 2013 extend the fit backwards.</p>
             <p class="note" id="uncertainty-note" hidden>Dotted lines: the 5th and 95th percentiles of the top and bottom lines over {draws.total.toLocaleString('en-US')} cycle-bootstrap refits of the latest fit. {draws.invalid} draws ({((draws.invalidShare ?? 0) * 100).toFixed(1)}%) were left out because they had too few distinct cycles to fit. The range belongs to the latest fit, not to edited settings.</p>
             <p class="note">{low && <>The {low.date} low ({money(low.price)}, daily close) is provisional. The bottom window stays open until 1,050 days after the halving, and the fit moves if a lower close comes. </>}Each projected marker sits at an estimated halving date plus the average offset measured in past cycles. Its whisker spans the earliest and latest offsets seen so far. The lines describe past prices and are not a forecast.</p>
             <p class="note" id="fit-info">The fit dates from <span data-fit-as-of>{validation.modelAsOf}</span>, the last day a fitted top or bottom changed. Prices run to <span data-data-to>{asOf}</span>. Tested out of sample (walk-forward, anchored through the latest low), the bottom line missed {walk.bottom.n} held-out bottoms by a typical <span data-walk-bottom>{factorFromLog(walk.bottom.meanAbsLogError)}</span> and the top line missed {walk.top.n} tops by a typical <span data-walk-top>{factorFromLog(walk.top.meanAbsLogError)}</span>. <a href="/power-law/validation/">How well the lines hold out of sample</a>.</p>
+            <p class="note data live-status" id="live-status" aria-live="polite" data-last-date={asOf} data-fetched-at={fetchedAt}>{statusText(null, { lastDate: asOf, fetchedAt })}</p>
           </div>
         </section>
         <section class="panel" id="eras" aria-labelledby="eras-h">
-          <div class="panel-head"><span class="sec">§5</span><h2 id="eras-h">By halving era</h2></div>
+          <div class="panel-head"><span class="sec">§5</span><h2 id="eras-h"><button type="button" class="acc" aria-expanded="true" aria-controls="standing-eras">By halving era</button></h2></div>
           <div class="panel-body" id="standing-eras"></div>
         </section>
       </div>
 
       <section class="panel" id="cycles" aria-labelledby="standing-extremes-title">
-        <div class="panel-head"><span class="sec">§6</span><h2 id="standing-extremes-title">Cycle extremes on these lines</h2><span class="aside">Ranked the same way as today</span></div>
+        <div class="panel-head"><span class="sec">§6</span><h2><button type="button" class="acc" aria-expanded="true" aria-controls="standing-extremes"><span id="standing-extremes-title">Cycle extremes on these lines</span></button></h2></div>
         <div class="panel-body" id="standing-extremes"></div>
       </section>
     </div>
@@ -319,7 +348,9 @@ const legend = [
   <script type="application/json" id="pl-data" set:html={JSON.stringify(data)} />
   <script>
     import { mountControls, type Presets } from './ui/Controls.ts';
-    import { createPowerLawChart, type PowerLawChart, type PowerLawChartData } from './ui/PowerLawChart.ts';
+    import { createPowerLawChart, type ChartGroup, type PowerLawChart, type PowerLawChartData } from './ui/PowerLawChart.ts';
+    import { mountAccordions } from '../../lib/accordion.ts';
+    import { formatPrice } from '../../lib/chart/format.ts';
     import type { ViewState } from './ui/urlState.ts';
     import { candlesUrl, parseCandles, startLive, statusText, tAtMs, utcTime } from './ui/live.ts';
     import { standing } from './model/standing.ts';
@@ -330,6 +361,44 @@ const legend = [
     let chart: PowerLawChart | undefined;
     const zoomReset = document.getElementById('zoom-reset') as HTMLButtonElement;
     zoomReset.addEventListener('click', () => chart?.resetZoom());
+    mountAccordions();
+
+    // Enlarge: the chart takes the whole row and the readout steps aside; a link to the readout brings it back.
+    const topRow = document.getElementById('top-row')!;
+    const enlarge = document.getElementById('enlarge') as HTMLButtonElement;
+    const setEnlarged = (on: boolean) => {
+      topRow.classList.toggle('enlarged', on);
+      enlarge.setAttribute('aria-pressed', String(on));
+      // Resize now rather than on the observer's next frame, so the tick tier and candles follow at once.
+      chart?.chart.resize();
+    };
+    enlarge.addEventListener('click', () => setEnlarged(enlarge.getAttribute('aria-pressed') !== 'true'));
+    addEventListener('hashchange', () => location.hash === '#standing' && setEnlarged(false));
+    for (const a of document.querySelectorAll('a[href="#standing"]')) a.addEventListener('click', () => setEnlarged(false));
+
+    // The legend's toggles hide or show their group of lines or markers.
+    const hiddenGroups = new Set<ChartGroup>();
+    for (const b of document.querySelectorAll<HTMLButtonElement>('button.key')) {
+      b.addEventListener('click', () => {
+        const group = b.dataset.toggle as ChartGroup;
+        const on = b.getAttribute('aria-pressed') !== 'true';
+        b.setAttribute('aria-pressed', String(on));
+        if (on) hiddenGroups.delete(group);
+        else hiddenGroups.add(group);
+        chart?.setHidden(hiddenGroups);
+      });
+    }
+
+    // The live price in the top bar, beside the last close.
+    const siteLive = document.getElementById('site-live')!;
+    const showSiteLive = (rate: { at: number; price: number } | null) => {
+      siteLive.hidden = !rate;
+      if (!rate) return;
+      siteLive.querySelector('[data-live-price]')!.textContent = formatPrice(rate.price);
+      const time = siteLive.querySelector('time')!;
+      time.dateTime = new Date(rate.at).toISOString();
+      time.textContent = `${new Date(rate.at).toISOString().slice(11, 16)} UTC`;
+    };
 
     // Candles: the committed Bitstamp file, fetched the first time they are switched on, plus Bitstamp's newer days
     // (today's still forming), fetched again with each live check.
@@ -458,6 +527,7 @@ const legend = [
         if (got.closesOk) liveCloses = got.closes;
         const st = { ...got, closes: liveCloses };
         status.textContent = statusText(st, site);
+        showSiteLive(st.rate);
         chart?.setLive(st.closes.map(([d, v]): [number, number] => [tOf(parseUtcDate(d)), v]), st.rate && { t: tAtMs(st.rate.at), price: st.rate.price });
         standingCloses = st.closes.map(([d, v]): [number, number] => [tOf(parseUtcDate(d)), v]);
         standingRate = st.rate && { at: st.rate.at, t: tAtMs(st.rate.at), price: st.rate.price };

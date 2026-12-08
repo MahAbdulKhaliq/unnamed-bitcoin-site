@@ -93,6 +93,18 @@ The direction contract (thesis, palette, first viewport) is in `.impeccable/surf
 - **The top bar is not sticky.** The sticky index does the in-page wayfinding.
 - **On phones the chart panel bleeds to the screen edges**, as the old chart did, so 375 px keeps 7 ticks.
 
+## D2b Owner review of R2 (2026-12-08): back to the mockup, with fewer words
+Supersedes D2a's first bullet and its numbering.
+- **Chart first, readout beside it.** §1 Chart (left) and §2 Where Bitcoin stands (right, about 330 px) share a row from 1100 px; below that they stack, chart first. The chart is compact by default (480 px tall). An **Enlarge chart** button (aria-pressed, shown from 1100 px) hides the readout and gives the chart the whole row at 576 px; following a link to §2 shrinks it back. Measured trade-off: the compact chart is under 960 px wide on every desktop, so it shows the 7-year tick tier; enlarged, it shows 16. The tier rule itself is unchanged.
+- **Numbering:** §1 Chart, §2 Where Bitcoin stands, §3 Model settings, §4 Notes on the chart, §5 By halving era, §6 Cycle bottoms or tops.
+- **Accordions:** every panel except the chart can be collapsed from its header: a button inside the h2, with aria-expanded and aria-controls, so the heading keeps its role. All open by default; an index link or a hash opens its panel.
+- **Live price in the top bar,** beside the last close: the live price in amber with its UTC time; the close turns to plain ink when a live price shows. The full data status (sources, update times, failures) moves into §4 Notes as the `#live-status` line.
+- **Fewer words.** The page lede moves into §4 Notes. Panel asides go. Legend entries, the zoom hint and the readout method note are shortened. Sentences that carry figures (the headline, since and detail lines) are unchanged.
+- **Legend toggles.** Under the chart, each line and marker entry is a toggle button (aria-pressed) that hides or shows its series with its labels, whiskers and tooltip rows: Top, Fair, Bottom, cycle tops and bottoms, provisional and projected markers, first close above the top line, projected date ranges, excluded points. Price, live price, candles and the dashed-line key are not toggles.
+- **Colours (from D3, done early):** a near-ink price line and brighter top, fair and bottom lines for the dark plot, each at least 3:1 against #11161c.
+- **Gauge gradient:** the band gauge runs from the bottom line's colour to the top line's colour, with today's amber tick outlined in the panel colour.
+- **Earlier candles:** a source for daily OHLC before Aug 2011 is being researched; Coin Metrics' free tier has none.
+
 ## D3 Chart finish
 - **Colours:** COLORS are retuned for the dark plot (#11161c):
   - price grey;

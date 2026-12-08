@@ -13,6 +13,15 @@ Design: [DESIGN.md](DESIGN.md). QA: [QA.md](QA.md). Each phase ends with `npm ru
 - [x] R2.3 Readout panel with the band gauge; `renderStanding` splits the tables into §5 and §6 (`ui/standing.ts`). **Done when:** standing.spec passes unchanged (or with selector-only edits), and the gauge tick sits at today's place.
 - [x] R2.4 Settings compartments Fair / Top line / Bottom line as fieldsets. **Done when:** controls.spec passes, and a new test finds each input inside its compartment.
 
+## Phase R2b: Owner review of R2 (DESIGN D2b)
+- [x] R2b.1 Chart (§1) left, readout (§2) right, compact chart, Enlarge chart button (`Page.astro`). **Done when:** at 1440 px both sit in one row; Enlarge hides the readout and the chart shows 16 year ticks; following #standing while enlarged shows the readout again.
+- [x] R2b.2 Accordions on §2–§6. **Done when:** each header button toggles aria-expanded and hides its body; an index link to a closed panel opens it; axe passes.
+- [x] R2b.3 Live price in the top bar; `#live-status` moves to §4 Notes. **Done when:** live.spec passes and a routed live rate shows in the top bar with its time.
+- [x] R2b.4 Copy trimmed; the lede is in §4 Notes. **Done when:** no panel aside or lede remains above the chart, and the legend, zoom hint and method note are shorter.
+- [x] R2b.5 Legend toggles (`PowerLawChart.ts` `setHidden`, legend buttons). **Done when:** a test hides each toggle's datasets and labels and shows them again, and price and candle entries are not buttons.
+- [x] R2b.6 Dark-plot colours and the gauge gradient (`theme.ts`). **Done when:** a unit test holds every series colour at 3:1 or more against the plot.
+- [ ] R2b.7 Earlier candle source: research, then the owner decides. **Done when:** the owner has the options and picks one, or none.
+
 ## Phase R3: Chart finish
 - [ ] R3.1 COLORS retuned for the dark plot (`theme.ts`), at least 3:1 against the plot. **Done when:** a unit test checks the contrast of each colour, and chart-rules.spec passes.
 - [ ] R3.2 Right price axis, axis price tags and today's guide (a new `src/lib/chart/axisTags.ts`). **Done when:** a test reads the tags' values from the chart, they match `bands()` at the latest day and the last price, and no fill is added inside the plot area.

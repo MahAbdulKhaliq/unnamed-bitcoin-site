@@ -47,8 +47,12 @@ const LINES = [
 const grid = ([a, b]: Span) => Array.from({ length: 400 }, (_, i) => Math.exp(Math.log(a) + ((Math.log(b) - Math.log(a)) * (i + 0.5)) / 400));
 const FULL_X: Span = [X_MIN, X_MAX];
 
+/** What a legend toggle hides: a line, or a family of markers (whiskers are the projected date ranges). */
+export type ChartGroup = 'top' | 'fair' | 'bottom' | 'extremes' | 'hollow' | 'breach' | 'whiskers' | 'excluded';
+
 interface Marker {
   label: string;
+  group: ChartGroup;
   color: string;
   filled: boolean;
   style?: 'circle' | 'triangle';
@@ -62,10 +66,12 @@ function scene(data: PowerLawChartData, { params: p, projection }: ChartView) {
   const line = bands(p);
   const zones = priceZones(data.prices, p);
   // Tag by year. When a year has two extremes of a kind (spring and autumn 2021), use month and year, set apart.
-  const tagged = (e: Extreme, all: Extreme[]): Pick<Marker['pts'][number], 'tag' | 'align'> => {
+  const tagged = (e: Extreme, all: Extreme[]): Pick<Marker['pts'][number], 'tag' | 'short' | 'align'> => {
     const same = all.filter((x) => x.date.slice(0, 4) === e.date.slice(0, 4));
     if (same.length === 1) return { tag: e.date.slice(0, 4) };
-    return { tag: formatDate(tOf(e.date)).replace(/ \d+,/, ''), align: same[0] === e ? 'right' : 'left' };
+    const tag = formatDate(tOf(e.date)).replace(/ \d+,/, '');
+    // Narrow charts: "Apr ’21".
+    return { tag, short: tag.replace(/ \d{2}(\d{2})$/, ' ’$1'), align: same[0] === e ? 'right' : 'left' };
   };
   const ext = (kind: Extreme['kind'], status: Extreme['status']) => {
     const all = data.extremes.filter((e) => e.kind === kind && e.status === status);
@@ -73,14 +79,14 @@ function scene(data: PowerLawChartData, { params: p, projection }: ChartView) {
   };
   const projections = projectCycles(p, data.projections[projection].futureHalvings, data.projections[projection].offsets).map((pr) => ({ ...pr, t: tOf(pr.date), tag: `${pr.date.slice(0, 4)} ${pr.kind}`, short: `’${pr.date.slice(2, 4)} ${pr.kind === 'top' ? 'top' : 'low'}` }));
   const markers: Marker[] = [
-    { label: 'Cycle top', color: COLORS.top, filled: true, labels: { side: 'above', priority: 0 }, pts: ext('top', 'confirmed') },
-    { label: 'Cycle bottom', color: COLORS.bottom, filled: true, labels: { side: 'below', priority: 0 }, pts: ext('bottom', 'confirmed') },
-    { label: 'Provisional top', color: COLORS.top, filled: false, labels: { side: 'above', priority: 1 }, pts: ext('top', 'provisional') },
-    { label: 'Provisional low', color: COLORS.bottom, filled: false, labels: { side: 'below', priority: 1 }, pts: ext('bottom', 'provisional') },
-    { label: 'Excluded', color: COLORS.excluded, filled: true, pts: data.extremes.filter((e) => e.status === 'excluded').map((e) => ({ t: tOf(e.date), price: e.price })) },
-    { label: 'Breach', color: COLORS.top, filled: true, style: 'triangle', pts: breaches(data.prices, zones, data.halvings).map((i) => ({ t: data.prices[i]![0], price: data.prices[i]![1] })) },
-    { label: 'Projected top', color: COLORS.top, filled: false, labels: { side: 'above', priority: 2 }, pts: projections.filter((x) => x.kind === 'top') },
-    { label: 'Projected bottom', color: COLORS.bottom, filled: false, labels: { side: 'below', priority: 2 }, pts: projections.filter((x) => x.kind === 'bottom') },
+    { label: 'Cycle top', group: 'extremes', color: COLORS.top, filled: true, labels: { side: 'above', priority: 0 }, pts: ext('top', 'confirmed') },
+    { label: 'Cycle bottom', group: 'extremes', color: COLORS.bottom, filled: true, labels: { side: 'below', priority: 0 }, pts: ext('bottom', 'confirmed') },
+    { label: 'Provisional top', group: 'hollow', color: COLORS.top, filled: false, labels: { side: 'above', priority: 1 }, pts: ext('top', 'provisional') },
+    { label: 'Provisional low', group: 'hollow', color: COLORS.bottom, filled: false, labels: { side: 'below', priority: 1 }, pts: ext('bottom', 'provisional') },
+    { label: 'Excluded', group: 'excluded', color: COLORS.excluded, filled: true, pts: data.extremes.filter((e) => e.status === 'excluded').map((e) => ({ t: tOf(e.date), price: e.price })) },
+    { label: 'Breach', group: 'breach', color: COLORS.top, filled: true, style: 'triangle', pts: breaches(data.prices, zones, data.halvings).map((i) => ({ t: data.prices[i]![0], price: data.prices[i]![1] })) },
+    { label: 'Projected top', group: 'hollow', color: COLORS.top, filled: false, labels: { side: 'above', priority: 2 }, pts: projections.filter((x) => x.kind === 'top') },
+    { label: 'Projected bottom', group: 'hollow', color: COLORS.bottom, filled: false, labels: { side: 'below', priority: 2 }, pts: projections.filter((x) => x.kind === 'bottom') },
   ];
   return { line, zones, markers, projections };
 }
@@ -129,6 +135,11 @@ export function createPowerLawChart(
   let live: { t: number; price: number } | null = null;
   let view = initial;
   let s = scene(all, view);
+  /** Groups the reader switched off in the legend. */
+  let hidden = new Set<ChartGroup>();
+  const lines = () => LINES.filter((l) => !hidden.has(l.key));
+  const markers = () => s.markers.filter((m) => !hidden.has(m.group));
+  const whiskers = () => (hidden.has('whiskers') ? [] : s.projections);
   /** The labels drawn last time, in canvas pixels, for checks. */
   let placed: PlacedLabel[] = [];
   /** The zoomed view, or null for the default one (the whole axis, price fitted by Chart.js). */
@@ -160,8 +171,8 @@ export function createPowerLawChart(
     for (const [t, y] of all.prices) if (t >= a && t <= b) ys.push(y);
     if (live && live.t >= a && live.t <= b) ys.push(live.price);
     for (const k of barsIn([a, b])) ys.push(k.h, k.l);
-    for (const l of LINES) ys.push(s.line[l.key](a), s.line[l.key](b));
-    for (const m of s.markers) for (const pt of m.pts) if (pt.t >= a && pt.t <= b) ys.push(pt.price);
+    for (const l of lines()) ys.push(s.line[l.key](a), s.line[l.key](b));
+    for (const m of markers()) for (const pt of m.pts) if (pt.t >= a && pt.t <= b) ys.push(pt.price);
     const [lo, hi] = [Math.min(...ys), Math.max(...ys)];
     const pad = Math.exp(Math.max(Math.log(hi / lo), Math.log(1.1)) * 0.06);
     return clampSpan([lo / pad, hi * pad], Y_LIMITS);
@@ -193,7 +204,7 @@ export function createPowerLawChart(
           } satisfies ChartDataset<'line'>,
         ]
       : []),
-    ...LINES.map((l): ChartDataset<'line'> => ({
+    ...lines().map((l): ChartDataset<'line'> => ({
       label: l.label,
       data: grid(xSpan()).map((x) => ({ x, y: s.line[l.key](x) })),
       borderColor: l.color,
@@ -201,7 +212,7 @@ export function createPowerLawChart(
       pointRadius: 0,
       segment: { borderDash: (c) => (outside(c.p1.parsed.x) ? [6, 4] : undefined) },
     })),
-    ...s.markers
+    ...markers()
       .filter((m) => m.pts.length)
       .map((m): ChartDataset<'line'> => ({
         label: m.label,
@@ -214,7 +225,7 @@ export function createPowerLawChart(
         backgroundColor: m.filled ? m.color : 'rgba(0,0,0,0)',
       })),
     // The uncertainty toggle: dotted p5 and p95 of the top and bottom lines, with no fill between them.
-    ...(view.uncertainty ? RANGES : []).flatMap((r) =>
+    ...(view.uncertainty ? RANGES.filter((r) => !hidden.has(r.key)) : []).flatMap((r) =>
       ([[0, 'p5'], [2, 'p95']] as const).map(([q, name]): ChartDataset<'line'> => ({
         label: `${r.name} ${name}`,
         data: data.bootstrap.map((pt) => ({ x: pt.t, y: pt[r.key][q] })),
@@ -232,7 +243,7 @@ export function createPowerLawChart(
   const markerAt = (distance: (x: number, y: number) => number) => {
     let best: number | null = null;
     let bestD = SNAP_PX;
-    for (const m of s.markers) {
+    for (const m of markers()) {
       for (const pt of m.pts) {
         const d = distance(pt.t, pt.price);
         if (d <= bestD) [best, bestD] = [Math.round(pt.t), d];
@@ -257,11 +268,11 @@ export function createPowerLawChart(
       const color = candleColor(k);
       rows.push([`${name} open`, color, k.o], [`${name} high${sofar}`, color, k.h], [`${name} low${sofar}`, color, k.l], [`${name} close${sofar}`, color, k.c]);
     }
-    for (const l of LINES) rows.push([l.label, l.color, s.line[l.key](t)]);
-    for (const m of s.markers) for (const pt of m.pts) if (Math.round(pt.t) === Math.round(t)) rows.push([m.label, m.color, pt.price]);
+    for (const l of lines()) rows.push([l.label, l.color, s.line[l.key](t)]);
+    for (const m of markers()) for (const pt of m.pts) if (Math.round(pt.t) === Math.round(t)) rows.push([m.label, m.color, pt.price]);
     const row = (label: string, color: string, value: string) => `<div class="tt-row"><i style="background:${color}"></i>${label}: <b>${value}</b></div>`;
     let body = rows.map(([label, color, v]) => row(label, color, formatPrice(v))).join('');
-    for (const r of view.uncertainty ? RANGES : []) {
+    for (const r of view.uncertainty ? RANGES.filter((x) => !hidden.has(x.key)) : []) {
       const range = rangeAt(data.bootstrap, r.key, t);
       if (range) body += row(r.label, r.color, `${formatPrice(range[0])}–${formatPrice(range[1])}`);
     }
@@ -323,7 +334,7 @@ export function createPowerLawChart(
       ctx.rect(left, top, right - left, bottom - top);
       ctx.clip();
       ctx.lineWidth = 1.5;
-      for (const pr of s.projections) {
+      for (const pr of whiskers()) {
         const py = y.getPixelForValue(pr.price);
         const [x0, x1] = [x.getPixelForValue(tOf(pr.earliest)), x.getPixelForValue(tOf(pr.latest))];
         ctx.strokeStyle = pr.kind === 'top' ? COLORS.top : COLORS.bottom;
@@ -342,7 +353,7 @@ export function createPowerLawChart(
       const narrow = chart.width < MOBILE_BREAKPOINT;
       const obstacles: Box[] = [];
       const requests: LabelRequest[] = [];
-      for (const m of s.markers) {
+      for (const m of markers()) {
         const r = markerRadius(chart.width, m.style === 'triangle') + 1;
         for (const [i, pt] of m.pts.entries()) {
           const px = x.getPixelForValue(pt.t);
@@ -353,7 +364,7 @@ export function createPowerLawChart(
           requests.push({ id: `${m.label} ${i}`, text, anchor: { x: px, y: py }, w: ctx.measureText(text).width, h: LABEL_H, side: m.labels.side, priority: m.labels.priority, ...(pt.align ? { align: pt.align } : {}) });
         }
       }
-      for (const pr of s.projections) {
+      for (const pr of whiskers()) {
         const py = y.getPixelForValue(pr.price);
         const [x0, x1] = [x.getPixelForValue(tOf(pr.earliest)), x.getPixelForValue(tOf(pr.latest))];
         obstacles.push({ x: x0 - 1, y: py - 5, w: x1 - x0 + 2, h: 10 });
@@ -493,6 +504,11 @@ export function createPowerLawChart(
           return [p, { list, byDay }];
         }),
       ) as typeof bars;
+      refresh();
+    },
+    /** Hides the legend groups named, and shows every other. */
+    setHidden(groups: Iterable<ChartGroup>) {
+      hidden = new Set(groups);
       refresh();
     },
     /** Whether candles are drawn now. */

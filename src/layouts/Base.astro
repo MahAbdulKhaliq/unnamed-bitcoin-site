@@ -35,7 +35,7 @@ const links = [...navModules().map((m) => ({ href: `/${m.id}/`, title: m.title }
       <nav aria-label="Modules">
         {links.map((l) => <a href={l.href} aria-current={here.startsWith(l.href) ? 'page' : undefined}>{l.title}</a>)}
       </nav>
-      <p class="site-price" id="site-price"><b>{formatPrice(lastClose)}</b><span>close, {formatDate(tOf(parseUtcDate(dataTo)))}</span></p>
+      <p class="site-price" id="site-price"><span class="site-live" id="site-live" hidden><b data-live-price></b><span>live, <time data-live-time></time></span></span><span class="site-close"><b>{formatPrice(lastClose)}</b><span>close, {formatDate(tOf(parseUtcDate(dataTo)))}</span></span></p>
     </header>
     <main class="page">
       <p class="stale" id="stale-notice" data-data-to={dataTo} hidden>

@@ -68,8 +68,10 @@ a:hover { text-decoration-color: currentColor; }
 .site-header nav a { text-decoration: none; padding: 13px 0 11px; border-bottom: 2px solid transparent; white-space: nowrap; }
 .site-header nav a:hover { color: var(--text); }
 .site-header nav a[aria-current="page"] { color: var(--text); border-bottom-color: var(--text); }
-.site-price { margin-left: auto; font-size: var(--fs-s); color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.site-price b { color: var(--today); font-size: var(--fs-l); font-weight: 700; margin-right: var(--sp-2); }
+.site-price { display: flex; gap: var(--sp-5); align-items: baseline; margin-left: auto; font-size: var(--fs-s); color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.site-price b { color: var(--today); font-size: var(--fs-l); font-weight: 700; margin-right: 6px; }
+/* A live price is today; the last close then steps back to plain ink. */
+.site-live:not([hidden]) + .site-close b { color: var(--text); font-size: var(--fs-m); }
 @media (max-width: 720px) {
   .site-header { flex-wrap: wrap; padding: 0 var(--sp-3); gap: 0 var(--sp-4); }
   .site-header nav { order: 3; width: 100%; }
