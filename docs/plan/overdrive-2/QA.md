@@ -20,10 +20,10 @@ Check the build against [DESIGN.md](DESIGN.md) with no other context.
 | 6 | The live price pulses green on a rise and red on a fall; the first price and an unchanged price do not pulse; with motion off there is no pulse (D3). | Route the live API to give 3 different rates over successive checks (see live.spec). Watch `[data-live-price]`'s `data-trend` and its computed colour mid-pulse. |
 | 7 | Enlarge and Shrink morph with a view transition; with motion off the change is instant (D4). | At 1280 px, click Enlarge: `document.documentElement` has class `pl-enlarge` during the transition, the readout leaves, and the chart grows smoothly. The tooltip and ticks are right afterwards. With motion off there is no `pl-enlarge` class. |
 | 8 | About: the hero has the calm field and scrim, the h1 "About", and the two existing intro sentences (D5). | `/about/`. Compare the text with the previous page (git show HEAD:src/pages/about.astro). |
-| 9 | About figures: closes, extremes, halvings and 0. They count up on view and match the data (D5). | Compare with `data/prices/btc-usd.json` row count, `latestFit` extremes and `data/chain/halvings.json`. |
-| 10 | About timeline: drawn by scroll (or once on view), stops in text, fully drawn with motion off (D5). | Scroll slowly in Edge and watch the path. Check that the `<ol>` of stops exists. With reduced motion the dashoffset is 0. |
-| 11 | About: "Who built this", one portfolio link, no GitHub link, no "How it is built" (D5). | layout.spec, plus `a[href*="github.com"]` count is 0. |
-| 12 | About credits: an accordion, open by default, every link present, animated toggle (D5). | layout.spec credits. Click the heading with motion on and watch it. |
+| 9 | About (D5b): no figures, and no vertical scroll on desktop. | `/about/` at 1920×1080, 1440×900, 1366×768 and 1280×800: `document.documentElement.scrollHeight <= innerHeight`. No `[data-figure]` and no "Accounts needed". |
+| 10 | About timeline: draws once on load, stops in text, fully drawn with motion off (D5b). | With motion on, the dashoffset goes from near 1 to 0 within about 3 s. The `<ol>` of stops exists. With reduced motion the dashoffset is 0. |
+| 11 | About: a builder line with one portfolio link, no GitHub link, no "How it is built" (D5b). | layout.spec, plus `a[href*="github.com"]` count is 0. |
+| 12 | About credits: a plain heading and list beside the intro, every link present (D5b). | layout.spec credits. |
 | 13 | Nothing overflows at 375 px; axe AA passes in both schemes; the gate is green. | `npm run gate`. |
 
 ## Edge cases

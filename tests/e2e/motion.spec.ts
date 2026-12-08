@@ -107,19 +107,12 @@ test('Enlarge and Shrink run as a view transition and end on the right layout, e
   expect(Math.round((await chartBox.boundingBox())!.width)).toBe(Math.round(narrow));
 });
 
-test('About: the timeline draws as it scrolls through the window, and the figures count up to their values', async ({ page }) => {
+test('About: the timeline draws itself in once on load, and ends fully drawn', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/about/');
-  for (const el of await page.locator('[data-figure]').all()) await expect(el).toHaveText((await el.getAttribute('data-count'))!, { timeout: 4000 });
   const path = page.locator('[data-timeline-path]');
   const offset = () => path.evaluate((p) => parseFloat(getComputedStyle(p).strokeDashoffset));
-  const top = await page.locator('[data-timeline]').evaluate((el) => el.getBoundingClientRect().top + scrollY);
-  await page.evaluate((y) => scrollTo(0, y), top - 860);
-  await expect.poll(offset).toBeGreaterThan(0.5);
-  await page.evaluate((y) => scrollTo(0, y), top - 450);
-  const mid = await offset();
-  expect(mid).toBeGreaterThan(0.05);
-  expect(mid).toBeLessThan(0.6);
-  await page.evaluate((y) => scrollTo(0, y), top - 100);
-  await expect.poll(offset).toBe(0);
+  expect(await offset()).toBeGreaterThan(0.3);
+  await expect.poll(offset, { timeout: 5000 }).toBe(0);
+  await expect(page.locator('.tl-stops li').last()).toHaveCSS('opacity', '1');
 });

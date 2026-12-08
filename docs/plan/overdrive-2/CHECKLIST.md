@@ -40,6 +40,12 @@ This checklist builds out [DESIGN.md](DESIGN.md). Tick an item only after its **
   - the credits test passes;
   - the accordion animates open and closed.
 
+- [x] 3.4 About simplified (D5b, owner 2026-12-08 after d4a1355): no figures, two-column hero, timeline drawn on load, no vertical scroll on desktop.
+  **Done when:**
+  - the layout.spec no-scroll test passes at 1920×1080, 1440×900, 1366×768 and 1280×800;
+  - the motion.spec draw-on-load test passes;
+  - screenshots at 1440 dark, 1280 light and 375 look right.
+
 ## Phase 4: finish
 - [x] 4.1 `npm run gate` is green.
 - [x] 4.2 Docs updated: the root DESIGN.md (field chart, scrim exception, About), the verify feature map, and the surface brief.

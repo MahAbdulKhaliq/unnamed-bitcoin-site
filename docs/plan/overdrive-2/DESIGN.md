@@ -100,6 +100,15 @@ Owner's requests (2026-12-08), after the first overdrive was committed (782a4ea)
 - **Credits.** An accordion (`button.acc`, mounted with `mountAccordions`), open by default, so attribution is always visible on load. Its heading shows a muted count ("4 works"). The list is unchanged.
 - **Entrance.** The hero copy rises with the home stagger, and the field fades in.
 
+## D5b About, simplified (owner, 2026-12-08, after d4a1355)
+
+The owner: "'Accounts needed 0' is not needed on the about page. Honestly these stats ain't it either. Just make it simpler. I like the graph and the theming but it should be pretty simple and not need a vertical scroll bar on desktop." This replaces D5 where they differ.
+
+- **Gone:** the figures row and its note, the bio paragraph, the "Who built this" heading, the timeline note, the Credits accordion and the scroll-driven drawing.
+- **Hero:** two columns from 1000 px. On the left, the h1, the two intro paragraphs (unchanged) and one builder line: a 40 px "MA" monogram, the name, "Developer of Unnamed Bitcoin Site" and the portfolio link. On the right, "Credits" as a plain heading over the unchanged list. One scrim covers both. Below 1000 px they stack.
+- **Timeline:** titled as before, with a muted one-line subtitle. It draws once on load (2.4 s from 0.3 s), with the dots and labels appearing as the line reaches them. The graph height is `clamp(64px, 100svh − 700px, 260px)`: the rest of the page measured 651 to 686 px at widths from 1000 to 1920, so the page fits the window at 1280×800, 1366×768, 1440×900 and 1920×1080.
+- **Tests:** layout.spec checks there are no figures, the stops, the builder, the credits and no GitHub link, plus a no-scroll test at those four sizes. motion.spec checks the draw-in on load.
+
 ## D6 Tests
 
 - **home.spec.**

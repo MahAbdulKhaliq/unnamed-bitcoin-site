@@ -55,29 +55,30 @@ test('About credits the work that inspired the site and no longer says how it is
   await expect(page.getByRole('heading', { name: 'How it is built' })).toHaveCount(0);
 });
 
-test('About: figures from the data, a timeline with its stops, who built it, and no GitHub link', async ({ page }) => {
+test('About: a timeline with its stops, who built it, the credits in view, and no GitHub link or figures', async ({ page }) => {
   await page.goto('/about/');
-  const rows = (JSON.parse(readFileSync(new URL('../../data/prices/btc-usd.json', import.meta.url), 'utf8')) as { rows: unknown[] }).rows;
   const halvings = (JSON.parse(readFileSync(new URL('../../data/chain/halvings.json', import.meta.url), 'utf8')) as { past: unknown[] }).past;
-  await expect(page.locator('[data-figure=closes]')).toHaveText(rows.length.toLocaleString('en-US'));
-  await expect(page.locator('[data-figure=halvings]')).toHaveText(String(halvings.length));
-  await expect(page.locator('[data-figure=accounts]')).toHaveText('0');
-  expect(Number(await page.locator('[data-figure=extremes]').innerText())).toBeGreaterThan(4);
+  // The owner dropped the figures row (2026-12-08): the page stays simple.
+  await expect(page.locator('[data-figure]')).toHaveCount(0);
+  await expect(page.getByText('Accounts needed')).toHaveCount(0);
   // The timeline is a described image, and its stops are text: genesis, first price, each halving, the last close.
   await expect(page.getByRole('img', { name: /genesis block/ })).toHaveCount(1);
   await expect(page.locator('[data-stops] li')).toHaveCount(halvings.length + 3);
   await expect(page.locator('[data-stops] li').first()).toContainText('Genesis block');
   await expect(page.locator('[data-stops] li').last()).toContainText('Last close');
-  await expect(page.getByRole('heading', { name: 'Who built this' })).toBeVisible();
   await expect(page.locator('[data-builder]')).toContainText('Mahmood Abdul-Khaliq');
   await expect(page.locator('a[href*="github.com"]')).toHaveCount(0);
-  // Credits fold away and come back.
-  const credits = page.getByRole('button', { name: /Credits/ });
-  await expect(credits).toHaveAttribute('aria-expanded', 'true');
-  await credits.click();
-  await expect(page.locator('[data-credits]')).toBeHidden();
-  await credits.click();
+  await expect(page.getByRole('heading', { name: 'Credits' })).toBeVisible();
   await expect(page.locator('[data-credits]')).toBeVisible();
+});
+
+test('About fits one desktop screen, with no vertical scroll', async ({ page }) => {
+  for (const [width, height] of [[1920, 1080], [1440, 900], [1366, 768], [1280, 800]] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/about/');
+    const [scroll, inner] = await page.evaluate(() => [document.documentElement.scrollHeight, innerHeight]);
+    expect(scroll, `${width}x${height}`).toBeLessThanOrEqual(inner);
+  }
 });
 
 test('About: every timeline stop label stays inside the content at any width', async ({ page }) => {

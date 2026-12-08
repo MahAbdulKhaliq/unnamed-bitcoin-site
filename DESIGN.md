@@ -118,7 +118,7 @@ The overdrive pass ("Deep field") supersedes the older notes below where they di
 - **One authored moment per page.**
   - **Home:** the deep field (canvas, neutral inks, drifting with the pointer by depth, running only on screen) *is* the chart (2026-12-08, overdrive 2). The top, fair and bottom lines and the price draw themselves in on the field's own log axes. The three lines then carry on dotted to 2030 (a fitted envelope, not a forecast). Today's dot lands with one pulse and the share counts up. There is no foreground chart box.
   - **Power-law:** the share counts up and the gauge tick slides. The live price flashes green on a rise and red on a fall (`pulsePrice`, the candle colours). Enlarge and Shrink are a view transition: the chart is revealed unstretched while the readout slides aside.
-  - **About:** a calmer deep field behind the intro. The figures count up once on view, and "N years in one line" draws the whole price history as you scroll (`animation-timeline: view()`, else once on view). Credits is an accordion.
+  - **About:** one desktop screen with no vertical scroll (owner, 2026-12-08). A calmer deep field sits behind the intro, the builder line and the credits list, side by side. Under it, "N years in one line" draws the whole price history once on load, and the graph takes whatever height is left (`100svh − 700px`, 64 to 260 px).
   - Full spec: [docs/plan/overdrive-2/DESIGN.md](docs/plan/overdrive-2/DESIGN.md).
 - **Rule exceptions, deliberately:**
   - The settings popover is the one floating surface besides the tooltip, so it carries a soft shadow.
