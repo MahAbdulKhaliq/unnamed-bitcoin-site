@@ -34,7 +34,7 @@ Design: [DESIGN.md](DESIGN.md). QA: [QA.md](QA.md). Each phase ends with `npm ru
 - [x] R3b.4 Enlarge chart is an icon button (expand/contract arrows), named "Enlarge chart" with aria-pressed. **Done when:** power-law-layout.spec shows no visible text, a visible icon, and the toggle still works; axe passes.
 
 ## Phase R4: Home, validation, About
-- [ ] R4.1 Home live summary with a small SVG chart. **Done when:** home.spec passes, the summary share matches the power-law headline, and the chart links to /power-law/.
+- [x] R4.1 Home live summary with a small SVG chart. **Done when:** home.spec passes, the summary share matches the power-law headline, and the chart links to /power-law/.
 - [ ] R4.2 Validation page in panels. **Done when:** validation.spec passes.
 - [x] R4.3 About page linking to the portfolio. **Done when:** /about/ returns 200, it is in the nav, its link goes to https://mahabdulkhaliq.github.io/, and axe is clean.
 

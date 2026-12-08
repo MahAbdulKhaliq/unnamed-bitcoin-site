@@ -132,6 +132,7 @@ Supersedes D2a's first bullet and its numbering.
   - The h1 is "Unnamed Bitcoin Site", plus the one-paragraph lede.
   - A live summary panel holds the headline share from `standing()` at the last close, today's close, fair and place in the band, and a small static SVG chart. The chart shows the closes since 2013 and the three lines on log axes, with no fill, and links to /power-law/.
   - The module list stays (`li[data-module]`, `[data-figure]`).
+  - As built (2026-12-08): the panel "Where Bitcoin stands" ranks the last close at build time (the top bar carries the live price). The chart is `src/lib/chart/sparkline.ts` (unit-tested): weekly closes and the three lines every 30 days, decade gridlines, years 2013 to 2025, and today in amber. The link takes its name from the chart image (role=img), which keeps axe clean.
 - **Validation:** the same shell. Each scheme is a numbered panel; the tables are unchanged in content and keep their data hooks.
 - **About:** /about/ in the same shell.
   - It covers what the site is, a portfolio project kept as a personal study, and how it is built (static Astro, daily data update, tested model).
