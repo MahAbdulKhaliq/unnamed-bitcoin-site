@@ -31,17 +31,18 @@
 
 <style is:global>
   .gear { display: grid; place-items: center; flex: none; width: 34px; height: 34px; min-height: 0; padding: 0; margin-right: calc(-1 * var(--sp-2)); border: 1px solid transparent; border-radius: 50%; background: none; color: var(--muted); }
+  @media (pointer: coarse) { .gear { width: 44px; height: 44px; } }
   .gear:hover, .gear[aria-expanded="true"] { color: var(--text); background: var(--raised); border-color: var(--grid); }
   .gear svg { transition: rotate var(--dur-3) var(--ease-spring); }
   .gear[aria-expanded="true"] svg { rotate: 60deg; }
 
   /* The panel grows out of the gear: a circle opens from the corner nearest it while the panel settles into place. */
   .settings { position: fixed; inset: auto; margin: 0; overflow: visible; width: min(320px, calc(100vw - 16px)); padding: var(--sp-4); color: var(--text); background: var(--surface); border: 1px solid var(--grid); border-radius: 8px; box-shadow: 0 12px 32px -8px rgba(0, 0, 0, .45), 0 2px 6px rgba(0, 0, 0, .2);
-    transform-origin: top right; clip-path: circle(150% at calc(100% - 17px) -17px);
+    transform-origin: var(--gear-x, 100%) 0; clip-path: circle(150% at var(--gear-x, calc(100% - 17px)) -17px);
     transition: opacity var(--dur-2) var(--ease-out), translate var(--dur-3) var(--ease-spring), clip-path var(--dur-3) var(--ease-out), overlay var(--dur-3) allow-discrete, display var(--dur-3) allow-discrete; }
   :root[data-scheme=light] .settings { box-shadow: 0 12px 32px -10px rgba(40, 34, 20, .22), 0 2px 6px rgba(40, 34, 20, .08); }
-  .settings:not(:popover-open) { opacity: 0; translate: 0 -6px; clip-path: circle(0 at calc(100% - 17px) -17px); }
-  @starting-style { .settings:popover-open { opacity: 0; translate: 0 -6px; clip-path: circle(0 at calc(100% - 17px) -17px); } }
+  .settings:not(:popover-open) { opacity: 0; translate: 0 -6px; clip-path: circle(0 at var(--gear-x, calc(100% - 17px)) -17px); }
+  @starting-style { .settings:popover-open { opacity: 0; translate: 0 -6px; clip-path: circle(0 at var(--gear-x, calc(100% - 17px)) -17px); } }
   .settings h2 { margin: 0 0 var(--sp-3); font-size: var(--fs-m); font-weight: 600; }
   .settings-form { display: grid; gap: var(--sp-4); }
   .settings fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }

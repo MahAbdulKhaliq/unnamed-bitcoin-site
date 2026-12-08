@@ -43,11 +43,12 @@ const links = [...navModules().map((m) => ({ href: `/${m.id}/`, title: m.title }
   <body>
     <header class="site-header">
       <a class="site-name" href="/"><span class="sr-only">{SITE_NAME}</span><span class="site-mark" aria-hidden="true">{SITE_MARK_WORDS.map((w, i) => <>{i > 0 && ' '}<span class="initial">{w[0]}</span>{w.slice(1)}</>)}</span></a>
-      <nav aria-label="Modules">
+      <nav aria-label="Modules" id="site-nav">
         {links.map((l) => <a href={l.href} aria-current={here.startsWith(l.href) ? 'page' : undefined}>{l.title}</a>)}
       </nav>
-      <p class="site-price" id="site-price"><span class="site-live" id="site-live" hidden><b data-live-price></b><span>live, <time data-live-time></time></span></span><span class="site-close"><b>{formatPrice(lastClose)}</b><span>close<span class="site-close-date">, {formatDate(tOf(parseUtcDate(dataTo)))}</span></span></span></p>
+      <p class="site-price" id="site-price"><span class="site-live" id="site-live" hidden><b data-live-price></b><span>live<span class="site-when">, <time data-live-time></time></span></span></span><span class="site-close"><b>{formatPrice(lastClose)}</b><span>close<span class="site-close-date">, {formatDate(tOf(parseUtcDate(dataTo)))}</span></span></span></p>
       <SettingsPanel />
+      <button class="menu-toggle" id="menu-toggle" type="button" aria-controls="site-nav" aria-expanded="false" aria-label="Menu"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path class="l1" d="M3 6h14" /><path class="l2" d="M3 10h14" /><path class="l3" d="M3 14h14" /></svg></button>
     </header>
     <slot name="hero" />
     <main class="page">
@@ -64,6 +65,43 @@ const links = [...navModules().map((m) => ({ href: `/${m.id}/`, title: m.title }
         Halvings: <a href="https://mempool.space/">mempool.space</a>.
       </p>
     </footer>
+    <script>
+      // Phones fold the nav into a menu under the bar. It opens and closes with slide(), which follows the Animations
+      // setting; Esc, a tap outside or widening the window past the phone width closes it.
+      import { slide } from '../lib/motion.ts';
+      const header = document.querySelector<HTMLElement>('.site-header')!;
+      const nav = document.getElementById('site-nav')!;
+      const toggle = document.getElementById('menu-toggle')!;
+      const phone = matchMedia('(max-width: 720px)');
+      const isOpen = () => toggle.getAttribute('aria-expanded') === 'true';
+      const setOpen = (open: boolean, animate = true) => {
+        toggle.setAttribute('aria-expanded', String(open));
+        toggle.setAttribute('aria-label', open ? 'Close menu' : 'Menu');
+        if (animate) slide(nav, open, 'cubic-bezier(.65, 0, .35, 1)');
+        else {
+          nav.getAnimations().forEach((a) => a.cancel());
+          nav.style.overflow = '';
+          nav.hidden = !open;
+        }
+      };
+      const fit = () => {
+        setOpen(false, false);
+        nav.hidden = phone.matches;
+        header.dataset.menuReady = '';
+      };
+      fit();
+      phone.addEventListener('change', fit);
+      toggle.addEventListener('click', () => setOpen(!isOpen()));
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && isOpen()) {
+          setOpen(false);
+          toggle.focus();
+        }
+      });
+      document.addEventListener('click', (e) => {
+        if (isOpen() && !header.contains(e.target as Node)) setOpen(false);
+      });
+    </script>
     <script>
       import { isStale } from '../lib/staleness.ts';
       import { parseUtcDate } from '../lib/time.ts';
