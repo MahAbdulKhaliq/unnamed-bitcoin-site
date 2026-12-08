@@ -32,6 +32,7 @@ async function read(page: Page) {
     side: await page.locator('#standing-headline').getAttribute('data-standing-headline'),
     headline: await page.locator('#standing-headline').innerText(),
     detail: await body.locator('[data-standing-detail]').innerText(),
+    all: await body.locator('[data-standing-all]').innerText(),
     since: (await body.locator('[data-standing-since]').count()) ? await body.locator('[data-standing-since]').innerText() : null,
     extremesTitle: await page.locator('[data-standing-extremes]').innerText(),
     eras: await rows('standing-eras'),
@@ -56,11 +57,16 @@ const sinceText = (s: Standing) => {
   return r.deepest ? `${head} That earlier ${below ? 'low' : 'high'} spell went ${below ? 'down' : 'up'} to ${p1(r.deepest.position)}, on ${formatDate(tOf(r.deepest.date))}.` : head;
 };
 
+/** The headline ranks against the last three halving eras, from the halving that opens them. */
+const headline = (s: Standing) =>
+  `Based on this fit, Bitcoin is currently ${s.now.side === 'below' ? 'worse' : 'better'} than ${pct(s.recent)} of days since the ${s.recent.from.slice(0, 4)} halving.`;
+
 const check = async (page: Page, s: Standing) => {
   const got = await read(page);
   const below = s.now.side === 'below';
   expect(got.side).toBe(s.now.side);
-  expect(got.headline).toBe(`Based on this fit, Bitcoin is currently ${below ? 'worse' : 'better'} than ${pct(s.now)} of days.`);
+  expect(got.headline).toBe(headline(s));
+  expect(got.all).toBe(`Against every day since ${formatDate(tOf(s.all.from))}: ${below ? 'worse' : 'better'} than ${pct(s.all)}.`);
   expect(got.detail).toContain(`${s.now.count.toLocaleString('en-US')} of ${s.now.n.toLocaleString('en-US')} days since ${formatDate(tOf(s.now.from))} sat ${below ? 'higher' : 'lower'} in the band.`);
   expect(got.since).toBe(sinceText(s));
   expect(got.eras).toEqual([...s.eras, s.all].map((e) => [e.label, e.from, e.to, e.n.toLocaleString('en-US'), pct(e)]));
@@ -82,8 +88,13 @@ test('the default view ranks the last close on the latest fit, by era and agains
     return (Math.log(p) - lo) / (lnFair + params.topC * t ** -params.topP - lo);
   };
   const x = at(last[0], last[1]);
+  // The headline counts the days since the third-last halving; the note under the gauge counts every day.
+  const opens = tOf(halvings.at(-3)!);
+  const recent = days.slice(0, -1).filter(([t]) => t >= opens);
+  const higherRecent = recent.filter(([t, p]) => at(t, p) > x).length;
+  await expect(page.locator('#standing-headline')).toHaveText(`Based on this fit, Bitcoin is currently worse than ${((higherRecent / recent.length) * 100).toFixed(1)}% of days since the ${halvings.at(-3)!.slice(0, 4)} halving.`);
   const higher = days.slice(0, -1).filter(([t, p]) => at(t, p) > x).length;
-  await expect(page.locator('#standing-headline')).toHaveText(`Based on this fit, Bitcoin is currently worse than ${((higher / (days.length - 1)) * 100).toFixed(1)}% of days.`);
+  await expect(page.locator('[data-standing-all]')).toContainText(`worse than ${((higher / (days.length - 1)) * 100).toFixed(1)}%.`);
   const got = await check(page, s);
   expect(got.detail).toContain(`At ${formatPrice(last[1])} (the ${formatDate(last[0])} close)`);
   expect(got.extremes.length).toBeGreaterThanOrEqual(3);
@@ -187,7 +198,7 @@ test('the section index links to every panel and its figures follow the readout 
   await page.locator('select[name=preset]').selectOption('traditional');
   await expect(index.locator('[data-index=settings]')).toHaveText('Traditional');
   const p = expected(traditional.params as Params);
-  await expect(index.locator('[data-index=standing]')).toHaveText(`${verb(p)} than ${pct(p.now)}`);
+  await expect(index.locator('[data-index=standing]')).toHaveText(`${verb(p)} than ${pct(p.recent)}`);
   await expect(index.locator('[data-index=eras]')).toHaveText(`${p.eras.length} eras`);
   await expect(index.locator('[data-index=cycles]')).toHaveText(`${p.extremes.length} ranked`);
   await expect(index.locator('[data-index-label=cycles]')).toHaveText(p.now.side === 'below' ? 'Cycle bottoms' : 'Cycle tops');
@@ -236,6 +247,6 @@ test('the Traditional preset is ranked on its own lines, and a few recent days l
   await page.goto('/power-law/');
   await page.locator('select[name=preset]').selectOption('traditional');
   const s = expected(traditional.params as Params);
-  await expect(page.locator('#standing-headline')).toHaveText(`Based on this fit, Bitcoin is currently ${s.now.side === 'below' ? 'worse' : 'better'} than ${pct(s.now)} of days.`);
+  await expect(page.locator('#standing-headline')).toHaveText(headline(s));
   await check(page, s);
 });

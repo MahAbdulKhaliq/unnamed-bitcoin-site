@@ -20,5 +20,5 @@ test('each live module has a block with its link, summary and a dated figure tha
   const share = await page.locator('#standing-headline [data-share]').innerText();
   const date = (await page.locator('[data-standing-detail]').innerText()).match(/\(the (\w{3} \d+, \d{4}) close\)/)![1]!;
   const verb = (await page.locator('#standing-headline').getAttribute('data-standing-headline')) === 'below' ? 'worse' : 'better';
-  expect(pl).toMatch(new RegExp(`^On ${date} the close of \\$[\\d,]+ is \\d+\\.\\d\\d× the fair price of \\$[\\d,]+, ${verb} than ${share.replace('.', '\\.')} of days\\.$`));
+  expect(pl).toMatch(new RegExp(`^On ${date} the close of \\$[\\d,]+ is \\d+\\.\\d\\d× the fair price of \\$[\\d,]+, ${verb} than ${share.replace('.', '\\.')} of days since the \\d{4} halving\\.$`));
 });

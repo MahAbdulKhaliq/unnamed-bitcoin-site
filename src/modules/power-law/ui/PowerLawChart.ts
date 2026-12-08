@@ -49,7 +49,7 @@ const grid = ([a, b]: Span) => Array.from({ length: 400 }, (_, i) => Math.exp(Ma
 const FULL_X: Span = [X_MIN, X_MAX];
 
 /** What a legend toggle hides: a line, or a family of markers (whiskers are the projected date ranges). */
-export type ChartGroup = 'top' | 'fair' | 'bottom' | 'extremes' | 'hollow' | 'breach' | 'whiskers' | 'excluded';
+export type ChartGroup = 'top' | 'fair' | 'bottom' | 'extremes' | 'hollow' | 'breach' | 'whiskers' | 'excluded' | 'halvings';
 
 interface Marker {
   label: string;
@@ -141,6 +141,9 @@ export function createPowerLawChart(
   const lines = () => LINES.filter((l) => !hidden.has(l.key));
   const markers = () => s.markers.filter((m) => !hidden.has(m.group));
   const whiskers = () => (hidden.has('whiskers') ? [] : s.projections);
+  /** Halving days, past then estimated ahead (from the projection source), as vertical guides. */
+  const halvingDays = () =>
+    hidden.has('halvings') ? [] : [...data.halvings.map((t) => ({ t, estimated: false })), ...data.projections[view.projection].futureHalvings.map((h) => ({ t: tOf(h.date), estimated: true }))];
   /** The labels drawn last time, in canvas pixels, for checks. */
   let placed: PlacedLabel[] = [];
   /** The zoomed view, or null for the default one (the whole axis, price fitted by Chart.js). */
@@ -324,6 +327,32 @@ export function createPowerLawChart(
     },
   };
 
+  // Halvings: a thin dashed vertical line at each, under the price and lines; estimated ones fainter. Lines only, no fill.
+  const halvingLines: Plugin<'line'> = {
+    id: 'powerLawHalvings',
+    beforeDatasetsDraw(chart) {
+      const { ctx } = chart;
+      const x = chart.scales.x!;
+      const { left, top, right, bottom } = chart.chartArea;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(left, top, right - left, bottom - top);
+      ctx.clip();
+      ctx.strokeStyle = theme.muted;
+      ctx.lineWidth = 1;
+      for (const h of halvingDays()) {
+        const px = Math.round(x.getPixelForValue(h.t)) + 0.5;
+        ctx.globalAlpha = h.estimated ? 0.4 : 0.7;
+        ctx.setLineDash(h.estimated ? [1, 4] : [4, 3]);
+        ctx.beginPath();
+        ctx.moveTo(px, top);
+        ctx.lineTo(px, bottom);
+        ctx.stroke();
+      }
+      ctx.restore();
+    },
+  };
+
   // Range whiskers for projections, and small labels on the markers. Lines and text only: no shaded areas.
   const annotations: Plugin<'line'> = {
     id: 'powerLawAnnotations',
@@ -449,6 +478,7 @@ export function createPowerLawChart(
       },
     },
     plugins: [
+      halvingLines,
       candlePlugin,
       annotations,
       tags.plugin,
@@ -545,6 +575,8 @@ export function createPowerLawChart(
     /** The period of the candles drawn now, or null. */
     candlePeriod: () => period,
     zoomed: () => range !== null,
+    /** The halving days drawn as vertical lines, for checks. */
+    halvings: () => halvingDays().map((h) => h.t),
     /** The axis price tags drawn last, for checks. */
     tags: tags.placed,
     /** The crosshair's axis labels now, or null, for checks. */

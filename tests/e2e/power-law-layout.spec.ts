@@ -16,6 +16,9 @@ test('the chart sits beside the readout; Enlarge gives it the row and 16 year ti
   expect((await chartInfo(page)).ticks).toBe(7);
 
   const enlarge = page.getByRole('button', { name: 'Enlarge chart' });
+  // An icon button: no visible text, its name comes from aria-label.
+  expect((await enlarge.innerText()).trim()).toBe('');
+  await expect(enlarge.locator('svg')).toBeVisible();
   await enlarge.click();
   await expect(enlarge).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#standing')).toBeHidden();
@@ -76,4 +79,28 @@ test('each legend toggle hides its lines or markers with their labels, and shows
   for (const name of ['Above top', 'Between lines (or before 2013)', 'Below bottom', 'Live price', 'Dashed: outside the fitted data']) {
     await expect(legend.getByRole('button', { name, exact: true })).toHaveCount(0);
   }
+});
+
+test('halvings are marked as vertical lines, past and estimated, and the legend toggles them', async ({ page }) => {
+  const data = await open(page, 1440);
+  const future = JSON.parse((await page.locator('#pl-data').textContent())!).projections.measured.futureHalvings as { date: string }[];
+  const drawn = () => page.evaluate(() => (window as unknown as { __powerLaw: Handle }).__powerLaw.halvings());
+  const want = [...data.halvings, ...future.map((h) => Math.round((Date.parse(`${h.date}T00:00:00Z`) - Date.UTC(2009, 0, 3)) / 86_400_000))];
+  expect(await drawn()).toEqual(want);
+  const button = page.locator('.legend').getByRole('button', { name: /^Halving/ });
+  await button.click();
+  await expect(button).toHaveAttribute('aria-pressed', 'false');
+  expect(await drawn()).toEqual([]);
+  await button.click();
+  expect(await drawn()).toEqual(want);
+});
+
+test("the readout links to By halving era and opens it", async ({ page }) => {
+  await open(page, 1440);
+  await page.locator('#eras h2 button').click();
+  await expect(page.locator('#standing-eras')).toBeHidden();
+  await page.locator('#standing').getByRole('link', { name: 'See By halving era' }).click();
+  await expect(page).toHaveURL(/#eras$/);
+  await expect(page.locator('#standing-eras')).toBeVisible();
+  await expect(page.locator('#eras h2')).toBeInViewport();
 });

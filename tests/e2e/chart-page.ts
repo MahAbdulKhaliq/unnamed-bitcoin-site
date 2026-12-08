@@ -42,6 +42,7 @@ export type Handle = {
   candlePeriod(): 'day' | 'week' | 'month' | null;
   tags(): { id: string; value: number; text: string; y: number }[];
   crosshair(): { date: string; price: string } | null;
+  halvings(): number[];
 };
 
 /** Opens a power-law URL and waits for the chart; `params` is the latest fit, `prototype` the preset's. */

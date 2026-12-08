@@ -63,6 +63,9 @@ export interface StandingRecord {
   apart: UtcDate[];
 }
 
+/** The headline ranks today against the last three halving eras (2016 to now, as of 2026). */
+export const RECENT_ERAS = 3;
+
 const MIN_GAP_DAYS = 365;
 const MAX_APART = 10;
 
@@ -93,6 +96,8 @@ export interface Standing {
   now: { t: number; price: number; source: 'live' | 'close'; position: number; side: Side; from: UtcDate } & Share;
   record: StandingRecord | null;
   eras: StandingEra[];
+  /** The headline's comparison: the last RECENT_ERAS halving eras, from the halving that opens them to now (owner, 2026-12-08). */
+  recent: StandingEra;
   all: StandingEra;
   /** Cycle bottoms when today is below fair, tops when at or above. */
   extremes: StandingExtreme[];
@@ -159,7 +164,10 @@ export function standing({ days, halvings, extremes, params, now }: StandingInpu
     });
 
   const all = span('All days', () => true)!;
+  // With fewer halvings than that, the recent span is every day.
+  const opens = bounds.length >= RECENT_ERAS ? bounds[bounds.length - RECENT_ERAS]! : -Infinity;
+  const recent = span(`Last ${RECENT_ERAS} eras`, (t) => t >= opens) ?? all;
   // Further out than today: lower in the band below fair, higher above it. Days are oldest first, so these are too.
   const beyond = days.flatMap(([t], i) => (t !== self && (side === 'below' ? pos[i]! < x : pos[i]! > x) ? [[t, pos[i]!] as const] : []));
-  return { now: { ...now, position: x, side, from: all.from, n: all.n, count: all.count }, record: findRecord(beyond, days[0]![0], now.t, side), eras, all, extremes: ranked };
+  return { now: { ...now, position: x, side, from: all.from, n: all.n, count: all.count }, record: findRecord(beyond, days[0]![0], now.t, side), eras, recent, all, extremes: ranked };
 }

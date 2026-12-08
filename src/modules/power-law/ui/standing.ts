@@ -90,7 +90,10 @@ export function renderStanding(headline: HTMLElement, root: HTMLElement, s: Stan
   const verb = below ? 'worse' : 'better';
   const Verb = below ? 'Worse' : 'Better';
 
-  say(s.now.side, [`Based on this fit, Bitcoin is currently ${verb} than `, el('strong', pct(s.now), { 'data-share': '' }), ' of days.']);
+  // The headline ranks against the last few halving eras; every day since the data begins follows under the gauge.
+  const halving = s.recent.from.slice(0, 4);
+  say(s.now.side, [`Based on this fit, Bitcoin is currently ${verb} than `, el('strong', pct(s.recent), { 'data-share': '' }), ` of days since the ${halving} halving.`]);
+  const allDays = el('p', `Against every day since ${formatDate(tOf(s.all.from))}: ${verb} than ${pct(s.all)}.`, { class: 'note', 'data-standing-all': '' });
 
   const what = s.now.source === 'live' && live ? `live price at ${live.label(live.at)}` : `the ${formatDate(s.now.t)} close`;
   const detail = el(
@@ -136,10 +139,10 @@ export function renderStanding(headline: HTMLElement, root: HTMLElement, s: Stan
 
   const extremesTitle = `Cycle ${kind}s on these lines`;
   if (!parts) {
-    root.replaceChildren(...(since ? [since] : []), detail, el('h3', 'By halving era'), eras, el('h3', extremesTitle, { 'data-standing-extremes': kind }), extremes);
+    root.replaceChildren(allDays, ...(since ? [since] : []), detail, el('h3', 'By halving era'), eras, el('h3', extremesTitle, { 'data-standing-extremes': kind }), extremes);
     return;
   }
-  root.replaceChildren(...(since ? [since] : []), detail);
+  root.replaceChildren(allDays, ...(since ? [since] : []), detail);
   parts.eras.replaceChildren(eras);
   parts.extremes.replaceChildren(extremes);
   parts.extremesTitle.textContent = extremesTitle;

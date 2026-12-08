@@ -96,6 +96,7 @@ const legend: { group: string; items: Key[] }[] = [
     { kind: 'tri', color: COLORS.top, text: 'First close above top', toggle: 'breach' },
     { kind: 'whisker', color: COLORS.top, text: 'Projected date range', toggle: 'whiskers' },
     { kind: 'dot', color: COLORS.excluded, text: 'Excluded (2011, Mar 2020)', toggle: 'excluded' },
+    { kind: 'vline', color: 'var(--muted)', text: 'Halving (fainter: estimated)', toggle: 'halvings' },
   ] },
 ];
 ---
@@ -139,7 +140,8 @@ const legend: { group: string; items: Key[] }[] = [
       .top-row.enlarged { grid-template-columns:minmax(0, 1fr); }
       .top-row.enlarged #standing { display:none; }
     }
-    #enlarge { margin-left:auto; padding:2px 10px; min-height:26px; font-size:var(--fs-xs); }
+    #enlarge { margin-left:auto; display:grid; place-items:center; width:28px; height:28px; padding:0; }
+    #enlarge[aria-pressed="false"] .shrink, #enlarge[aria-pressed="true"] .grow { display:none; }
     @media (max-width:1099px) { #enlarge { display:none; } }
 
     /* §1 the chart. The plot runs to the panel's edges, so the canvas keeps the column's full width (the tick tiers go by canvas width). */
@@ -181,6 +183,7 @@ const legend: { group: string; items: Key[] }[] = [
     .chip.live { width:22px; }
     .chip.live::before { content:""; position:absolute; left:0; right:9px; top:4px; border-top:2px dotted currentColor; }
     .chip.live::after { content:""; position:absolute; right:0; top:0; width:10px; height:10px; border-radius:50%; border:2px solid currentColor; box-sizing:border-box; }
+    .chip.vline::after { content:""; position:absolute; left:7px; top:-2px; bottom:-2px; border-left:1.5px dashed currentColor; }
     .chip.tri::after { content:""; position:absolute; left:3px; top:0; border-left:5px solid transparent; border-right:5px solid transparent; border-bottom:10px solid currentColor; }
     .chip.whisker::after { content:""; position:absolute; left:1px; right:1px; top:1px; height:8px; border-left:2px solid currentColor; border-right:2px solid currentColor; background:linear-gradient(currentColor, currentColor) center / 100% 2px no-repeat; }
 
@@ -195,6 +198,7 @@ const legend: { group: string; items: Key[] }[] = [
     .gauge-scale { display:flex; justify-content:space-between; gap:var(--sp-3); color:var(--muted); font-size:var(--fs-xs); }
     #standing-body p { margin:0 0 var(--sp-2); font-size:var(--fs-s); color:var(--text); }
     #standing-body p.note { color:var(--text2); }
+    .readout .see { margin:var(--sp-2) 0 0; font-size:var(--fs-s); }
     .readout .method { margin:var(--sp-3) 0 0; color:var(--muted); font-size:var(--fs-xs); }
 
     /* §3 settings: the display row, then one compartment per line, with exponent, coefficient and slope in columns. */
@@ -233,7 +237,7 @@ const legend: { group: string; items: Key[] }[] = [
 
       <div class="top-row" id="top-row">
         <section class="panel" id="bands" aria-labelledby="bands-h">
-          <div class="panel-head"><span class="sec">§1</span><h2 id="bands-h">Chart</h2><button type="button" id="enlarge" aria-pressed="false">Enlarge chart</button></div>
+          <div class="panel-head"><span class="sec">§1</span><h2 id="bands-h">Chart</h2><button type="button" id="enlarge" aria-pressed="false" aria-label="Enlarge chart" title="Enlarge chart"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path class="grow" d="M10 2h4v4M14 2 9.5 6.5M6 14H2v-4M2 14l4.5-4.5" /><path class="shrink" d="M13 7H9V3M9 7l5-5M3 9h4v4M7 9l-5 5" /></svg></button></div>
           <div class="wrap"><div id="chart"><div class="tt" id="tt"></div></div></div>
           <div class="chart-foot">
             <div class="zoom-bar">
@@ -270,6 +274,7 @@ const legend: { group: string; items: Key[] }[] = [
               <div class="gauge-scale" aria-hidden="true"><span>Bottom line, 0%</span><span>Top line, 100%</span></div>
             </div>
             <div id="standing-body"></div>
+            <p class="see"><a href="#eras">See By halving era</a></p>
             <p class="method">Each day sits between the bottom line (0%) and the top line (100%) on the log scale, with the settings below. Below fair, today is ranked by how many days sat higher; above it, by how many sat lower. Not a forecast.</p>
           </div>
         </section>
@@ -369,6 +374,7 @@ const legend: { group: string; items: Key[] }[] = [
     const setEnlarged = (on: boolean) => {
       topRow.classList.toggle('enlarged', on);
       enlarge.setAttribute('aria-pressed', String(on));
+      enlarge.title = on ? 'Shrink chart' : 'Enlarge chart';
       // Resize now rather than on the observer's next frame, so the tick tier and candles follow at once.
       chart?.chart.resize();
     };
@@ -474,7 +480,7 @@ const legend: { group: string; items: Key[] }[] = [
       const s = standing({ days, halvings: data.halvings, extremes: data.extremes, params: standingView.params, now });
       renderStanding(standingHeadline, standingBody, s, live && { at: live.at, label: utcTime }, standingParts);
       const kind = s?.now.side === 'above' ? 'top' : 'bottom';
-      indexFigure('standing', s ? `${s.now.side === 'below' ? 'worse' : 'better'} than ${pct(s.now)}` : 'no ranking');
+      indexFigure('standing', s ? `${s.now.side === 'below' ? 'worse' : 'better'} than ${pct(s.recent)}` : 'no ranking');
       indexFigure('eras', s ? `${s.eras.length} eras` : '');
       indexFigure('cycles', s ? `${s.extremes.length} ranked` : '');
       document.querySelector('[data-index-label=cycles]')!.textContent = s ? `Cycle ${kind}s` : 'Cycle extremes';

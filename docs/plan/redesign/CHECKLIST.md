@@ -27,10 +27,16 @@ Design: [DESIGN.md](DESIGN.md). QA: [QA.md](QA.md). Each phase ends with `npm ru
 - [x] R3.2 Right price axis, axis price tags and today's guide (a new `src/lib/chart/axisTags.ts`). **Done when:** a test reads the tags' values from the chart, they match `bands()` at the latest day and the last price, and no fill is added inside the plot area.
 - [x] R3.3 Crosshair date and price labels on the axes. **Done when:** a hover test shows the date label equal to the tooltip title.
 
+## Phase R3b: Owner requests after R3 (DESIGN D3b)
+- [x] R3b.1 Headline ranks against the last 3 halving eras (`model/standing.ts` `recent`, `RECENT_ERAS`), with an all-days note under the gauge; home uses the same share. **Done when:** a unit test checks `recent` opens at the third-last halving, and standing.spec and home.spec match an independent count since that halving.
+- [x] R3b.2 "See By halving era" link in §2. **Done when:** a test closes §5, follows the link, and §5 is open and in view.
+- [x] R3b.3 Halving dates as vertical lines, past dashed and estimated fainter, toggled from the legend (`halvings` ChartGroup). **Done when:** a test reads the drawn halving days (past plus the projection's future halvings), the legend button empties them and brings them back, and chart-rules still passes.
+- [x] R3b.4 Enlarge chart is an icon button (expand/contract arrows), named "Enlarge chart" with aria-pressed. **Done when:** power-law-layout.spec shows no visible text, a visible icon, and the toggle still works; axe passes.
+
 ## Phase R4: Home, validation, About
 - [ ] R4.1 Home live summary with a small SVG chart. **Done when:** home.spec passes, the summary share matches the power-law headline, and the chart links to /power-law/.
 - [ ] R4.2 Validation page in panels. **Done when:** validation.spec passes.
-- [ ] R4.3 About page linking to the portfolio. **Done when:** /about/ returns 200, it is in the nav, its link goes to https://mahabdulkhaliq.github.io/, and axe is clean.
+- [x] R4.3 About page linking to the portfolio. **Done when:** /about/ returns 200, it is in the nav, its link goes to https://mahabdulkhaliq.github.io/, and axe is clean.
 
 ## Phase R5: Finish
 - [ ] R5.1 `impeccable first-viewport` captures (desktop and mobile), plus `detect --json` fixes. **Done when:** the captures are valid and the detector findings are fixed or passed on.

@@ -20,12 +20,13 @@ const fair = bands(params).fair(t);
 const on = formatDate(t);
 const days = prices.map(([d, c]) => [tOf(parseUtcDate(d)), c] as const);
 // The latest fit always has a band (its coefficients are positive), so standing() returns a result.
-const { now } = standing({ days, halvings: halvings.map(tOf), extremes, params, now: { t, price: close, source: 'close' } })!;
-const share = `${((now.count / now.n) * 100).toFixed(1)}%`;
+const { now, recent } = standing({ days, halvings: halvings.map(tOf), extremes, params, now: { t, price: close, source: 'close' } })!;
+const share = `${((recent.count / recent.n) * 100).toFixed(1)}%`;
+const since = `since the ${recent.from.slice(0, 4)} halving`;
 
 /** One line of current data per module, keyed by module id. A module without one shows only its summary. */
 const figures: Record<string, string> = {
-  'power-law': `On ${on} the close of ${formatPrice(close)} is ${(close / fair).toFixed(2)}× the fair price of ${formatPrice(fair)}, ${now.side === 'below' ? 'worse' : 'better'} than ${share} of days.`,
+  'power-law': `On ${on} the close of ${formatPrice(close)} is ${(close / fair).toFixed(2)}× the fair price of ${formatPrice(fair)}, ${now.side === 'below' ? 'worse' : 'better'} than ${share} of days ${since}.`,
 };
 ---
 <Base title={SITE_NAME}>

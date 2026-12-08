@@ -71,6 +71,17 @@ describe('standing', () => {
     expect(s.eras.map((e) => e.label)).toEqual(['2009 to 2009', '2009 to 2009', '2009 to now']);
     expect(s.eras.map((e) => e.count)).toEqual([0, 2, 1]);
   });
+
+  test('the headline share covers the last three eras, from the halving that opens them; with fewer halvings, every day', () => {
+    const close = { t: 6, price: days[5]![1], source: 'close' as const };
+    const s = rank({ days, halvings: [2, 3, 5], extremes: [], params: flat, now: close });
+    // Three halvings make four eras; the last three open at the first halving (t = 2), so only the first era is left out.
+    expect(s.recent.from).toBe(dateOf(2));
+    expect(s.recent.n).toBe(s.eras.slice(-3).reduce((k, e) => k + e.n, 0));
+    expect(s.recent.count).toBe(s.eras.slice(-3).reduce((k, e) => k + e.count, 0));
+    const few = rank({ days, halvings: [3, 5], extremes: [], params: flat, now: close });
+    expect(few.recent).toEqual({ ...few.all, label: few.recent.label });
+  });
 });
 
 describe('the lowest (highest) place since', () => {

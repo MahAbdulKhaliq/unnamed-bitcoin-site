@@ -121,6 +121,12 @@ Supersedes D2a's first bullet and its numbering.
 - **Crosshair:** a date label sits on the x axis and a price label on the y axis at the cursor. They are drawn on the canvas in the crosshair colour with dark text, and show only while the tooltip shows.
 - **Gridlines:** quieter on the dark plot, using the seam colour.
 
+## D3b Owner requests after R3 (2026-12-08)
+- **Headline over recent eras.** The headline share ranks today against the days since the start of the last 3 halving eras (from the 2016 halving), leaving out the first era's extremes. A note under the gauge gives the share against every day. The home summary uses the recent share.
+- **Era link.** §2 ends with a "See By halving era" link that opens §5 if it is closed and scrolls to it.
+- **Halving lines.** Each halving is a vertical line on the chart, drawn under the series: past halvings dashed, estimated future ones (from the selected projection) fainter and dotted. A legend entry, "Halving (fainter: estimated)", toggles them.
+- **Enlarge as an icon.** The Enlarge chart control is a 28 px icon button (arrows out; arrows in while enlarged), keeping the name "Enlarge chart" and aria-pressed; its tooltip says Enlarge or Shrink.
+
 ## D4 Other pages
 - **Home:**
   - The h1 is "Unnamed Bitcoin Site", plus the one-paragraph lede.
