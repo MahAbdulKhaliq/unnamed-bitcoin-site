@@ -382,9 +382,9 @@ const legend: { group: string; items: Key[] }[] = [
     import { mountControls, type Presets } from './ui/Controls.ts';
     import { createPowerLawChart, type ChartGroup, type PowerLawChart, type PowerLawChartData } from './ui/PowerLawChart.ts';
     import { mountAccordions } from '../../lib/accordion.ts';
-        import type { ViewState } from './ui/urlState.ts';
-    import { candlesUrl, parseCandles, statusText } from './ui/live.ts';
-    import { onLive, tAtMs, type LiveState } from '../../lib/live.ts';
+    import type { ViewState } from './ui/urlState.ts';
+    import { candlesUrl, parseCandles, priceSeries, statusText } from './ui/live.ts';
+    import { onLive, type LiveState } from '../../lib/live.ts';
     import { clock, motionOn, onSettings } from '../../lib/settings.ts';
     import { countUp } from '../../lib/motion.ts';
     import { standing } from './model/standing.ts';
@@ -503,14 +503,12 @@ const legend: { group: string; items: Key[] }[] = [
     const indexFigure = (id: string, text: string) => (document.querySelector(`[data-index=${id}]`)!.textContent = text);
     let standingShown = false;
     let standingView: ViewState | undefined;
-    let standingCloses: [number, number][] = [];
-    let standingRate: { at: number; t: number; price: number } | null = null;
+    /** The closes and live price the chart and the readout both show; each live check replaces it. */
+    let series = priceSeries(data.prices, [], null);
     const refreshStanding = () => {
       if (!standingView) return;
-      const lastT = data.prices.at(-1)![0];
-      const days = [...data.prices, ...standingCloses.filter(([t]) => t > lastT)];
+      const { prices: days, live } = series;
       const last = days.at(-1)!;
-      const live = standingRate && standingRate.t > last[0] ? standingRate : null;
       const now = live ? { t: live.t, price: live.price, source: 'live' as const } : { t: last[0], price: last[1], source: 'close' as const };
       const s = standing({ days, halvings: data.halvings, extremes: data.extremes, params: standingView.params, now });
       renderStanding(standingHeadline, standingBody, s, live && { at: live.at, label: (ms) => clock(ms) }, standingParts);
@@ -578,9 +576,8 @@ const legend: { group: string; items: Key[] }[] = [
       const st = { ...got, closes: liveCloses };
       lastLive = st;
       status.textContent = statusText(st, site, (ms) => clock(ms));
-      chart?.setLive(st.closes.map(([d, v]): [number, number] => [tOf(parseUtcDate(d)), v]), st.rate && { t: tAtMs(st.rate.at), price: st.rate.price });
-      standingCloses = st.closes.map(([d, v]): [number, number] => [tOf(parseUtcDate(d)), v]);
-      standingRate = st.rate && { at: st.rate.at, t: tAtMs(st.rate.at), price: st.rate.price };
+      series = priceSeries(data.prices, st.closes, st.rate);
+      chart?.setLive(series);
       refreshStanding();
       if (candlesWanted && candleState === 'ready') void loadCandles();
     });

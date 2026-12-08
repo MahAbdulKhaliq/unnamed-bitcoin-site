@@ -1,7 +1,22 @@
 // The power-law page's live parts: the status line under the chart, and Bitstamp's newer candles. The feed itself is src/lib/live.ts.
 import { formatDate, formatPrice } from '../../../lib/chart/format.ts';
-import { positive, type LiveState } from '../../../lib/live.ts';
+import { positive, tAtMs, type LiveState } from '../../../lib/live.ts';
 import { parseUtcDate, tOf } from '../../../lib/time.ts';
+
+/** The prices the chart and the readout share: the committed closes, then those fetched live after them, and the live
+ * rate when it is newer than the last close (t is fractional: the time of day). */
+export interface PriceSeries {
+  prices: [number, number][];
+  live: { at: number; t: number; price: number } | null;
+}
+
+export function priceSeries(committed: [number, number][], closes: [string, number][], rate: LiveState['rate']): PriceSeries {
+  const lastT = committed.at(-1)![0];
+  const newer = closes.map(([d, v]): [number, number] => [tOf(parseUtcDate(d)), v]).filter(([t]) => t > lastT);
+  const prices = newer.length ? [...committed, ...newer] : committed;
+  const live = rate && { ...rate, t: tAtMs(rate.at) };
+  return { prices, live: live && live.t > prices.at(-1)![0] ? live : null };
+}
 
 const MONTH = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 /** "Dec 6, 22:26 UTC". */

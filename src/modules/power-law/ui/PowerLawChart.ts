@@ -17,6 +17,7 @@ import { projectCycles, type FutureHalving, type OffsetRange } from '../model/pr
 import type { Extreme } from '../model/types.ts';
 import { breaches, priceZones, type Zone } from '../model/zones.ts';
 import { aggregate, isUp, PERIODS, slotOf, type Bar, type CandlePeriod, type ChartCandle } from './candles.ts';
+import type { PriceSeries } from './live.ts';
 import type { ProjectionSource, ViewState } from './urlState.ts';
 
 export interface PowerLawChartData {
@@ -534,13 +535,13 @@ export function createPowerLawChart(
     setRange,
     resetZoom: () => setRange(null),
     /**
-     * Shows closes fetched after the committed data and the latest live price. The fit, extremes and projections
-     * stay as built; zones and breaches follow the closes, as they do for every other day.
+     * Shows the closes fetched after the committed data and the live price. The fit, extremes and projections stay as
+     * built; zones and breaches follow the closes, as they do for every other day.
      */
-    setLive(closes: [number, number][], rate: { t: number; price: number } | null) {
-      all = closes.length ? { ...data, prices: [...data.prices, ...closes.filter(([t]) => t > fitEnd)] } : data;
+    setLive(series: PriceSeries) {
+      all = { ...data, prices: series.prices };
       priceT = all.prices.map((x) => x[0]);
-      live = rate && rate.t > priceT.at(-1)! ? rate : null;
+      live = series.live;
       s = scene(all, view, C);
       refresh();
     },
