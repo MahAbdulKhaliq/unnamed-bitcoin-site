@@ -109,11 +109,11 @@ export function startLive(opts: { lastDate: string; onUpdate: (s: LiveState) => 
   };
 }
 
-/** The page's one feed: the first subscriber starts it, and a later one gets the latest check at once. */
 interface Feed {
   latest: LiveState | null;
   listeners: Set<(s: LiveState) => void>;
 }
+/** The page's one feed: the first subscriber starts it, and a later one gets the latest check at once. */
 let feed: Feed | undefined;
 
 /**

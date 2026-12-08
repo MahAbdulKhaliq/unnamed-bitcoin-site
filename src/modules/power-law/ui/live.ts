@@ -13,7 +13,7 @@ export interface PriceSeries {
 export function priceSeries(committed: [number, number][], closes: [string, number][], rate: LiveState['rate']): PriceSeries {
   const lastT = committed.at(-1)![0];
   const newer = closes.map(([d, v]): [number, number] => [tOf(parseUtcDate(d)), v]).filter(([t]) => t > lastT);
-  const prices = newer.length ? [...committed, ...newer] : committed;
+  const prices = [...committed, ...newer];
   const live = rate && { ...rate, t: tAtMs(rate.at) };
   return { prices, live: live && live.t > prices.at(-1)![0] ? live : null };
 }
