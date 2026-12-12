@@ -143,6 +143,9 @@ test('phones fold the nav into a menu that opens, closes on Esc or a tap outside
   await expect(page.locator('#menu-toggle')).toHaveAttribute('aria-expanded', 'false');
 });
 test('About fits one desktop screen, with no vertical scroll', async ({ page }) => {
+  // Fresh data, so the staleness notice (its own test in staleness.spec) does not depend on the day the suite runs.
+  const last = (JSON.parse(readFileSync('data/prices/btc-usd.json', 'utf8')) as { rows: [string, number][] }).rows.at(-1)![0];
+  await page.clock.setFixedTime(new Date(`${last}T12:00:00Z`));
   for (const [width, height] of [[1920, 1080], [1440, 900], [1366, 768], [1280, 800]] as const) {
     await page.setViewportSize({ width, height });
     await page.goto('/about/');

@@ -26,6 +26,14 @@ describe('measureOffsets (RESEARCH §2, halving offsets)', () => {
   });
 });
 
+// The halving forecast as of 2026-12-07. The daily data update refreshes data/chain/halvings.json, which moves these
+// dates by a day now and then, so the pinned dates below would break if they read the live file.
+const forecast: FutureHalving[] = [
+  ['2028-04-14', '2028-03-30', '2028-04-29'],
+  ['2032-04-18', '2032-02-19', '2032-06-16'],
+  ['2036-04-22', '2036-01-10', '2036-08-03'],
+].map(([date, earliest, latest]) => ({ date: parseUtcDate(date!), earliest: parseUtcDate(earliest!), latest: parseUtcDate(latest!) }));
+
 describe('projectCycles', () => {
   test('the prototype preset reproduces all 12 projected markers of the prototype', () => {
     const fixed = (n: number) => ({ min: n, mean: n, max: n });
@@ -43,8 +51,7 @@ describe('projectCycles', () => {
   });
 
   test("measured offsets give a date range that widens with the halving forecast's own range", () => {
-    const next = halvingFile.estimate.next.map((h): FutureHalving => ({ date: parseUtcDate(h.date), earliest: parseUtcDate(h.earliest), latest: parseUtcDate(h.latest) }));
-    const got = projectCycles(prototype.params, next, measureOffsets(extremes, past));
+    const got = projectCycles(prototype.params, forecast, measureOffsets(extremes, past));
     expect(got.map((p) => p.kind)).toEqual(['top', 'bottom', 'top', 'bottom', 'top', 'bottom']);
     const first = got[0]!;
     // 2028-04-14 forecast (2028-03-30…2028-04-29): top at +494 (range +371…+546)
@@ -57,10 +64,9 @@ describe('projectCycles', () => {
   });
 
   test('leaning to the year end stretches each range to 31 December and never moves a marker earlier', () => {
-    const next = halvingFile.estimate.next.map((h): FutureHalving => ({ date: parseUtcDate(h.date), earliest: parseUtcDate(h.earliest), latest: parseUtcDate(h.latest) }));
     const offsets = measureOffsets(extremes, past);
-    const plain = projectCycles(prototype.params, next, offsets);
-    const lean = projectCycles(prototype.params, next, offsets, { leanToYearEnd: true });
+    const plain = projectCycles(prototype.params, forecast, offsets);
+    const lean = projectCycles(prototype.params, forecast, offsets, { leanToYearEnd: true });
     const line = bands(prototype.params);
     lean.forEach((p, i) => {
       const q = plain[i]!;
