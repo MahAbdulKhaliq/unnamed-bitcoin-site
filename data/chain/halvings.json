@@ -5,8 +5,8 @@
     "name": "mempool.space",
     "url": "https://mempool.space/api"
   },
-  "fetchedAt": "2026-12-12T23:41:08.326Z",
-  "dataHash": "sha256:8102de6b0b9491c1a3ea28a59229df3f46310e5132be4f3291efa7716f243189",
+  "fetchedAt": "2026-12-13T14:32:31.201Z",
+  "dataHash": "sha256:d9da0b0ec008deb3afaf822a577cf16b812e8a671269e1014a91334ae5826e5a",
   "past": [
     {
       "height": 210000,
@@ -35,12 +35,12 @@
   ],
   "estimate": {
     "anchor": {
-      "height": 979733,
-      "timestamp": 1797033094,
-      "date": "2026-12-11"
+      "height": 979888,
+      "timestamp": 1797119892,
+      "date": "2026-12-12"
     },
     "windowBlocks": 52416,
-    "blockTimeSeconds": 603.5,
+    "blockTimeSeconds": 603.549,
     "rangeRule": "±3% of the time remaining, minimum 7 days",
     "next": [
       {
