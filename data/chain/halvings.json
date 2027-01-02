@@ -5,8 +5,8 @@
     "name": "mempool.space",
     "url": "https://mempool.space/api"
   },
-  "fetchedAt": "2027-01-01T08:32:35.375Z",
-  "dataHash": "sha256:34d1098a95161fb945b3acd7eb982fe7dbab4ca795bad4c340777773433df3ac",
+  "fetchedAt": "2027-01-02T07:50:14.316Z",
+  "dataHash": "sha256:afb45cc53aec1169473f096ac79834e1009e6c14270c818451966ee7a5596448",
   "past": [
     {
       "height": 210000,
@@ -35,12 +35,12 @@
   ],
   "estimate": {
     "anchor": {
-      "height": 982537,
-      "timestamp": 1798761554,
-      "date": "2026-12-31"
+      "height": 982682,
+      "timestamp": 1798847170,
+      "date": "2027-01-01"
     },
     "windowBlocks": 52416,
-    "blockTimeSeconds": 604.418,
+    "blockTimeSeconds": 604.134,
     "rangeRule": "±3% of the time remaining, minimum 7 days",
     "next": [
       {
@@ -51,15 +51,15 @@
       },
       {
         "height": 1260000,
-        "date": "2032-04-25",
-        "earliest": "2032-02-27",
-        "latest": "2032-06-22"
+        "date": "2032-04-24",
+        "earliest": "2032-02-26",
+        "latest": "2032-06-21"
       },
       {
         "height": 1470000,
-        "date": "2036-05-03",
-        "earliest": "2036-01-22",
-        "latest": "2036-08-13"
+        "date": "2036-05-01",
+        "earliest": "2036-01-20",
+        "latest": "2036-08-11"
       }
     ]
   }
